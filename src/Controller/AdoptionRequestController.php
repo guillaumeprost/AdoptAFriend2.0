@@ -34,8 +34,8 @@ class AdoptionRequestController extends AbstractController
             return $this->redirectToRoute('register');
         }
 
-        if (!$animal instanceof Animal) {
-            throw $this->createNotFoundException('Animal provided does not exist');
+        if ($animal->isDeleted()) {
+            throw $this->createNotFoundException('Cette annonce a été supprimée');
         }
 
         $adoptionRequest = new AdoptionRequest();
@@ -115,7 +115,7 @@ class AdoptionRequestController extends AbstractController
         }
         if ($form->isSubmitted() && $form->isValid()) {
 
-            if ($adoptionRequest->getStatus() === AdoptionRequest::STATUS_ADOPTED){
+            if ($adoptionRequest->getStatus() === AdoptionRequest::STATUS_ADOPTED && !$adoptionRequest->getAnimal()->isDeleted()) {
                $adoptionRequest->getAnimal()->setStatus(Animal::STATUS_ADOPTED);
             }
 

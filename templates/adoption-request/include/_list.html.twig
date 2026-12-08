@@ -21,7 +21,7 @@
                         <strong>{{ adoptionRequest.adopter.name }}</strong><br>
                         <span class="text-muted" style="font-size:var(--text-sm)">{{ adoptionRequest.adopter.email }}</span>
                     </td>
-                    <td><a href="{{ path('animal_display', {'id': adoptionRequest.animal.id}) }}">{{ adoptionRequest.animal.name }}</a></td>
+                    <td>{% if adoptionRequest.animal.deleted %}{{ adoptionRequest.animal.name }} <span class="text-muted small">(annonce supprimée)</span>{% else %}<a href="{{ path('animal_display', {'id': adoptionRequest.animal.id}) }}">{{ adoptionRequest.animal.name }}</a>{% endif %}</td>
                     <td>{% include 'components/badge.html.twig' with { label: st.label, tone: st.tone, size: 'sm' } only %}</td>
                     <td class="text-end">
                         <a class="aaf-btn aaf-btn--soft aaf-btn--sm" href="{{ path('adoption-request_display', {id: adoptionRequest.id}) }}">Voir</a>

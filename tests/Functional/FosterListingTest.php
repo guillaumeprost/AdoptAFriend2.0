@@ -27,6 +27,7 @@ final class FosterListingTest extends DatabaseWebTestCase
         $this->listed('Fostero', adoption: false, foster: true);
         $this->listed('Bothy', adoption: true, foster: true);
         $this->listed('Gone', adoption: true, foster: true)->setStatus(Animal::STATUS_ADOPTED);
+        $this->listed('Removed', adoption: true, foster: true)->softDelete();
 
         $this->em->flush();
     }
@@ -85,7 +86,7 @@ final class FosterListingTest extends DatabaseWebTestCase
         $others = $crawler->filter('section[aria-labelledby="other-animals-title"] .aaf-petcard__name')
             ->each(fn ($n) => trim($n->text()));
         sort($others);
-        // Not itself, not the adopted one.
+        // Not itself, not the adopted one, not the deleted one.
         self::assertSame(['Bothy', 'Fostero'], $others);
     }
 

@@ -102,6 +102,8 @@ class AnimalController extends AbstractController
     #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
     public function update(Request $request, Animal $animal): Response
     {
+        $this->denyIfDeleted($animal);
+
         $form = $this->createForm($this->mapTypes[$animal->getType()], $animal);
         $form->add('update', SubmitType::class, [
                 'attr' => ['class' => 'btn btn-primary'],
@@ -165,6 +167,8 @@ class AnimalController extends AbstractController
     #[Route('/display/{id}', name: 'display')]
     public function display(Animal $animal): Response
     {
+        $this->denyIfDeleted($animal);
+
         return $this->render('animal/display.html.twig', [
             'animal' => $animal,
             'otherAnimals' => $this->doctrine->getRepository(Animal::class)->findOthersFromOrganisation($animal),
@@ -175,14 +179,24 @@ class AnimalController extends AbstractController
     #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
     public function delete(Request $request, Animal $animal): Response
     {
+        $this->denyIfDeleted($animal);
+
         if (!$this->isCsrfTokenValid('delete-animal-' . $animal->getId(), $request->getPayload()->getString('_token'))) {
             throw $this->createAccessDeniedException('Jeton CSRF invalide');
         }
 
-        $this->doctrine->getManager()->remove($animal);
+        // Soft delete: the animal disappears from the site, its adoption requests are kept.
+        $animal->softDelete();
         $this->doctrine->getManager()->flush();
 
         $this->addFlash('success', 'Votre animal à été supprimé');
         return $this->redirectToRoute('user_animals');
+    }
+
+    private function denyIfDeleted(Animal $animal): void
+    {
+        if ($animal->isDeleted()) {
+            throw $this->createNotFoundException('Cette annonce a été supprimée');
+        }
     }
 }

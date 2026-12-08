@@ -137,7 +137,7 @@ final class AccessControlTest extends DatabaseWebTestCase
 
         self::assertResponseRedirects('/user/animals');
         $this->em->clear();
-        self::assertNull($this->em->find(Animal::class, $id));
+        self::assertTrue($this->em->find(Animal::class, $id)->isDeleted());
     }
 
     // --- Adoption requests -----------------------------------------------
