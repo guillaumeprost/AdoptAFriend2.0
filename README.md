@@ -114,6 +114,13 @@ php bin/console doctrine:migrations:migrate --env=test -n
 php vendor/bin/phpunit
 ```
 
+End-to-end tests (`e2e/`) drive a real Chrome through the main journeys (search, sign-up, adoption request up to adoption, favorites, publishing an animal, mobile) on their own `adopt_e2e` database. See [`e2e/README.md`](e2e/README.md).
+
+```bash
+cd e2e && npm ci && npx playwright install chromium   # once
+npx playwright test                                    # or --ui to watch them
+```
+
 Other checks:
 
 ```bash
@@ -138,5 +145,6 @@ templates/
   components/        Design-system Twig components (pet_card, badge, button, …)
 assets/styles/       Sass: design tokens (_tokens), components, pages, adoption (steps, timeline)
 migrations/          Doctrine migrations
+e2e/                 End-to-end tests (Playwright, Chrome)
 tests/Functional/    Functional tests (DatabaseWebTestCase base class)
 ```

@@ -1,0 +1,13 @@
+{
+  "name": "adoptafriend-e2e",
+  "private": true,
+  "description": "End-to-end tests for Adopt a Friend, run in Chrome with Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

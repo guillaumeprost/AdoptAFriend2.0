@@ -3,7 +3,7 @@
 {% set pet = {
     name: animal.name,
     species: discriminator in ['dog', 'cat'] ? discriminator : 'other',
-    sex: animal.sex == 'M' ? 'Mâle' : 'Femelle',
+    sex: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu'),
     location: animal.address.city ?: null,
     photo: animal.images|length > 0
         ? asset('/upload/animal/' ~ discriminator ~ '/' ~ animal.images|first())

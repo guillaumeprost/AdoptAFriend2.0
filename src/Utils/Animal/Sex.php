@@ -9,7 +9,7 @@ class Sex
     const Unknown = 'unknown';
 
     static array $choices = [
-        self::TYPE_MALE => 'Male',
+        self::TYPE_MALE => 'Mâle',
         self::TYPE_FEMALE => 'Femelle',
         self::Unknown => 'Inconnue',
     ];

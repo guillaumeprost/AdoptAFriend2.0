@@ -31,3 +31,10 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@e2e:
+    services:
+        App\Tests\E2e\FakeNominatim: ~
+        App\Tests\E2e\E2eFixtures:
+            autowire: true
+            tags: ['doctrine.fixture.orm']
