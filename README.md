@@ -44,19 +44,10 @@ Home page, *À propos*, *Infos légales*, *Plan du site*, and `sitemap.xml`.
 
 ## Work in progress
 
-### Open pull requests
-Merge them in this order; each one is stacked on the previous.
-
-| PR | What |
-|---|---|
-| [#24](https://github.com/guillaumeprost/AdoptAFriend2.0/pull/24) | "Sauge & douceur" design system + fixes for pages broken by the Symfony 8 upgrade |
-| [#25](https://github.com/guillaumeprost/AdoptAFriend2.0/pull/25) | Access control (voters), soft delete, first functional tests |
-| [#26](https://github.com/guillaumeprost/AdoptAFriend2.0/pull/26) | Foster families (replaces [#22](https://github.com/guillaumeprost/AdoptAFriend2.0/pull/22), which can be closed) |
-
 ### Features started but not finished
 | Feature | Where it stands |
 |---|---|
-| **Favorites** ([#17](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/17), duplicate [#21](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/21)) | UI only: `pet_card` has a heart button behind `show_fav` (turned off everywhere). No entity, route or "Mes favoris" page yet. |
+| **Favorites** ([#17](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/17)) | UI only: `pet_card` has a heart button behind `show_fav` (turned off everywhere). No entity, route or "Mes favoris" page yet. |
 | **Adoption request status tracking** ([#16](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/16)) | Statuses exist (`new`, `in progress`, `adopted`) and managers can change them. Missing: a "refused" status and the timeline view for the adopter. |
 | **Notifications** ([#15](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/15)) | `symfony/notifier` and `symfony/mailer` are installed but nothing sends notifications yet. |
 | **Email verification** | Built from the Symfony maker (`EmailVerifier`, `/verify/email`) but sending the email is commented out in `RegistrationController`, and `EmailVerifier` calls `User::getEmail()`, which doesn't exist. Needs fixing before turning it back on. |
@@ -64,7 +55,6 @@ Merge them in this order; each one is stacked on the previous.
 | **Dog search filters** ([#9](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/9)) | Reported broken; not re-checked since the redesign. |
 | **Assigning an animal** ([#11](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/11)) | Partly there: a new animal is assigned to its creator and to the creator's organisation. Choosing between the two is not possible yet. |
 | **Organisation logo upload** ([#14](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/14)) | Bug: `Organisation::setLogo()` mixes file paths and uploaded files. |
-| **Listing location** ([#13](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/13)) | Done by [#20](https://github.com/guillaumeprost/AdoptAFriend2.0/pull/20); the issue can be closed. |
 | **Rector** ([#18](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/18)) | Not installed yet. |
 
 ### Leftovers in the code
