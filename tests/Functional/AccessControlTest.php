@@ -7,9 +7,6 @@ use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
 use App\Entity\Organisation;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Checks who may manage animals, adoption requests and organisations.
@@ -22,11 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * Every test runs inside a transaction that is rolled back afterwards.
  */
-final class AccessControlTest extends WebTestCase
+final class AccessControlTest extends DatabaseWebTestCase
 {
-    private KernelBrowser $client;
-    private EntityManagerInterface $em;
-
     private User $alice;
     private User $bob;
     private User $carol;
@@ -38,26 +32,17 @@ final class AccessControlTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
-        $this->client->disableReboot();
+        parent::setUp();
 
-        $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->em->getConnection()->beginTransaction();
+        $this->shelter = $this->createOrganisation('Refuge test');
 
-        $this->shelter = (new Organisation())
-            ->setName('Refuge test')
-            ->setColor('#5a8a6a')
-            ->setSignature('Le refuge')
-            ->setDescription('Un refuge de test');
-        $this->em->persist($this->shelter);
+        $this->alice = $this->createUser('alice');
+        $this->bob = $this->createUser('bob');
+        $this->carol = $this->createUser('carol', $this->shelter);
+        $this->dave = $this->createUser('dave', $this->shelter);
 
-        $this->alice = $this->user('alice');
-        $this->bob = $this->user('bob');
-        $this->carol = $this->user('carol', $this->shelter);
-        $this->dave = $this->user('dave', $this->shelter);
-
-        $this->aliceDog = $this->dog('Rex', $this->alice);
-        $this->shelterDog = $this->dog('Médor', $this->dave, $this->shelter);
+        $this->aliceDog = $this->createDog('Rex', $this->alice);
+        $this->shelterDog = $this->createDog('Médor', $this->dave, $this->shelter);
 
         $this->request = (new AdoptionRequest())->setAdopter($this->dave);
         $this->request->setDescription('Je voudrais adopter Rex');
@@ -65,18 +50,6 @@ final class AccessControlTest extends WebTestCase
         $this->em->persist($this->request);
 
         $this->em->flush();
-    }
-
-    protected function tearDown(): void
-    {
-        $connection = $this->em->getConnection();
-        if ($connection->isTransactionActive()) {
-            $connection->rollBack();
-        }
-        parent::tearDown();
-        // The Symfony ErrorHandler installed by the kernel is not removed on shutdown;
-        // PHPUnit 11 flags that as risky, so restore PHPUnit's own handler.
-        restore_exception_handler();
     }
 
     // --- Animals ---------------------------------------------------------
@@ -216,7 +189,7 @@ final class AccessControlTest extends WebTestCase
     public function testManagerInAnOrganisationCanListRequestsForAnAnimalWithoutOrganisation(): void
     {
         // Regression: the old check used "or" and refused this case.
-        $carolsOwnDog = $this->dog('Pupuce', $this->carol);
+        $carolsOwnDog = $this->createDog('Pupuce', $this->carol);
         $carolsOwnDog->setOrganisation(null);
         $this->em->flush();
 
@@ -250,41 +223,5 @@ final class AccessControlTest extends WebTestCase
         $this->client->request('GET', '/user/list');
 
         self::assertResponseStatusCodeSame(403);
-    }
-
-    // --- Helpers ---------------------------------------------------------
-
-    private function user(string $name, ?Organisation $organisation = null): User
-    {
-        $user = (new User())
-            ->setEmail($name . '-' . uniqid() . '@test.local')
-            ->setName($name)
-            ->setFirstName(ucfirst($name))
-            ->setPassword('not-used')
-            ->setIsVerified(true);
-
-        if ($organisation !== null) {
-            $organisation->addUser($user);
-        }
-
-        $this->em->persist($user);
-
-        return $user;
-    }
-
-    private function dog(string $name, User $manager, ?Organisation $organisation = null): Dog
-    {
-        $dog = new Dog();
-        $dog->setName($name)
-            ->setSex('male')
-            ->setSterilized(true)
-            ->setDewormed(true)
-            ->setManager($manager)
-            ->setOrganisation($organisation);
-        $dog->setImages([]);
-
-        $this->em->persist($dog);
-
-        return $dog;
     }
 }

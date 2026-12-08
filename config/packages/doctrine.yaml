@@ -2,6 +2,8 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
         server_version: '16'
+        # Ignore the PostGIS extension's own tables (tiger geocoder, topology).
+        schema_filter: '~^(?!tiger\.|tiger_data\.|topology\.|spatial_ref_sys$)~'
         types:
           geometry:   LongitudeOne\Spatial\DBAL\Types\GeometryType
           point:      LongitudeOne\Spatial\DBAL\Types\Geometry\PointType

@@ -49,6 +49,14 @@ abstract class Animal
         Animal::DISCRIMINATOR => Animal::class,
     ];
 
+    /** Looking for an adoptive family. */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $forAdoption = true;
+
+    /** Looking for a foster family (famille d'accueil). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $forFoster = false;
+
     #[ORM\Column(nullable: false)]
     #[Assert\NotBlank(message: 'Veuillez ajouter un nom')]
     private string $name;
@@ -113,6 +121,36 @@ abstract class Animal
     }
 
     abstract public function getType(): string;
+
+    public function isForAdoption(): bool
+    {
+        return $this->forAdoption;
+    }
+
+    public function setForAdoption(bool $forAdoption): static
+    {
+        $this->forAdoption = $forAdoption;
+
+        return $this;
+    }
+
+    public function isForFoster(): bool
+    {
+        return $this->forFoster;
+    }
+
+    public function setForFoster(bool $forFoster): static
+    {
+        $this->forFoster = $forFoster;
+
+        return $this;
+    }
+
+    #[Assert\IsTrue(message: "Indiquez si l'animal cherche une famille adoptive, une famille d'accueil, ou les deux.")]
+    public function isLookingForAFamily(): bool
+    {
+        return $this->forAdoption || $this->forFoster;
+    }
 
     public function getName(): string
     {

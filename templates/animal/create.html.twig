@@ -35,11 +35,16 @@
                      role="tabpanel" aria-labelledby="{{ type }}-tab" tabindex="0">
 
                     {{ form_start(data.form, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate'}}) }}
+                    {{ form_errors(data.form) }}
 
                     <div class="row g-4">
                         <div class="col-lg-6">
                             <div class="aaf-panel">
                                 <h2 class="aaf-panel__title">{{ ui.icon('paw-print', 18) }} Identité</h2>
+                                <div class="d-flex flex-wrap column-gap-4 mb-2">
+                                    {{ form_row(data.form.forAdoption) }}
+                                    {{ form_row(data.form.forFoster) }}
+                                </div>
                                 {{ form_row(data.form.name) }}
                                 <div class="row g-3">
                                     <div class="col-sm-6">{{ form_row(data.form.sex) }}</div>

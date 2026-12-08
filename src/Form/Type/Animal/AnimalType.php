@@ -27,6 +27,16 @@ abstract class AnimalType extends AbstractType
         parent::buildForm($builder, $options);
 
         $builder
+            ->add('forAdoption', CheckboxType::class, [
+                'label' => 'Cherche une famille adoptive',
+                'required' => false,
+                'row_attr' => ['class' => 'form-switch'],
+            ])
+            ->add('forFoster', CheckboxType::class, [
+                'label' => "Cherche une famille d'accueil",
+                'required' => false,
+                'row_attr' => ['class' => 'form-switch'],
+            ])
             ->add('name', TextType::class, [
                 'label' => 'Nom',
                 'required' => true
