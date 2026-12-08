@@ -56,6 +56,14 @@
                             <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'user_favorites' ? 'active' : '' }}" href="{{ path('user_favorites') }}">
                                 <i class="fas fa-heart me-2"></i>Mes favoris
                             </a></li>
+                            <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_list' ? 'active' : '' }}" href="{{ path('adoption-request_list') }}">
+                                <i class="fas fa-paper-plane me-2"></i>Mes demandes
+                            </a></li>
+                            {% if app.user.organisation or app.user.activeAnimals is not empty %}
+                                <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_received' ? 'active' : '' }}" href="{{ path('adoption-request_received') }}">
+                                    <i class="fas fa-inbox me-2"></i>Demandes reçues
+                                </a></li>
+                            {% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item modern-dropdown-item" href="{{ path('logout') }}">
                                 <i class="fas fa-sign-out-alt me-2"></i>Se déconnecter

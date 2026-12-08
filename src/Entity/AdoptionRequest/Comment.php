@@ -25,10 +25,9 @@ class Comment
     #[ORM\JoinColumn(nullable: false)]
     private User $author;
 
-    public function __construct()
-    {
-        $this->createdAt = new \DateTimeImmutable();
-    }
+    /** Internal note: visible only to whoever manages the animal, never to the adopter. */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $internal = false;
 
     public function setContent(string $content): static
     {

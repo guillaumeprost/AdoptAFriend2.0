@@ -5,7 +5,6 @@ namespace App\DataFixtures;
 use App\Entity\Organisation;
 use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 
@@ -31,7 +30,10 @@ class OrganisationFixtures extends Fixture implements OrderedFixtureInterface
             $organisation->setImages($images);
             $organisation->setLogo('logo' . mt_rand(1, 9) . '.jpg');
 
-            $organisation->setUsers(new ArrayCollection($manager->getRepository(User::class)->findAll()));
+            // test@test.com runs the first association, to try the association side.
+            if ($i === 1) {
+                $organisation->addUser($this->getReference(UserFixtures::USER_REFERENCE . '2', User::class));
+            }
 
             $manager->persist($organisation);
         }

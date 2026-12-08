@@ -1,28 +1,34 @@
-{% set status_map = {
-    (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_NEW')):         { label: 'Nouvelle', tone: 'brand' },
-    (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_IN_PROGRESS')): { label: 'En cours', tone: 'warning' },
-    (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_ADOPTED')):     { label: 'Adopté !', tone: 'success' }
-} %}
+{# Compact list of adoption requests.
+   mode: 'received' (shows the adopter) or 'sent' (shows the animal's organisation) #}
+{% set mode = mode|default('received') %}
 <div class="aaf-table-wrap">
     <table class="aaf-table">
         <thead>
             <tr>
-                <th>Demandeur</th>
+                {% if mode == 'received' %}<th>Adoptant</th>{% endif %}
                 <th>Animal</th>
-                <th>Statut</th>
+                <th>Étape</th>
+                <th>{{ mode == 'received' ? 'Reçue le' : 'Envoyée le' }}</th>
                 <th></th>
             </tr>
         </thead>
         <tbody>
             {% for adoptionRequest in adoptionRequests %}
-                {% set st = status_map[adoptionRequest.status]|default({ label: adoptionRequest.status, tone: 'neutral' }) %}
+                {% set animal = adoptionRequest.animal %}
                 <tr>
+                    {% if mode == 'received' %}
+                        <td>
+                            <strong>{{ adoptionRequest.adopter.firstName }} {{ adoptionRequest.adopter.name }}</strong><br>
+                            <span class="text-muted" style="font-size:var(--text-sm)">{{ adoptionRequest.adopter.email }}</span>
+                        </td>
+                    {% endif %}
                     <td>
-                        <strong>{{ adoptionRequest.adopter.name }}</strong><br>
-                        <span class="text-muted" style="font-size:var(--text-sm)">{{ adoptionRequest.adopter.email }}</span>
+                        {% if animal.deleted %}{{ animal.name }} <span class="text-muted small">(annonce supprimée)</span>
+                        {% else %}<a href="{{ path('animal_display', {'id': animal.id}) }}">{{ animal.name }}</a>{% endif %}
+                        {% if mode == 'sent' and animal.organisation %}<br><span class="text-muted" style="font-size:var(--text-sm)">{{ animal.organisation.name }}</span>{% endif %}
                     </td>
-                    <td>{% if adoptionRequest.animal.deleted %}{{ adoptionRequest.animal.name }} <span class="text-muted small">(annonce supprimée)</span>{% else %}<a href="{{ path('animal_display', {'id': adoptionRequest.animal.id}) }}">{{ adoptionRequest.animal.name }}</a>{% endif %}</td>
-                    <td>{% include 'components/badge.html.twig' with { label: st.label, tone: st.tone, size: 'sm' } only %}</td>
+                    <td>{% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}</td>
+                    <td class="text-nowrap">{{ adoptionRequest.createdAt|date('d/m/Y') }}</td>
                     <td class="text-end">
                         <a class="aaf-btn aaf-btn--soft aaf-btn--sm" href="{{ path('adoption-request_display', {id: adoptionRequest.id}) }}">Voir</a>
                     </td>

@@ -2,7 +2,8 @@
 
 namespace App\Controller;
 
-use App\Entity\AdoptionRequest\AdoptionRequest;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Entity\Organisation;
 use App\Entity\User;
 use App\Form\Type\OrganisationType;
@@ -26,19 +27,21 @@ class OrganisationController extends AbstractController
     {
     }
     #[Route('/dashboard', name: 'dashboard')]
-    public function dashboard(): Response
+    public function dashboard(#[CurrentUser] User $user, AdoptionRequestRepository $requests): Response
     {
-        $organisation = $this->getUser()->getOrganisation();
+        $organisation = $user->getOrganisation();
 
         if (!$organisation instanceof Organisation) {
             return $this->redirectToRoute('organisation_create');
         }
 
-        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByOrganisation($organisation);
+        $openReceived = $requests->findReceivedBy($user);
 
         return $this->render('organisation/dashboard.html.twig', [
             'organisation' => $organisation,
-            'adoptionRequestsReceived' => $adoptionRequestsReceived,
+            'openReceived' => array_slice($openReceived, 0, 5),
+            'openReceivedCount' => count($openReceived),
+            'counts' => $requests->countReceivedByStatus($user),
         ]);
     }
 

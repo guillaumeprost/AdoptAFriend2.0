@@ -2,64 +2,146 @@
 
 namespace App\Repository\AdoptionRequest;
 
+use App\Entity\AdoptionRequest\AdoptionRequest;
+use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\Animal\Animal;
-use App\Entity\Organisation;
-use Doctrine\Common\Collections\Order;
-use Doctrine\ORM\EntityRepository;
-use Symfony\Component\Security\Core\User\UserInterface;
+use App\Entity\User;
+use App\Model\ReceivedRequestsFilter;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
 
-class AdoptionRequestRepository extends EntityRepository
+/**
+ * @extends ServiceEntityRepository<AdoptionRequest>
+ */
+class AdoptionRequestRepository extends ServiceEntityRepository
 {
-    public function findByUser(UserInterface $user, ?int $limit = null): array
+    public function __construct(ManagerRegistry $registry)
     {
-        $queryBuilder = $this->createQueryBuilder('adoption_request');
-
-        $queryBuilder->join('adoption_request.animal', 'ar_animal');
-        $queryBuilder->where('ar_animal.manager = :user');
-
-        $queryBuilder->setParameter('user', $user);
-
-        if ($limit !== null) {
-            $queryBuilder->setMaxResults($limit);
-        }
-
-        $queryBuilder->orderBy('adoption_request.createdAt', Order::Descending->value);
-
-        return $queryBuilder->getQuery()->getResult();
-    }
-    public function findByOrganisation(Organisation $organisation, ?int $limit = null): array
-    {
-        $queryBuilder = $this->createQueryBuilder('adoption_request');
-
-        $queryBuilder->join('adoption_request.animal', 'ar_animal');
-        $queryBuilder->where('ar_animal.organisation = :organisation');
-
-        $queryBuilder->setParameter('organisation', $organisation);
-
-        if ($limit !== null) {
-            $queryBuilder->setMaxResults($limit);
-        }
-
-        $queryBuilder->orderBy('adoption_request.createdAt', Order::Descending->value);
-
-        return $queryBuilder->getQuery()->getResult();
+        parent::__construct($registry, AdoptionRequest::class);
     }
 
-    public function findByAnimal(Animal $animal, ?int $limit = null): array
+    /**
+     * Requests received by this user: for animals they posted, or that belong to their organisation.
+     *
+     * @return AdoptionRequest[]
+     */
+    public function findReceivedBy(User $user, ReceivedRequestsFilter $filter = new ReceivedRequestsFilter(), ?int $limit = null): array
     {
-        $queryBuilder = $this->createQueryBuilder('adoption_request');
+        $qb = $this->receivedBy($user)
+            ->addSelect('animal', 'adopter')
+            ->join('request.adopter', 'adopter')
+            ->orderBy('request.createdAt', $filter->oldestFirst ? 'ASC' : 'DESC')
+            ->addOrderBy('request.id', $filter->oldestFirst ? 'ASC' : 'DESC');
 
-        $queryBuilder->join('adoption_request.animal', 'ar_animal');
-        $queryBuilder->where('adoption_request.animal = :animal');
-
-        $queryBuilder->setParameter('animal', $animal);
-
+        if (($statuses = $filter->statuses()) !== null) {
+            $qb->andWhere('request.status IN (:statuses)')->setParameter('statuses', $statuses);
+        }
+        if ($filter->animalId !== null) {
+            $qb->andWhere('animal.id = :animalId')->setParameter('animalId', $filter->animalId);
+        }
         if ($limit !== null) {
-            $queryBuilder->setMaxResults($limit);
+            $qb->setMaxResults($limit);
         }
 
-        $queryBuilder->orderBy('adoption_request.createdAt', Order::Descending->value);
+        return $qb->getQuery()->getResult();
+    }
 
-        return $queryBuilder->getQuery()->getResult();
+    /**
+     * Number of received requests per step, for the filter tabs.
+     *
+     * @return array<string, int> keyed by AdoptionRequestStatus value
+     */
+    public function countReceivedByStatus(User $user, ?int $animalId = null): array
+    {
+        $qb = $this->receivedBy($user)
+            ->select('request.status AS status, COUNT(request.id) AS total')
+            ->groupBy('request.status');
+        if ($animalId !== null) {
+            $qb->andWhere('animal.id = :animalId')->setParameter('animalId', $animalId);
+        }
+
+        $counts = array_fill_keys(array_map(fn ($status) => $status->value, AdoptionRequestStatus::cases()), 0);
+        foreach ($qb->getQuery()->getArrayResult() as $row) {
+            $status = $row['status'] instanceof AdoptionRequestStatus ? $row['status']->value : $row['status'];
+            $counts[$status] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Animals that have received at least one request, for the animal filter.
+     *
+     * @return Animal[]
+     */
+    public function findAnimalsWithRequestsReceivedBy(User $user): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('animal')
+            ->from(Animal::class, 'animal')
+            ->where('animal IN (' . $this->receivedBy($user, 'sub_request', 'sub_animal')->select('sub_animal.id')->getDQL() . ')')
+            ->setParameters($this->receivedBy($user, 'sub_request', 'sub_animal')->getParameters())
+            ->orderBy('animal.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Requests the user sent, newest first.
+     *
+     * @return AdoptionRequest[]
+     */
+    public function findSentBy(User $user): array
+    {
+        return $this->createQueryBuilder('request')
+            ->addSelect('animal')
+            ->join('request.animal', 'animal')
+            ->where('request.adopter = :user')
+            ->setParameter('user', $user)
+            ->orderBy('request.createdAt', 'DESC')
+            ->addOrderBy('request.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** @return AdoptionRequest[] */
+    public function findOpenForAnimal(Animal $animal): array
+    {
+        return $this->createQueryBuilder('request')
+            ->where('request.animal = :animal')
+            ->andWhere('request.status IN (:open)')
+            ->setParameter('animal', $animal)
+            ->setParameter('open', AdoptionRequestStatus::open())
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function findOpenFor(User $adopter, Animal $animal): ?AdoptionRequest
+    {
+        return $this->createQueryBuilder('request')
+            ->where('request.animal = :animal')
+            ->andWhere('request.adopter = :adopter')
+            ->andWhere('request.status IN (:open)')
+            ->setParameter('animal', $animal)
+            ->setParameter('adopter', $adopter)
+            ->setParameter('open', AdoptionRequestStatus::open())
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    private function receivedBy(User $user, string $alias = 'request', string $animalAlias = 'animal'): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder($alias)->join("$alias.animal", $animalAlias);
+
+        if ($user->getOrganisation() !== null) {
+            $qb->where("$animalAlias.manager = :receiver OR $animalAlias.organisation = :receiverOrganisation")
+                ->setParameter('receiverOrganisation', $user->getOrganisation());
+        } else {
+            $qb->where("$animalAlias.manager = :receiver");
+        }
+
+        return $qb->setParameter('receiver', $user);
     }
 }

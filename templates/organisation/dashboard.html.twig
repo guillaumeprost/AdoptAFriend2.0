@@ -17,14 +17,28 @@
             </div>
         </div>
 
+        {# Open requests, step by step #}
+        <div class="row g-3 mb-4">
+            {% for step in enum('App\\Entity\\AdoptionRequest\\AdoptionRequestStatus').open() %}
+                <div class="col-6 col-md-3">
+                    <a class="aaf-stat text-decoration-none" href="{{ path('adoption-request_received', {step: step.value}) }}">
+                        <div><div class="aaf-stat__num">{{ counts[step.value] }}</div><div class="aaf-stat__label">{{ step.label }}</div></div>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+
         <div class="aaf-panel mb-4">
-            <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Dernières demandes reçues</h2>
-            {% if adoptionRequestsReceived|length > 0 %}
-                {% include 'adoption-request/include/_list.html.twig' with {'adoptionRequests': adoptionRequestsReceived} %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="aaf-panel__title mb-0">{{ ui.icon('clipboard-list', 18) }} Demandes à traiter ({{ openReceivedCount }})</h2>
+                <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ path('adoption-request_received') }}">Toutes les demandes {{ ui.icon('arrow-right', 16) }}</a>
+            </div>
+            {% if openReceived is not empty %}
+                {% include 'adoption-request/include/_list.html.twig' with {adoptionRequests: openReceived, mode: 'received'} only %}
             {% else %}
                 <div class="aaf-empty" style="box-shadow:none;background:var(--bg-sunken)">
                     <div class="aaf-empty__icon">{{ ui.icon('inbox', 26) }}</div>
-                    <p>Aucune demande pour l'instant — partage tes annonces pour les faire connaître !</p>
+                    <p>Aucune demande à traiter — partage tes annonces pour les faire connaître !</p>
                 </div>
             {% endif %}
         </div>
