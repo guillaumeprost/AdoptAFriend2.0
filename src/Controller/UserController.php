@@ -33,11 +33,13 @@ class UserController extends AbstractController
     {
         $this->checkUserLogin();
 
-        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByUser($this->getUser());
+        $requests = $this->doctrine->getRepository(AdoptionRequest::class);
+        $openReceived = $requests->findReceivedBy($this->getUser());
 
         return $this->render('user/dashboard.html.twig', [
-            'adoptionRequestsReceived' => $adoptionRequestsReceived,
-            'adoptionRequestsSent' => $this->getUser()->getAdoptionRequests()
+            'openReceivedCount' => count($openReceived),
+            'openReceived' => array_slice($openReceived, 0, 5),
+            'sent' => array_slice($requests->findSentBy($this->getUser()), 0, 5),
         ]);
     }
 

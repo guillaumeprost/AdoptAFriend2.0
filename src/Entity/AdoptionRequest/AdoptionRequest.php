@@ -2,28 +2,30 @@
 
 namespace App\Entity\AdoptionRequest;
 
+use App\Entity\AdoptionRequest\Questionnaire\Questionnaire;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Traits\Entity as EntityTraits;
-use Doctrine\ORM\Mapping as ORM;
-use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Timestampable\Traits\TimestampableEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * A user's request to adopt an animal. Its steps are in AdoptionRequestStatus;
+ * changes go through App\Service\AdoptionWorkflow so they are checked and recorded.
+ */
 #[ORM\Entity(repositoryClass: AdoptionRequestRepository::class)]
 class AdoptionRequest
 {
-    const STATUS_NEW = 'new';
-    const STATUS_IN_PROGRESS = 'in progress';
-    const STATUS_ADOPTED = 'adopted';
-
     use EntityTraits\IdTrait;
     use EntityTraits\DescriptionTrait;
     use TimestampableEntity;
 
-    #[ORM\Column(nullable: false)]
-    public private(set) string $status = self::STATUS_NEW;
+    #[ORM\Column(enumType: AdoptionRequestStatus::class)]
+    public private(set) AdoptionRequestStatus $status = AdoptionRequestStatus::New;
 
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'adoptionRequests')]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
@@ -33,18 +35,68 @@ class AdoptionRequest
     #[ORM\JoinColumn(name: 'animal_id', referencedColumnName: 'id')]
     private Animal $animal;
 
+    #[ORM\Embedded(class: Questionnaire::class, columnPrefix: 'q_')]
+    #[Assert\Valid]
+    public Questionnaire $questionnaire;
+
+    /** @var Collection<int, Comment> */
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: Comment::class, orphanRemoval: true)]
+    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $comments;
+
+    /** @var Collection<int, StatusChange> */
+    #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: StatusChange::class, cascade: ['persist'])]
+    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
+    private Collection $statusChanges;
 
     public function __construct()
     {
         $this->comments = new ArrayCollection();
+        $this->statusChanges = new ArrayCollection();
+        $this->questionnaire = new Questionnaire();
     }
 
-    public function setStatus(string $status): static
+    /**
+     * Moves the request to another step and records it in the history.
+     * Use AdoptionWorkflow, which checks the step is allowed and handles side effects.
+     */
+    public function moveTo(AdoptionRequestStatus $to, ?User $author, ?string $note = null): StatusChange
     {
-        $this->status = $status;
-        return $this;
+        $change = new StatusChange($this, $this->statusChanges->isEmpty() ? null : $this->status, $to, $author, $note);
+        $this->statusChanges->add($change);
+        $this->status = $to;
+
+        return $change;
+    }
+
+    /**
+     * Position in the progress bar (index in AdoptionRequestStatus::MAIN_PATH).
+     * For a refused or cancelled request: the furthest step it had reached.
+     */
+    public function progressIndex(): int
+    {
+        $index = array_search($this->status, AdoptionRequestStatus::MAIN_PATH, true);
+        if ($index !== false) {
+            return $index;
+        }
+
+        $furthest = 0;
+        foreach ($this->statusChanges as $change) {
+            $furthest = max($furthest, (int) array_search($change->to, AdoptionRequestStatus::MAIN_PATH, true));
+        }
+
+        return $furthest;
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->status->isOpen();
+    }
+
+    /** @return Collection<int, StatusChange> */
+    public function getStatusChanges(): Collection
+    {
+        return $this->statusChanges;
     }
 
     public function getAdopter(): User
@@ -69,6 +121,7 @@ class AdoptionRequest
         return $this;
     }
 
+    /** @return Collection<int, Comment> */
     public function getComments(): Collection
     {
         return $this->comments;
@@ -79,16 +132,6 @@ class AdoptionRequest
         if (!$this->comments->contains($comment)) {
             $this->comments->add($comment);
             $comment->setAdoptionRequest($this);
-        }
-        return $this;
-    }
-
-    public function removeComment(Comment $comment): static
-    {
-        if ($this->comments->removeElement($comment)) {
-            if ($comment->getAdoptionRequest() === $this) {
-                $comment->setAdoptionRequest(null);
-            }
         }
         return $this;
     }

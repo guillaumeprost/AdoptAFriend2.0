@@ -1,0 +1,118 @@
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Demandes reçues • Adopt a Friend{% endblock %}
+
+{% block content %}
+    {% set statusEnum = 'App\\Entity\\AdoptionRequest\\AdoptionRequestStatus' %}
+    {% set base = filter.toQuery %}
+    {% set total = counts|reduce((sum, n) => sum + n, 0) %}
+
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">{{ app.user.organisation ? app.user.organisation.name : 'Tes annonces' }}</span>
+                <h1 class="aaf-page-head__title">Demandes reçues</h1>
+                <p class="aaf-page-head__sub">
+                    {% if openCount > 0 %}{{ openCount }} demande{{ openCount > 1 ? 's' }} à traiter.{% else %}Aucune demande à traiter pour l'instant.{% endif %}
+                </p>
+            </div>
+        </div>
+
+        {# Steps, with how many requests are at each one #}
+        <div class="overflow-auto mb-3">
+            <ul class="nav aaf-tabs flex-nowrap" aria-label="Étape">
+                {% set tabs = [{key: 'open', label: 'À traiter', count: openCount}] %}
+                {% for status in enum_cases(statusEnum) %}
+                    {% set tabs = tabs|merge([{key: status.value, label: status.label, count: counts[status.value]}]) %}
+                {% endfor %}
+                {% set tabs = tabs|merge([{key: 'all', label: 'Toutes', count: total}]) %}
+                {% for tab in tabs %}
+                    {% set active = filter.step == tab.key %}
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap{{ active ? ' active' }}"
+                           href="{{ path('adoption-request_received', base|merge({step: tab.key == 'open' ? null : tab.key})|filter(v => v is not null)) }}"
+                           {% if active %}aria-current="page"{% endif %}>
+                            {{ tab.label }} <span class="text-muted">{{ tab.count }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <form method="get" class="aaf-panel aaf-panel--sunken aaf-filters mb-4">
+            {% if filter.step != 'open' %}<input type="hidden" name="step" value="{{ filter.step }}">{% endif %}
+            <div>
+                <label for="filter-animal" class="form-label">Animal</label>
+                <select id="filter-animal" name="animal" class="form-select">
+                    <option value="">Tous les animaux</option>
+                    {% for animal in animals %}
+                        <option value="{{ animal.id }}"{{ filter.animalId == animal.id ? ' selected' }}>{{ animal.name }}{{ animal.deleted ? ' (supprimé)' }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="filter-sort" class="form-label">Ordre</label>
+                <select id="filter-sort" name="sort" class="form-select">
+                    <option value="">Plus récentes d'abord</option>
+                    <option value="oldest"{{ filter.oldestFirst ? ' selected' }}>Plus anciennes d'abord</option>
+                </select>
+            </div>
+            <button type="submit" class="aaf-btn aaf-btn--primary">{{ ui.icon('filter', 16) }} Filtrer</button>
+            {% if filter.animalId or filter.oldestFirst %}
+                <a class="aaf-btn aaf-btn--ghost" href="{{ path('adoption-request_received', filter.step != 'open' ? {step: filter.step} : {}) }}">Réinitialiser</a>
+            {% endif %}
+        </form>
+
+        {% if adoptionRequests is not empty %}
+            <div class="aaf-table-wrap">
+                <table class="aaf-table">
+                    <thead>
+                        <tr>
+                            <th>Adoptant</th>
+                            <th>Animal</th>
+                            <th>Étape</th>
+                            <th>Profil</th>
+                            <th>Reçue le</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for adoptionRequest in adoptionRequests %}
+                            {% set q = adoptionRequest.questionnaire %}
+                            <tr>
+                                <td>
+                                    <strong>{{ adoptionRequest.adopter.firstName }} {{ adoptionRequest.adopter.name }}</strong><br>
+                                    <span class="text-muted" style="font-size:var(--text-sm)">{{ adoptionRequest.adopter.email }}{% if q.phone %} · {{ q.phone }}{% endif %}</span>
+                                </td>
+                                <td>{{ adoptionRequest.animal.name }}{% if adoptionRequest.animal.deleted %} <span class="text-muted small">(supprimé)</span>{% endif %}</td>
+                                <td>{% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}</td>
+                                <td>
+                                    {% if q.filled %}
+                                        <div class="aaf-quickfacts">
+                                            <span>{{ ui.icon('home', 14) }} {{ q.housing.label }}{{ q.garden ? ' + jardin' }}</span>
+                                            <span>{{ ui.icon('baby', 14) }} {{ q.children.value == 'none' ? 'Sans enfant' : 'Enfants' }}</span>
+                                            <span>{{ ui.icon('clock', 14) }} Seul {{ q.hoursAlone.label|lower }}</span>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted small">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap">{{ adoptionRequest.createdAt|date('d/m/Y') }}</td>
+                                <td class="text-end">
+                                    <a class="aaf-btn aaf-btn--soft aaf-btn--sm" href="{{ path('adoption-request_display', {id: adoptionRequest.id}) }}">Ouvrir</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="aaf-empty">
+                <div class="aaf-empty__icon">{{ ui.icon('inbox', 26) }}</div>
+                <h3>Aucune demande ici</h3>
+                <p>{{ total > 0 ? 'Aucune demande ne correspond à ces filtres.' : 'Les demandes d\'adoption pour tes animaux apparaîtront ici.' }}</p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -14,10 +14,16 @@ A French-language pet adoption platform. Shelters (*associations*) and private p
 - Adopted animals leave the search results automatically.
 
 ### Adoption requests
-- A logged-in visitor sends a request for an animal. Anonymous visitors are sent to registration first.
-- Status `new` → `in progress` → `adopted`; setting `adopted` also marks the animal as adopted.
-- Comment thread between the adopter and the animal's managers.
-- Lists of requests sent and received on the user dashboard, and per animal.
+Built so that associations can handle their requests in one place.
+
+- **Request form:** a logged-in visitor answers a fixed questionnaire (housing, garden, children, other pets, hours alone, experience, availability, phone) and writes a message. Anonymous visitors are sent to registration first. One open request per adopter and animal; managers can't request their own animals; adopted animals take no new requests.
+- **Steps:** *Nouvelle → En étude → Rencontre prévue → Acceptée → Adopté*, plus *Refusée* and *Annulée*. Managers move a request one step at a time (a refused request can be reopened), with an optional note shown to the adopter. The adopter can cancel while the request is open.
+- **Adoption closes the rest:** confirming an adoption marks the animal as adopted and refuses every other open request for it, with an automatic message.
+- **History:** every step change is recorded (who, when, note) and shown with the messages in one timeline, under a progress bar.
+- **Messages and internal notes:** adopter and managers exchange messages; managers can also write internal notes that the adopter never sees.
+- **Demandes reçues** (`/adoption-request/received`): the work view for associations and individuals. Tabs per step with counts (*À traiter* by default), filter by animal, sort by date, questionnaire summary on each row.
+- **Mes demandes** (`/adoption-request/list`): the adopter's requests and where they stand.
+- Dashboards show the open requests; the organisation dashboard has one counter per open step.
 
 ### Favorites
 - Logged-in users save animals with the heart on any card (no page reload) or the button on the animal page, and find them in **Mes favoris** (user menu), most recently added first.
@@ -40,7 +46,8 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 |---|---|
 | Edit or delete an animal, see its adoption requests | The user who posted it, or members of its organisation |
 | Read and comment on an adoption request | The adopter, and whoever manages the animal |
-| Change an adoption request's status | Whoever manages the animal |
+| Move an adoption request to another step, write internal notes | Whoever manages the animal |
+| Cancel an adoption request | Its adopter, while it is open |
 | Edit an organisation | Its members |
 | Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
@@ -53,10 +60,8 @@ Home page, *À propos*, *Infos légales*, *Plan du site*, and `sitemap.xml`.
 ### Features started but not finished
 | Feature | Where it stands |
 |---|---|
-| **Adoption request status tracking** ([#16](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/16)) | Statuses exist (`new`, `in progress`, `adopted`) and managers can change them. Missing: a "refused" status and the timeline view for the adopter. |
-| **Notifications** ([#15](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/15)) | `symfony/notifier` and `symfony/mailer` are installed but nothing sends notifications yet. |
+| **Notifications** ([#15](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/15)) | `symfony/notifier` and `symfony/mailer` are installed but nothing sends notifications yet: adopters and associations don't get an email when a request is sent, moves to another step or gets a message. |
 | **Email verification** | Built from the Symfony maker (`EmailVerifier`, `/verify/email`) but sending the email is commented out in `RegistrationController`, and `EmailVerifier` calls `User::getEmail()`, which doesn't exist. Needs fixing before turning it back on. |
-| **Adoption request filters** ([#10](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/10)) | Not started. |
 | **Dog search filters** ([#9](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/9)) | Reported broken; not re-checked since the redesign. |
 | **Assigning an animal** ([#11](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/11)) | Partly there: a new animal is assigned to its creator and to the creator's organisation. Choosing between the two is not possible yet. |
 | **Organisation logo upload** ([#14](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/14)) | Bug: `Organisation::setLogo()` mixes file paths and uploaded files. |
@@ -93,7 +98,7 @@ php bin/console sass:build --watch          # in another terminal
 symfony serve                               # or: php -S localhost:8000 -t public
 ```
 
-Fixture accounts: `test@test.com` / `testtest` and `bruce@wayne.com` / `batmanroxx`.
+Fixture accounts: `test@test.com` / `testtest` (member of *Association 1*, which has requests at every step) and `bruce@wayne.com` / `batmanroxx` (an adopter).
 
 Uploaded photos go to `public/upload/` (git-ignored).
 
@@ -122,16 +127,16 @@ php bin/console lint:container
 ```
 src/
   Controller/        Animal, AdoptionRequest, Organisation, User, Registration, Security, Page, Home
-  Entity/            Animal/ (Animal, Dog, Cat), AdoptionRequest/ (AdoptionRequest, Comment),
+  Entity/            Animal/ (Animal, Dog, Cat), AdoptionRequest/ (AdoptionRequest, its steps and their history, Comment, Questionnaire/),
                      Organisation, User, ValueObject/ (Address, GeoPoint)
   Form/Type/         Entity forms, and Search/ for the search forms
-  Model/             Search criteria objects (SearchAnimal, SearchOrganisation)
+  Model/             Search and filter criteria (SearchAnimal, SearchOrganisation, ReceivedRequestsFilter)
   Repository/        Queries: search, radius search, "other animals"…
   Security/Voter/    Who can manage animals, adoption requests, organisations
-  Service/           FileService (uploads), GeocoderService (Nominatim)
+  Service/           AdoptionWorkflow (who can move a request where, closing on adoption), FileService (uploads), GeocoderService (Nominatim)
 templates/
   components/        Design-system Twig components (pet_card, badge, button, …)
-assets/styles/       Sass: design tokens (_tokens), components, pages
+assets/styles/       Sass: design tokens (_tokens), components, pages, adoption (steps, timeline)
 migrations/          Doctrine migrations
 tests/Functional/    Functional tests (DatabaseWebTestCase base class)
 ```

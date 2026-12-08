@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\AdoptionRequest\AdoptionRequest;
+use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
 use App\Entity\Organisation;
@@ -156,14 +157,28 @@ final class AccessControlTest extends DatabaseWebTestCase
         $crawler = $this->client->request('GET', '/adoption-request/' . $this->request->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('select[name="adoption_request_update[status]"]'));
+        // The adopter can only cancel: none of the association's steps are offered.
+        self::assertCount(0, $crawler->filter('input[name="adoption_request_move[to]"][value="reviewing"]'));
+        self::assertSelectorTextContains('body', 'Annuler ma demande');
     }
 
     public function testAdopterCannotChangeStatus(): void
     {
         $this->client->loginUser($this->dave);
-        $this->client->request('POST', '/adoption-request/' . $this->request->getId(), [
-            'adoption_request_update' => ['status' => AdoptionRequest::STATUS_ADOPTED],
+        $this->client->request('POST', '/adoption-request/' . $this->request->getId() . '/move', [
+            'adoption_request_move' => ['to' => AdoptionRequestStatus::Adopted->value],
+        ]);
+
+        self::assertResponseRedirects('/adoption-request/' . $this->request->getId());
+        $this->em->clear();
+        self::assertSame(AdoptionRequestStatus::New, $this->em->find(AdoptionRequest::class, $this->request->getId())->status);
+    }
+
+    public function testStrangerCannotMoveARequest(): void
+    {
+        $this->client->loginUser($this->bob);
+        $this->client->request('POST', '/adoption-request/' . $this->request->getId() . '/move', [
+            'adoption_request_move' => ['to' => AdoptionRequestStatus::Reviewing->value],
         ]);
 
         self::assertResponseStatusCodeSame(403);
@@ -175,7 +190,7 @@ final class AccessControlTest extends DatabaseWebTestCase
         $crawler = $this->client->request('GET', '/adoption-request/' . $this->request->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('select[name="adoption_request_update[status]"]'));
+        self::assertCount(1, $crawler->filter('input[name="adoption_request_move[to]"][value="reviewing"]'));
     }
 
     public function testStrangerCannotListAnAnimalsRequests(): void
@@ -196,6 +211,8 @@ final class AccessControlTest extends DatabaseWebTestCase
         $this->client->loginUser($this->carol);
         $this->client->request('GET', '/adoption-request/list/' . $carolsOwnDog->getId());
 
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
     }
 

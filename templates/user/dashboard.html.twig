@@ -4,8 +4,8 @@
 {% block title %}Mon tableau de bord • Adopt a Friend{% endblock %}
 
 {% block content %}
-    {% set receivedCount = adoptionRequestsReceived|length %}
-    {% set sentCount = adoptionRequestsSent|length %}
+    {% set receivedCount = openReceivedCount %}
+    {% set sentCount = sent|length %}
     {% set animalsCount = app.user.activeAnimals|length %}
 
     <div class="container aaf-page">
@@ -35,7 +35,7 @@
             <div class="col-12 col-sm-4">
                 <div class="aaf-stat">
                     <span class="aaf-stat__icon aaf-stat__icon--green">{{ ui.icon('inbox', 22) }}</span>
-                    <div><div class="aaf-stat__num">{{ receivedCount }}</div><div class="aaf-stat__label">Demandes reçues</div></div>
+                    <div><div class="aaf-stat__num">{{ receivedCount }}</div><div class="aaf-stat__label">Demandes à traiter</div></div>
                 </div>
             </div>
             <div class="col-12 col-sm-4">
@@ -70,12 +70,14 @@
                 <div class="aaf-panel h-100">
                     <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Tes demandes</h2>
                     {% if receivedCount > 0 %}
-                        <h3 class="aaf-eyebrow mb-2">Reçues</h3>
-                        {% include 'adoption-request/include/_list.html.twig' with {'adoptionRequests': adoptionRequestsReceived} %}
+                        <h3 class="aaf-eyebrow mb-2">À traiter</h3>
+                        {% include 'adoption-request/include/_list.html.twig' with {adoptionRequests: openReceived, mode: 'received'} only %}
+                        <a class="aaf-btn aaf-btn--ghost aaf-btn--sm mt-2" href="{{ path('adoption-request_received') }}">Toutes les demandes reçues {{ ui.icon('arrow-right', 16) }}</a>
                     {% endif %}
                     {% if sentCount > 0 %}
                         <h3 class="aaf-eyebrow mb-2 mt-4">Envoyées</h3>
-                        {% include 'adoption-request/include/_list.html.twig' with {'adoptionRequests': adoptionRequestsSent} %}
+                        {% include 'adoption-request/include/_list.html.twig' with {adoptionRequests: sent, mode: 'sent'} only %}
+                        <a class="aaf-btn aaf-btn--ghost aaf-btn--sm mt-2" href="{{ path('adoption-request_list') }}">Toutes mes demandes {{ ui.icon('arrow-right', 16) }}</a>
                     {% endif %}
                     {% if receivedCount == 0 and sentCount == 0 %}
                         <div class="aaf-empty" style="box-shadow:none;background:var(--bg-sunken)">

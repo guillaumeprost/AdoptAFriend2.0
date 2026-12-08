@@ -4,12 +4,13 @@
 {% block title %}Demande d'adoption • {{ animal.name }}{% endblock %}
 
 {% block content %}
+    {% set q = form.questionnaire %}
     <div class="container aaf-page">
         <div class="aaf-page-head">
             <div>
                 <span class="aaf-eyebrow">Adoption</span>
                 <h1 class="aaf-page-head__title">Envoie ta demande pour {{ animal.name }}</h1>
-                <p class="aaf-page-head__sub">L'association te répondra sous quelques jours.</p>
+                <p class="aaf-page-head__sub">Quelques questions pour aider l'association à te connaître. Tu suivras ensuite chaque étape depuis ton espace.</p>
             </div>
         </div>
 
@@ -18,9 +19,38 @@
                 {% include 'animal/include/_card.html.twig' %}
             </div>
             <div class="col-lg-8">
-                <div class="aaf-panel aaf-form">
-                    {{ form(form) }}
+                {{ form_start(form) }}
+                {{ form_errors(form) }}
+                <div class="d-flex flex-column gap-4">
+                    <div class="aaf-panel aaf-form">
+                        <h2 class="aaf-panel__title">{{ ui.icon('home', 18) }} Ton foyer</h2>
+                        {{ form_row(q.housing) }}
+                        {{ form_row(q.garden) }}
+                        <div class="row g-3">
+                            <div class="col-sm-6">{{ form_row(q.children) }}</div>
+                            <div class="col-sm-6">{{ form_row(q.hoursAlone) }}</div>
+                        </div>
+                        {{ form_row(q.otherPets) }}
+                    </div>
+
+                    <div class="aaf-panel aaf-form">
+                        <h2 class="aaf-panel__title">{{ ui.icon('heart', 18) }} Toi et {{ animal.name }}</h2>
+                        {{ form_row(q.experience) }}
+                        {{ form_row(form.description) }}
+                    </div>
+
+                    <div class="aaf-panel aaf-form">
+                        <h2 class="aaf-panel__title">{{ ui.icon('calendar', 18) }} Pour se rencontrer</h2>
+                        {{ form_row(q.availability) }}
+                        {{ form_row(q.phone) }}
+                    </div>
+
+                    {{ form_rest(form) }}
+                    <div>
+                        <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--pill">{{ ui.icon('mail', 20) }} Envoyer ma demande</button>
+                    </div>
                 </div>
+                {{ form_end(form) }}
             </div>
         </div>
     </div>

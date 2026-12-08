@@ -1,87 +1,167 @@
 {% extends 'base.html.twig' %}
 {% import 'components/icon.html.twig' as ui %}
 
-{% block title %}Demande #{{ adoptionRequest.id }} • Adopt a Friend{% endblock %}
+{% set animal = adoptionRequest.animal %}
+{% set adopter = adoptionRequest.adopter %}
+{% set status = adoptionRequest.status %}
+
+{% block title %}Demande pour {{ animal.name }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    {% set status_map = {
-        (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_NEW')):         { label: 'Nouvelle', tone: 'brand' },
-        (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_IN_PROGRESS')): { label: 'En cours', tone: 'warning' },
-        (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_ADOPTED')):     { label: 'Adopté !', tone: 'success' }
-    } %}
-    {% set st = status_map[adoptionRequest.status]|default({ label: adoptionRequest.status, tone: 'neutral' }) %}
+    {% set mainPath = constant('App\\Entity\\AdoptionRequest\\AdoptionRequestStatus::MAIN_PATH') %}
+    {% set progress = adoptionRequest.progressIndex %}
+    {% set stopped = status.value in ['refused', 'cancelled'] %}
 
     <div class="container aaf-page">
         <div class="aaf-page-head">
-            <div class="d-flex align-items-center gap-3">
-                <span class="aaf-eyebrow">Demande #{{ adoptionRequest.id }}</span>
-                {% include 'components/badge.html.twig' with { label: st.label, tone: st.tone } only %}
+            <div>
+                <span class="aaf-eyebrow">Demande pour {{ animal.name }}</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h1 class="aaf-page-head__title mb-0">
+                        {{ isManager ? adopter.firstName ~ ' ' ~ adopter.name : 'Ta demande d\'adoption' }}
+                    </h1>
+                    {% include 'components/badge.html.twig' with { label: status.label, tone: status.tone } only %}
+                </div>
+                <p class="aaf-page-head__sub">Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</p>
             </div>
             <div class="aaf-page-head__actions">
-                <a href="{{ path('adoption-request_list') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">
-                    {{ ui.icon('arrow-left', 16) }} Mes demandes
-                </a>
+                {% if isManager %}
+                    <a href="{{ path('adoption-request_received') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('arrow-left', 16) }} Demandes reçues</a>
+                {% else %}
+                    <a href="{{ path('adoption-request_list') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('arrow-left', 16) }} Mes demandes</a>
+                {% endif %}
             </div>
         </div>
 
+        {# Progress #}
+        <div class="aaf-panel mb-4">
+            <ol class="aaf-steps" aria-label="Avancement de la demande">
+                {% for step in mainPath %}
+                    {% set state = loop.index0 < progress ? 'done' : (loop.index0 == progress and not stopped ? 'current' : (loop.index0 == progress ? 'done' : 'todo')) %}
+                    <li class="aaf-steps__item aaf-steps__item--{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}>
+                        <span class="aaf-steps__dot">{{ state == 'todo' ? loop.index : ui.icon('check', 16, 'currentColor', 3) }}</span>
+                        <span class="aaf-steps__label">{{ step.label }}</span>
+                    </li>
+                {% endfor %}
+            </ol>
+            {% if stopped %}
+                <p class="mt-3 mb-0 text-center">
+                    {% include 'components/badge.html.twig' with { label: status.label, tone: status.tone } only %}
+                    {{ status.value == 'refused' ? 'Cette demande n\'a pas été retenue.' : 'Cette demande a été annulée par l\'adoptant.' }}
+                </p>
+            {% endif %}
+        </div>
+
         <div class="row g-4">
-            <div class="col-lg-4">
-                {% include 'animal/include/_card.html.twig' with {'animal': adoptionRequest.animal} %}
-                {% if adoptionRequest.animal.deleted %}
-                    <p class="text-muted small mt-2">Cette annonce a été supprimée. La demande et ses commentaires restent consultables.</p>
+            <div class="col-lg-4 d-flex flex-column gap-4">
+                <div>
+                    {% include 'animal/include/_card.html.twig' with {'animal': animal} %}
+                    {% if animal.deleted %}
+                        <p class="text-muted small mt-2">Cette annonce a été supprimée. La demande et son historique restent consultables.</p>
+                    {% endif %}
+                </div>
+
+                {% if isManager %}
+                    <div class="aaf-panel">
+                        <h2 class="aaf-panel__title">{{ ui.icon('users', 18) }} Contact</h2>
+                        <div class="aaf-meta">
+                            <span class="aaf-meta__row">{{ ui.icon('mail', 18) }} <a href="mailto:{{ adopter.email }}">{{ adopter.email }}</a></span>
+                            {% if adoptionRequest.questionnaire.phone %}
+                                <span class="aaf-meta__row">{{ ui.icon('phone', 18) }} <a href="tel:{{ adoptionRequest.questionnaire.phone }}">{{ adoptionRequest.questionnaire.phone }}</a></span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% set q = adoptionRequest.questionnaire %}
+                {% if q.filled %}
+                    <div class="aaf-panel">
+                        <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Questionnaire</h2>
+                        <dl class="mb-0">
+                            <dt>Logement</dt><dd>{{ q.housing.label }}, {{ q.garden ? 'avec' : 'sans' }} jardin ou extérieur clos</dd>
+                            <dt>Enfants</dt><dd>{{ q.children.label }}</dd>
+                            <dt>Seul dans la journée</dt><dd>{{ q.hoursAlone.label }}</dd>
+                            {% if q.otherPets %}<dt>Autres animaux</dt><dd>{{ q.otherPets|nl2br }}</dd>{% endif %}
+                            {% if q.experience %}<dt>Expérience</dt><dd>{{ q.experience|nl2br }}</dd>{% endif %}
+                            {% if q.availability %}<dt>Disponibilités</dt><dd class="mb-0">{{ q.availability|nl2br }}</dd>{% endif %}
+                        </dl>
+                    </div>
                 {% endif %}
             </div>
 
             <div class="col-lg-8 d-flex flex-column gap-4">
-                <!-- Statut (only whoever manages the animal can change it) -->
-                {% if canUpdateStatus %}
-                <div class="aaf-panel aaf-form">
-                    <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Statut de la demande</h2>
-                    {{ form_start(form) }}
-                    <div class="d-flex flex-wrap align-items-end gap-3">
-                        <div class="flex-grow-1">{{ form_row(form.status, {'label': 'Mettre à jour le statut'}) }}</div>
-                        {{ form_widget(form.save, {'attr': {'class': 'aaf-btn aaf-btn--primary'}}) }}
+                {% if moveForm %}
+                    <div class="aaf-panel aaf-form">
+                        {% if isManager %}
+                            <h2 class="aaf-panel__title">{{ ui.icon('arrow-right', 18) }} Faire avancer la demande</h2>
+                            {{ form_start(moveForm) }}
+                            {{ form_row(moveForm.to) }}
+                            {{ form_row(moveForm.note) }}
+                            <button type="submit" class="aaf-btn aaf-btn--primary">{{ ui.icon('check', 18) }} Valider</button>
+                            {{ form_end(moveForm) }}
+                        {% else %}
+                            <h2 class="aaf-panel__title">{{ ui.icon('x', 18) }} Tu as changé d'avis ?</h2>
+                            {{ form_start(moveForm, {attr: {onsubmit: "return confirm('Annuler ta demande pour " ~ animal.name|e('js') ~ " ?');"}}) }}
+                            <div class="d-none">{{ form_widget(moveForm.to) }}</div>
+                            {{ form_row(moveForm.note, {label: 'Un mot pour l\'association (facultatif)', help: false}) }}
+                            <button type="submit" class="aaf-btn aaf-btn--outline">{{ ui.icon('x', 18) }} Annuler ma demande</button>
+                            {{ form_end(moveForm) }}
+                        {% endif %}
                     </div>
-                    {{ form_end(form) }}
-                </div>
                 {% endif %}
 
-                <!-- Demandeur -->
                 <div class="aaf-panel">
-                    <h2 class="aaf-panel__title">{{ ui.icon('users', 18) }} {{ adoptionRequest.adopter.name }}</h2>
-                    <div class="aaf-meta mb-3">
-                        <span class="aaf-meta__row">{{ ui.icon('calendar', 18) }} Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</span>
-                        <span class="aaf-meta__row">{{ ui.icon('mail', 18) }} {{ adoptionRequest.adopter.email }}</span>
+                    <h2 class="aaf-panel__title">{{ ui.icon('clock', 18) }} Historique et messages</h2>
+
+                    <div class="aaf-feed__message mb-4">
+                        <strong>Message de {{ adopter.firstName }}</strong>
+                        <p class="mb-0 mt-2">{{ adoptionRequest.description|nl2br }}</p>
                     </div>
-                    <p class="mb-0">{{ adoptionRequest.description }}</p>
-                </div>
 
-                <!-- Commentaires -->
-                <div class="aaf-panel aaf-form">
-                    <h2 class="aaf-panel__title">{{ ui.icon('mail', 18) }} Commentaires</h2>
-                    {% if adoptionRequest.comments|length > 0 %}
-                        <div class="d-flex flex-column gap-3 mb-4">
-                            {% for comment in adoptionRequest.comments %}
-                                <div class="aaf-panel aaf-panel--sunken">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="d-inline-flex align-items-center gap-2">
-                                            {% include 'components/avatar.html.twig' with { name: comment.author.firstname ~ ' ' ~ comment.author.name, size: 'sm' } only %}
-                                            <strong>{{ comment.author.firstname }} {{ comment.author.name }}</strong>
-                                        </span>
-                                        <small class="text-muted">{{ comment.createdAt|date('d/m/Y H:i') }}</small>
+                    <ol class="aaf-feed mb-4">
+                        {% for event in timeline %}
+                            {% if event.to is defined %}
+                                {# Step change #}
+                                <li class="aaf-feed__event">
+                                    <span class="aaf-feed__icon">{{ ui.icon(event.from is null ? 'mail' : 'arrow-right', 16) }}</span>
+                                    <div class="flex-grow-1">
+                                        <div>
+                                            {% if event.from is null %}
+                                                <strong>{{ event.author ? event.author.firstName : 'L\'adoptant' }}</strong> a envoyé la demande
+                                            {% elseif event.author is null %}
+                                                Demande passée automatiquement à {% include 'components/badge.html.twig' with { label: event.to.label, tone: event.to.tone, size: 'sm' } only %}
+                                            {% else %}
+                                                <strong>{{ event.author.firstName }}</strong> a passé la demande à {% include 'components/badge.html.twig' with { label: event.to.label, tone: event.to.tone, size: 'sm' } only %}
+                                            {% endif %}
+                                            · {{ event.createdAt|date('d/m/Y à H:i') }}
+                                        </div>
+                                        {% if event.note %}<div class="aaf-feed__note">{{ event.note|nl2br }}</div>{% endif %}
                                     </div>
-                                    <p class="mb-0">{{ comment.content|nl2br }}</p>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% else %}
-                        <p class="text-muted">Aucun commentaire pour le moment.</p>
-                    {% endif %}
+                                </li>
+                            {% else %}
+                                {# Message or internal note #}
+                                <li class="aaf-feed__message{{ event.internal ? ' aaf-feed__message--internal' }}">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                        <span class="d-inline-flex align-items-center gap-2">
+                                            {% include 'components/avatar.html.twig' with { name: event.author.firstName ~ ' ' ~ event.author.name, size: 'sm' } only %}
+                                            <strong>{{ event.author.firstName }} {{ event.author.name }}</strong>
+                                            {% if event.internal %}{% include 'components/badge.html.twig' with { label: 'Note interne', tone: 'warning', size: 'sm' } only %}{% endif %}
+                                        </span>
+                                        <small class="text-muted">{{ event.createdAt|date('d/m/Y H:i') }}</small>
+                                    </div>
+                                    <p class="mb-0">{{ event.content|nl2br }}</p>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ol>
 
-                    {{ form_start(commentForm) }}
-                    {{ form_row(commentForm.content, {'label': 'Ajouter un commentaire', 'attr': {'rows': 3}}) }}
-                    {{ form_widget(commentForm.add, {'attr': {'class': 'aaf-btn aaf-btn--secondary mt-3'}}) }}
-                    {{ form_end(commentForm) }}
+                    <div class="aaf-form">
+                        {{ form_start(commentForm) }}
+                        {{ form_row(commentForm.content, {label: isManager ? 'Écrire à ' ~ adopter.firstName ~ ' ou ajouter une note' : 'Écrire à l\'association'}) }}
+                        {% if commentForm.internal is defined %}{{ form_row(commentForm.internal) }}{% endif %}
+                        <button type="submit" class="aaf-btn aaf-btn--secondary">{{ ui.icon('mail', 18) }} Envoyer</button>
+                        {{ form_end(commentForm) }}
+                    </div>
                 </div>
             </div>
         </div>

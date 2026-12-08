@@ -3,146 +3,202 @@
 namespace App\Controller;
 
 use App\Entity\AdoptionRequest\AdoptionRequest;
+use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\AdoptionRequest\Comment;
+use App\Entity\AdoptionRequest\StatusChange;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
 use App\Form\Type\AdoptionRequest\AdoptionRequestDemandType;
-use App\Form\Type\AdoptionRequest\AdoptionRequestUpdateType;
+use App\Form\Type\AdoptionRequest\AdoptionRequestMoveType;
 use App\Form\Type\AdoptionRequest\CommentType;
+use App\Model\ReceivedRequestsFilter;
+use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Security\Voter\AdoptionRequestVoter;
 use App\Security\Voter\AnimalVoter;
-use Doctrine\Persistence\ManagerRegistry;
+use App\Service\AdoptionWorkflow;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/adoption-request', name: 'adoption-request_')]
 class AdoptionRequestController extends AbstractController
 {
-    public function __construct(private readonly ManagerRegistry $doctrine)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly AdoptionRequestRepository $requests,
+        private readonly AdoptionWorkflow $workflow,
+    ) {
     }
 
     #[Route('/create/{id}', name: 'create')]
     public function create(Request $request, Animal $animal): Response
     {
-        if (!$this->getUser() instanceof User) {
-            $this->addFlash('warning', 'Vous devez être connecté pour suivre votre demande d\'adoption');
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            $this->addFlash('warning', 'Crée un compte ou connecte-toi pour envoyer ta demande et suivre son avancement.');
             return $this->redirectToRoute('register');
         }
-
         if ($animal->isDeleted()) {
             throw $this->createNotFoundException('Cette annonce a été supprimée');
+        }
+        if ($animal->status === Animal::STATUS_ADOPTED) {
+            $this->addFlash('warning', sprintf('%s a déjà trouvé une famille.', $animal->getName()));
+            return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
+        }
+        if (AnimalVoter::canManage($user, $animal)) {
+            $this->addFlash('warning', 'Tu gères cette annonce : tu ne peux pas envoyer de demande pour cet animal.');
+            return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
+        }
+        if ($existing = $this->requests->findOpenFor($user, $animal)) {
+            $this->addFlash('info', sprintf('Tu as déjà une demande en cours pour %s.', $animal->getName()));
+            return $this->redirectToRoute('adoption-request_display', ['id' => $existing->getId()]);
         }
 
         $adoptionRequest = new AdoptionRequest();
         $form = $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest);
-
-        $form->add('save', SubmitType::class, [
-            'label' => 'Envoyer votre demande',
-            'attr' => ['class' => 'btn btn-primary'],
-        ]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $adoptionRequest->setAdopter($this->getUser());
-            $animal->addAdoptionRequest($adoptionRequest);
+            $this->workflow->submit($adoptionRequest, $user, $animal);
 
-            $this->doctrine->getManager()->persist($adoptionRequest);
-            $this->doctrine->getManager()->flush();
-
-            $this->addFlash('success', 'Votre demande d\'adoption à été transmise');
-            return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
+            $this->addFlash('success', 'Ta demande a été envoyée. Tu peux suivre son avancement ici.');
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
         }
 
         return $this->render('adoption-request/create.html.twig', [
             'animal' => $animal,
-            'form' => $form->createView(),
+            'form' => $form,
         ]);
     }
 
+    /** Requests the user sent, as an adopter. */
     #[Route('/list', name: 'list')]
-    public function list(): Response
+    public function list(#[CurrentUser] User $user): Response
     {
-        $user = $this->getUser();
-        assert($user instanceof User);
-
-        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByUser($this->getUser());
-
         return $this->render('adoption-request/list.html.twig', [
-            'adoptionRequestsReceived' => $adoptionRequestsReceived,
-            'adoptionRequestsSent' => $this->getUser()->getAdoptionRequests()
+            'adoptionRequests' => $this->requests->findSentBy($user),
         ]);
     }
 
+    /** Work view of the requests the user receives, for their animals or their organisation's. */
+    #[Route('/received', name: 'received')]
+    public function received(Request $request, #[CurrentUser] User $user): Response
+    {
+        $filter = ReceivedRequestsFilter::fromRequest($request);
+        $counts = $this->requests->countReceivedByStatus($user, $filter->animalId);
 
-    #[Route('/list/{id}', name: 'list-animal')]
+        return $this->render('adoption-request/received.html.twig', [
+            'filter' => $filter,
+            'adoptionRequests' => $this->requests->findReceivedBy($user, $filter),
+            'counts' => $counts,
+            'openCount' => array_sum(array_map(fn ($status) => $counts[$status->value], AdoptionRequestStatus::open())),
+            'animals' => $this->requests->findAnimalsWithRequestsReceivedBy($user),
+        ]);
+    }
+
+    /** Former per-animal list: now the work view filtered on the animal. */
+    #[Route('/list/{id}', name: 'list-animal', requirements: ['id' => '\d+'])]
     #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
     public function listAnimal(Animal $animal): Response
     {
-        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByAnimal($animal);
-
-        return $this->render('adoption-request/list.html.twig', [
-            'adoptionRequestsReceived' => $adoptionRequestsReceived,
-            'adoptionRequestsSent' => $this->getUser()->getAdoptionRequests()
-        ]);
+        return $this->redirectToRoute('adoption-request_received', ['animal' => $animal->getId(), 'step' => ReceivedRequestsFilter::ALL]);
     }
 
-    #[Route('/{id}', name: 'display')]
+    #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]
     #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
-    public function display(AdoptionRequest $adoptionRequest, Request $request): Response
+    public function display(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
     {
-        $canUpdateStatus = $this->isGranted(AdoptionRequestVoter::UPDATE_STATUS, $adoptionRequest);
-
-        $form = $this->createForm(AdoptionRequestUpdateType::class, $adoptionRequest);
-        $form->add('save', SubmitType::class, [
-            'label' => 'Mettre à jour',
-            'attr' => ['class' => 'btn btn-primary'],
-        ]);
+        $isManager = $this->isGranted(AdoptionRequestVoter::MANAGE, $adoptionRequest);
 
         $comment = new Comment();
-        $commentForm = $this->createForm(CommentType::class, $comment);
-        $commentForm->add('add', SubmitType::class, [
-            'label' => 'Ajouter',
-            'attr' => ['class' => 'btn btn-primary'],
-        ]);
-
-        $form->handleRequest($request);
-        if ($form->isSubmitted() && !$canUpdateStatus) {
-            throw $this->createAccessDeniedException('Seul le gestionnaire de l\'animal peut changer le statut');
-        }
-        if ($form->isSubmitted() && $form->isValid()) {
-
-            if ($adoptionRequest->getStatus() === AdoptionRequest::STATUS_ADOPTED && !$adoptionRequest->getAnimal()->isDeleted()) {
-               $adoptionRequest->getAnimal()->setStatus(Animal::STATUS_ADOPTED);
-            }
-
-            $this->doctrine->getManager()->flush();
-
-            $this->addFlash('success', 'La demande à été mise à jour');
-            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
-        }
-
+        $commentForm = $this->createForm(CommentType::class, $comment, ['allow_internal' => $isManager]);
         $commentForm->handleRequest($request);
         if ($commentForm->isSubmitted() && $commentForm->isValid()) {
-            $comment->setAuthor($this->getUser());
-            $comment->setAdoptionRequest($adoptionRequest);
+            $comment->setAuthor($user);
+            $comment->internal = $isManager && $comment->internal;
+            $adoptionRequest->addComment($comment);
+            $this->em->persist($comment);
+            $this->em->flush();
 
-            $this->doctrine->getManager()->persist($comment);
-            $this->doctrine->getManager()->flush();
-
-            $this->addFlash('success', 'Le commentaire a été ajouté');
+            $this->addFlash('success', $comment->internal ? 'Ta note interne a été ajoutée.' : 'Ton message a été envoyé.');
             return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
         }
-
 
         return $this->render('adoption-request/display.html.twig', [
             'adoptionRequest' => $adoptionRequest,
-            'form' => $form->createView(),
-            'canUpdateStatus' => $canUpdateStatus,
-            'commentForm' => $commentForm->createView(),
+            'isManager' => $isManager,
+            'timeline' => $this->timeline($adoptionRequest, $isManager),
+            'commentForm' => $commentForm,
+            'moveForm' => $this->createMoveForm($adoptionRequest, $user),
         ]);
+    }
+
+    #[Route('/{id}/move', name: 'move', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
+    public function move(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
+    {
+        $form = $this->createMoveForm($adoptionRequest, $user);
+        if ($form === null) {
+            throw $this->createAccessDeniedException('Aucune étape disponible pour cette demande.');
+        }
+
+        $form->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            $this->addFlash('danger', 'Choisis une étape valide.');
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+        }
+
+        /** @var AdoptionRequestStatus $to */
+        $to = $form->get('to')->getData();
+        try {
+            $this->workflow->move($adoptionRequest, $to, $user, $form->get('note')->getData());
+        } catch (\DomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+        }
+
+        $this->addFlash('success', match ($to) {
+            AdoptionRequestStatus::Adopted => sprintf('Félicitations, %s a trouvé une famille ! Les autres demandes en cours ont été clôturées.', $adoptionRequest->getAnimal()->getName()),
+            AdoptionRequestStatus::Cancelled => 'Ta demande a été annulée.',
+            default => sprintf('La demande est passée à l\'étape « %s ».', $to->label()),
+        });
+
+        return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+    }
+
+    private function createMoveForm(AdoptionRequest $adoptionRequest, User $user): ?FormInterface
+    {
+        $steps = $this->workflow->availableSteps($adoptionRequest, $user);
+        if ($steps === []) {
+            return null;
+        }
+
+        // A single possible step (the adopter's "cancel") is preselected.
+        return $this->createForm(AdoptionRequestMoveType::class, count($steps) === 1 ? ['to' => $steps[0]] : null, [
+            'steps' => $steps,
+            'action' => $this->generateUrl('adoption-request_move', ['id' => $adoptionRequest->getId()]),
+        ]);
+    }
+
+    /**
+     * Step changes and messages in chronological order. Internal notes only for managers.
+     *
+     * @return list<StatusChange|Comment>
+     */
+    private function timeline(AdoptionRequest $adoptionRequest, bool $isManager): array
+    {
+        $comments = array_filter(
+            $adoptionRequest->getComments()->toArray(),
+            fn (Comment $comment) => $isManager || !$comment->internal
+        );
+        $events = [...$adoptionRequest->getStatusChanges()->toArray(), ...$comments];
+        $date = fn (StatusChange|Comment $event) => $event instanceof Comment ? $event->getCreatedAt() : $event->createdAt;
+        usort($events, fn ($a, $b) => $date($a) <=> $date($b));
+
+        return $events;
     }
 }
