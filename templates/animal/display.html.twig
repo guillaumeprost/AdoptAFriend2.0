@@ -74,7 +74,12 @@
                         {% if isAdopted %}
                             {% include 'components/badge.html.twig' with { label: 'Adopté !', tone: 'success' } only %}
                         {% else %}
-                            {% include 'components/badge.html.twig' with { label: 'Cherche une famille', tone: 'brand' } only %}
+                            {% if animal.forAdoption %}
+                                {% include 'components/badge.html.twig' with { label: 'Cherche une famille adoptive', tone: 'brand' } only %}
+                            {% endif %}
+                            {% if animal.forFoster %}
+                                {% include 'components/badge.html.twig' with { label: "Cherche une famille d'accueil", tone: 'info' } only %}
+                            {% endif %}
                         {% endif %}
                     </div>
                     <p class="text-muted" style="font-size:var(--text-sm)">Mis à jour le {{ animal.updatedAt|date('d/m/Y') }}</p>
@@ -148,6 +153,20 @@
                 </div>
             </div>
         </div>
+
+        {% if otherAnimals is not empty %}
+            <section class="mt-5" aria-labelledby="other-animals-title">
+                <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+                    <h2 id="other-animals-title" class="aaf-panel__title mb-0">D'autres animaux de {{ animal.organisation.name }}</h2>
+                    <a href="{{ path('organisation_display', {id: animal.organisation.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill">Voir l'association</a>
+                </div>
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+                    {% for otherAnimal in otherAnimals %}
+                        <div class="col">{% include 'animal/include/_card.html.twig' with {animal: otherAnimal} only %}</div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
     </div>
 
     <script>

@@ -40,6 +40,10 @@ class DogFixtures extends Fixture implements OrderedFixtureInterface
 
         for ($i = 1; $i < 50; $i++) {
             $dog = new Dog();
+            // Roughly: 60% adoption only, 20% foster only, 20% both.
+            $listing = random_int(1, 10);
+            $dog->setForAdoption($listing <= 8);
+            $dog->setForFoster($listing >= 7);
             $dog->setName('Chien ' . $i);
             $dog->setSex(array_rand(Sex::$choices));
             $dog->setDescription(

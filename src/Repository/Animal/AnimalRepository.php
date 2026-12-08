@@ -85,6 +85,12 @@ class AnimalRepository extends EntityRepository
                 ->setParameter('childAffinities', $searchAnimal->childAffinities);
         }
 
+        if ($searchAnimal->listing === SearchAnimal::LISTING_ADOPTION) {
+            $queryBuilder->andWhere('animal.forAdoption = true');
+        } elseif ($searchAnimal->listing === SearchAnimal::LISTING_FOSTER) {
+            $queryBuilder->andWhere('animal.forFoster = true');
+        }
+
         $queryBuilder
             ->andWhere('animal.status NOT IN (:hidden)')
             ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
@@ -109,6 +115,30 @@ class AnimalRepository extends EntityRepository
             ->setMaxResults($pageSize);
 
         return new Paginator($query);
+    }
+
+    /**
+     * Other animals of the same organisation that are still looking for a family.
+     *
+     * @return Animal[]
+     */
+    public function findOthersFromOrganisation(Animal $animal, int $limit = 4): array
+    {
+        if ($animal->getOrganisation() === null) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('animal')
+            ->andWhere('animal.organisation = :organisation')
+            ->andWhere('animal != :animal')
+            ->andWhere('animal.status NOT IN (:hidden)')
+            ->setParameter('organisation', $animal->getOrganisation())
+            ->setParameter('animal', $animal)
+            ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED])
+            ->addOrderBy('animal.createdAt', Order::Descending->value)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
     }
 
     public function findLasts(int $pageSize = 4): array

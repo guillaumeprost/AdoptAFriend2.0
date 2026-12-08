@@ -7,6 +7,13 @@ use App\Utils\Animal\Affinities;
 
 class SearchAnimal
 {
+    public const LISTING_ADOPTION = 'adoption';
+    public const LISTING_FOSTER = 'foster';
+    public const LISTINGS = [self::LISTING_ADOPTION, self::LISTING_FOSTER];
+
+    /** null = every animal; otherwise one of LISTINGS. */
+    public ?string $listing = null;
+
     public ?string $type = null;
 
     public ?string $name = null;

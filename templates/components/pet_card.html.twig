@@ -3,7 +3,7 @@
    Attend un objet `pet` avec :
      name, species ('dog'|'cat'|'other'), species_label (optionnel),
      breed, age, sex, location, photo (url|null),
-     status ('adoption'|'foster'), flag ('urgent'|'pending'|'adopted'|null),
+     status ('adoption'|'foster', or a list of both), flag ('urgent'|'pending'|'adopted'|null),
      ok_dogs, ok_cats, ok_kids, vaccinated, sterilized, chipped (bool|null — null = masqué)
    Options : href (rend la carte cliquable), show_fav (bool)
    ============================================================ #}
@@ -19,7 +19,8 @@
   'pending': { tone: 'warning', label: 'Réservé' },
   'adopted': { tone: 'info', label: 'Adopté' }
 } %}
-{% set st = status_map[pet.status|default('adoption')] %}
+{% set statuses = pet.status|default('adoption') %}
+{% set statuses = statuses is iterable ? statuses : [statuses] %}
 {% set compat = [
   { key: 'ok_dogs', icon: 'dog',  label: 'Entente chiens' },
   { key: 'ok_cats', icon: 'cat',  label: 'Entente chats' },
@@ -45,7 +46,10 @@
       </div>
     {% endif %}
     <div class="aaf-petcard__overlay">
-      {% include 'components/badge.html.twig' with { label: st.label, tone: st.tone, size: 'sm' } only %}
+      {% for status in statuses %}
+        {% set st = status_map[status] %}
+        {% include 'components/badge.html.twig' with { label: st.label, tone: st.tone, size: 'sm' } only %}
+      {% endfor %}
       {% if pet.flag|default(null) and flag_map[pet.flag] is defined %}
         {% include 'components/badge.html.twig' with { label: flag_map[pet.flag].label, tone: flag_map[pet.flag].tone, size: 'sm' } only %}
       {% endif %}

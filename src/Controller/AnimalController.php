@@ -125,12 +125,14 @@ class AnimalController extends AbstractController
         ]);
     }
 
-    #[Route('/search/{page}', name: 'search')]
+    #[Route('/search/{page}', name: 'search', requirements: ['page' => '\d+'])]
     public function search(Request $request, int $page = 1): Response
     {
-        $entityManager = $this->doctrine->getManager();
+        $pageSize = max(1, $request->query->getInt('pageSize', 20));
+
         $searchAnimal = new SearchAnimal();
-        $pageSize = $request->query->get('pageSize', 20);
+        $listing = $request->query->getString('listing');
+        $searchAnimal->listing = in_array($listing, SearchAnimal::LISTINGS, true) ? $listing : null;
 
         $form = $this->createForm(AnimalType::class, $searchAnimal);
         $form->add('search', SubmitType::class, [
@@ -138,41 +140,27 @@ class AnimalController extends AbstractController
             'label' => 'Rechercher'
         ]);
         $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
 
-            /** @var Paginator $animalsPaginator */
-            $animalsPaginator = $entityManager
-                ->getRepository(Animal::class)
-                ->findBySearch(
-                    $searchAnimal,
-                    $page,
-                    $pageSize
-                );
-
-
-            return $this->render('animal/list.html.twig', [
-                'form' => $form->createView(),
-                'animals' => $animalsPaginator,
-                'totalAnimals' => count($animalsPaginator),
-                'pageCount' => intval(ceil(count($animalsPaginator) / $pageSize)),
-                'page' => $page
-            ]);
+        // Criteria from the form are only applied when it was submitted and valid;
+        // the listing tab (adoption / foster) always applies.
+        if ($form->isSubmitted() && !$form->isValid()) {
+            $listing = $searchAnimal->listing;
+            $searchAnimal = new SearchAnimal();
+            $searchAnimal->listing = $listing;
         }
 
         /** @var Paginator $animalsPaginator */
-        $animalsPaginator = $entityManager
+        $animalsPaginator = $this->doctrine
             ->getRepository(Animal::class)
-            ->search(
-                $page,
-                $pageSize
-            );
+            ->findBySearch($searchAnimal, $page, $pageSize);
 
         return $this->render('animal/list.html.twig', [
             'form' => $form->createView(),
             'animals' => $animalsPaginator,
             'totalAnimals' => count($animalsPaginator),
             'pageCount' => intval(ceil(count($animalsPaginator) / $pageSize)),
-            'page' => $page
+            'page' => $page,
+            'listing' => $searchAnimal->listing,
         ]);
     }
 
@@ -183,6 +171,7 @@ class AnimalController extends AbstractController
 
         return $this->render('animal/display.html.twig', [
             'animal' => $animal,
+            'otherAnimals' => $this->doctrine->getRepository(Animal::class)->findOthersFromOrganisation($animal),
         ]);
     }
 
