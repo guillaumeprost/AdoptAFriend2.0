@@ -56,31 +56,23 @@
         <footer class="footer text-center py-4 mt-5">
             <div class="container">
                 <div class="row">
-                    <div class="col-md-4 text-md-start">
+                    <div class="col-md-6 text-md-start">
                         <span class="footer-brand mb-3">
                             <img src="{{ asset('images/logo-mark-reversed.svg') }}" alt="">
                             Adopt a Friend
                         </span>
                         <p class="mb-0 mt-2">Des centaines d'animaux attendent une famille près de chez toi.</p>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <h5 class="mb-3">Liens utiles</h5>
                         <ul class="list-unstyled">
                             <li><a href="{{ path('animal_search') }}" class="text-decoration-none">Voir les animaux</a></li>
                             <li><a href="{{ path('organisation_search') }}" class="text-decoration-none">Nos associations</a></li>
-                            <li><a href="#" class="text-decoration-none">Comment adopter</a></li>
+                            <li><a href="{{ path('page_about') }}#comment-ca-marche" class="text-decoration-none">Comment adopter</a></li>
                             <li class="mt-2"><a href="{{ path('page_sitemap') }}" class="text-decoration-none">Plan du site</a></li>
                             <li><a href="{{ path('page_about') }}" class="text-decoration-none">À propos</a></li>
                             <li><a href="{{ path('page_legal') }}" class="text-decoration-none">Infos légales</a></li>
                         </ul>
-                    </div>
-                    <div class="col-md-4">
-                        <h5 class="mb-3">Suivez-nous</h5>
-                        <div class="d-flex justify-content-center gap-3">
-                            <a href="#" class="text-decoration-none"><i class="fab fa-facebook fa-2x"></i></a>
-                            <a href="#" class="text-decoration-none"><i class="fab fa-instagram fa-2x"></i></a>
-                            <a href="#" class="text-decoration-none"><i class="fab fa-twitter fa-2x"></i></a>
-                        </div>
                     </div>
                 </div>
                 <hr class="my-4">
