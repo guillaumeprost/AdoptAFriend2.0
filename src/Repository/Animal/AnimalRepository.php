@@ -16,8 +16,8 @@ class AnimalRepository extends EntityRepository
     ): Paginator {
         $queryBuilder = $this->createQueryBuilder('animal');
         $queryBuilder
-            ->andWhere('animal.status != :adopted')
-            ->setParameter('adopted', Animal::STATUS_ADOPTED);
+            ->andWhere('animal.status NOT IN (:hidden)')
+            ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
         $query = $queryBuilder->getQuery();
         $query
             ->setFirstResult($pageSize * ($page - 1))
@@ -86,8 +86,8 @@ class AnimalRepository extends EntityRepository
         }
 
         $queryBuilder
-            ->andWhere('animal.status != :adopted')
-            ->setParameter('adopted', Animal::STATUS_ADOPTED);
+            ->andWhere('animal.status NOT IN (:hidden)')
+            ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
 
         if ($hasCoords) {
             $meters = (int) (($searchAnimal->radiusKm ?? 25) * 1000);
@@ -115,6 +115,8 @@ class AnimalRepository extends EntityRepository
     {
         return $this
             ->createQueryBuilder('animal')
+            ->andWhere('animal.status != :deleted')
+            ->setParameter('deleted', Animal::STATUS_DELETED)
             ->addOrderBy('animal.createdAt', 'ASC')
             ->setMaxResults($pageSize)
             ->getQuery()
@@ -125,6 +127,8 @@ class AnimalRepository extends EntityRepository
     {
         return $this
             ->createQueryBuilder('animal')
+            ->andWhere('animal.status != :deleted')
+            ->setParameter('deleted', Animal::STATUS_DELETED)
             ->addOrderBy('animal.birthDate', Order::Descending->value)
             ->setMaxResults($pageSize)
             ->getQuery()
@@ -155,6 +159,8 @@ class AnimalRepository extends EntityRepository
         $wkt = sprintf('SRID=4326;POINT(%F %F)', $lng, $lat);
 
         $qb = $this->createQueryBuilder('a')
+            ->andWhere('a.status != :deleted')
+            ->setParameter('deleted', Animal::STATUS_DELETED)
             ->andWhere('a.location.lat IS NOT NULL AND a.location.lng IS NOT NULL')
             ->addSelect("ST_Distance(ST_GeogFromText(CONCAT('SRID=4326;POINT(', a.location.lng, ' ', a.location.lat, ')')), ST_GeogFromText(:wkt)) AS HIDDEN dist")
             ->andWhere("ST_DWithin(ST_GeogFromText(CONCAT('SRID=4326;POINT(', a.location.lng, ' ', a.location.lat, ')')), ST_GeogFromText(:wkt), :meters) = true")

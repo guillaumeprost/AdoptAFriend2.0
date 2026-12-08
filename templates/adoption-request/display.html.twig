@@ -27,10 +27,14 @@
         <div class="row g-4">
             <div class="col-lg-4">
                 {% include 'animal/include/_card.html.twig' with {'animal': adoptionRequest.animal} %}
+                {% if adoptionRequest.animal.deleted %}
+                    <p class="text-muted small mt-2">Cette annonce a été supprimée. La demande et ses commentaires restent consultables.</p>
+                {% endif %}
             </div>
 
             <div class="col-lg-8 d-flex flex-column gap-4">
-                <!-- Statut -->
+                <!-- Statut (only whoever manages the animal can change it) -->
+                {% if canUpdateStatus %}
                 <div class="aaf-panel aaf-form">
                     <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Statut de la demande</h2>
                     {{ form_start(form) }}
@@ -40,6 +44,7 @@
                     </div>
                     {{ form_end(form) }}
                 </div>
+                {% endif %}
 
                 <!-- Demandeur -->
                 <div class="aaf-panel">

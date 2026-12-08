@@ -58,22 +58,22 @@ abstract class Animal
     private string $sex;
 
     #[ORM\Column(type: 'datetime', nullable: true)]
-    private ?\DateTime $birthDate;
+    private ?\DateTime $birthDate = null;
 
     #[ORM\Column(nullable: true)]
-    private ?array $images;
+    private ?array $images = null;
 
     #[ORM\Column(nullable: true)]
-    private ?float $weight;
+    private ?float $weight = null;
 
     #[ORM\Column(nullable: true)]
-    private ?string $fur;
+    private ?string $fur = null;
 
     #[ORM\Column(nullable: true)]
-    private ?string $color;
+    private ?string $color = null;
 
     #[ORM\Column(nullable: true)]
-    private ?bool $vaccination;
+    private ?bool $vaccination = null;
 
     #[ORM\Column(nullable: false)]
     private ?bool $sterilized;
@@ -82,7 +82,7 @@ abstract class Animal
     private ?bool $dewormed;
 
     #[ORM\Column(nullable: true)]
-    private ?float $price;
+    private ?float $price = null;
 
     #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
     private Address $address;
@@ -113,6 +113,22 @@ abstract class Animal
 
     abstract public function getType(): string;
 
+    /**
+     * Animals are never removed from the database: deleting one hides it
+     * everywhere but keeps its adoption requests (and their history).
+     */
+    public function softDelete(): static
+    {
+        $this->setStatus(self::STATUS_DELETED);
+
+        return $this;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->status === self::STATUS_DELETED;
+    }
+
     public function getName(): string
     {
         return $this->name;
@@ -135,67 +151,67 @@ abstract class Animal
         return $this;
     }
 
-    public function getBirthDate(): \DateTime
+    public function getBirthDate(): ?\DateTime
     {
         return $this->birthDate;
     }
 
-    public function setBirthDate(\DateTime $birthDate): self
+    public function setBirthDate(?\DateTime $birthDate): self
     {
         $this->birthDate = $birthDate;
         return $this;
     }
 
-    public function getImages(): array
+    public function getImages(): ?array
     {
         return $this->images;
     }
 
-    public function setImages(array $images): self
+    public function setImages(?array $images): self
     {
         $this->images = $images;
         return $this;
     }
 
-    public function getWeight(): float
+    public function getWeight(): ?float
     {
         return $this->weight;
     }
 
-    public function setWeight(float $weight): self
+    public function setWeight(?float $weight): self
     {
         $this->weight = $weight;
         return $this;
     }
 
-    public function getColor(): string
+    public function getColor(): ?string
     {
         return $this->color;
     }
 
-    public function setColor(string $color): self
+    public function setColor(?string $color): self
     {
         $this->color = $color;
         return $this;
     }
 
-    public function getFur(): string
+    public function getFur(): ?string
     {
         return $this->fur;
     }
 
-    public function setFur(string $fur): self
+    public function setFur(?string $fur): self
     {
         $this->fur = $fur;
         return $this;
     }
 
-    public function isVaccination(): bool
+    public function isVaccination(): ?bool
     {
         return $this->vaccination;
     }
 
-    public function setVaccination(bool $vaccination): self
+    public function setVaccination(?bool $vaccination): self
     {
         $this->vaccination = $vaccination;
         return $this;
@@ -223,12 +239,12 @@ abstract class Animal
         return $this;
     }
 
-    public function getPrice(): float
+    public function getPrice(): ?float
     {
         return $this->price;
     }
 
-    public function setPrice(float $price): self
+    public function setPrice(?float $price): self
     {
         $this->price = $price;
         return $this;

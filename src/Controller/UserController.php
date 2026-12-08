@@ -78,7 +78,7 @@ class UserController extends AbstractController
         $user = $this->getUser();
 
         return $this->render('user/animals.html.twig', [
-            'animals' => $user->getAnimals()
+            'animals' => $user->getActiveAnimals()
         ]);
     }
 

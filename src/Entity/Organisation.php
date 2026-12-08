@@ -8,6 +8,8 @@ use App\Entity\ValueObject\GeoPoint;
 use App\Repository\OrganisationRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\Common\Collections\Criteria;
+use Doctrine\Common\Collections\Selectable;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\OneToMany;
 use Doctrine\ORM\Mapping as ORM;
@@ -26,16 +28,16 @@ class Organisation
     private string $name;
 
     #[Column(nullable:true)]
-    private ?string $logo;
+    private ?string $logo = null;
 
     #[Column(nullable:true)]
-    private string $color;
+    private ?string $color = null;
 
     #[Column(nullable:true)]
-    private ?array $images;
+    private ?array $images = null;
 
     #[Column(type:'text', nullable:true)]
-    private string $signature;
+    private ?string $signature = null;
 
     #[OneToMany(mappedBy: 'organisation', targetEntity: Animal::class)]
     private Collection $animals;
@@ -82,12 +84,12 @@ class Organisation
         return $this;
     }
 
-    public function getColor(): string
+    public function getColor(): ?string
     {
         return $this->color;
     }
 
-    public function setColor(string $color): self
+    public function setColor(?string $color): self
     {
         $this->color = $color;
         return $this;
@@ -115,23 +117,23 @@ class Organisation
         return $this;
     }
 
-    public function getDescription(): string
+    public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    public function setDescription(string $description): self
+    public function setDescription(?string $description): self
     {
         $this->description = $description;
         return $this;
     }
 
-    public function getSignature(): string
+    public function getSignature(): ?string
     {
         return $this->signature;
     }
 
-    public function setSignature(string $signature): self
+    public function setSignature(?string $signature): self
     {
         $this->signature = $signature;
         return $this;
@@ -140,6 +142,21 @@ class Organisation
     public function getAnimals(): Collection
     {
         return $this->animals;
+    }
+
+    /**
+     * Animals that have not been deleted (filtered in SQL when the collection is not loaded yet).
+     *
+     * @return Collection<int, Animal>
+     */
+    public function getActiveAnimals(): Collection
+    {
+        /** @var Collection<int, Animal>&Selectable<int, Animal> $animals */
+        $animals = $this->animals;
+
+        return $animals->matching(
+            Criteria::create(true)->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+        );
     }
 
     public function setAnimals(Collection $animals): self

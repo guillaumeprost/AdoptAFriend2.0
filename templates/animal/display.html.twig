@@ -4,7 +4,7 @@
 {% block title %}{{ animal.name }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    {% set isManager = app.user and (animal.manager == app.user or animal.organisation == app.user.organisation) %}
+    {% set isManager = is_granted('ANIMAL_MANAGE', animal) %}
     {% set isAdopted = animal.status == constant('App\\Entity\\Animal\\Animal::STATUS_ADOPTED') %}
     {% set discriminator = constant('DISCRIMINATOR', animal) %}
 
@@ -83,7 +83,7 @@
                         {% include 'components/tag.html.twig' with { label: discriminator == 'dog' ? 'Chien' : (discriminator == 'cat' ? 'Chat' : 'Autre'), kind: discriminator in ['dog','cat'] ? discriminator : 'other' } only %}
                         {% include 'components/tag.html.twig' with { label: animal.sex == 'M' ? 'Mâle' : 'Femelle' } only %}
                         {% if animal.weight %}{% include 'components/tag.html.twig' with { label: animal.weight ~ ' kg' } only %}{% endif %}
-                        {% include 'components/tag.html.twig' with { label: date('now').diff(animal.birthDate).format('%y ans • %m mois') } only %}
+                        {% if animal.birthDate %}{% include 'components/tag.html.twig' with { label: date('now').diff(animal.birthDate).format('%y ans • %m mois') } only %}{% endif %}
                     </div>
 
                     <div class="aaf-meta mb-4">

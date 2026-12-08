@@ -9,12 +9,15 @@ use App\Entity\User;
 use App\Form\Type\AdoptionRequest\AdoptionRequestDemandType;
 use App\Form\Type\AdoptionRequest\AdoptionRequestUpdateType;
 use App\Form\Type\AdoptionRequest\CommentType;
+use App\Security\Voter\AdoptionRequestVoter;
+use App\Security\Voter\AnimalVoter;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/adoption-request', name: 'adoption-request_')]
 class AdoptionRequestController extends AbstractController
@@ -31,8 +34,8 @@ class AdoptionRequestController extends AbstractController
             return $this->redirectToRoute('register');
         }
 
-        if (!$animal instanceof Animal) {
-            throw $this->createNotFoundException('Animal provided does not exist');
+        if ($animal->isDeleted()) {
+            throw $this->createNotFoundException('Cette annonce a été supprimée');
         }
 
         $adoptionRequest = new AdoptionRequest();
@@ -76,20 +79,10 @@ class AdoptionRequestController extends AbstractController
 
 
     #[Route('/list/{id}', name: 'list-animal')]
+    #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
     public function listAnimal(Animal $animal): Response
     {
-        $user = $this->getUser();
-        assert($user instanceof User);
-
-        if ($animal instanceof Animal) {
-            if ($animal->getManager() !== $user or $animal->getOrganisation() !== $user->getOrganisation()) {
-                throw new \Exception('Vous ne pouvez pas acceder à cette page');
-            }
-
-            $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByAnimal($animal);
-        } else {
-            $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByUser($this->getUser());
-        }
+        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByAnimal($animal);
 
         return $this->render('adoption-request/list.html.twig', [
             'adoptionRequestsReceived' => $adoptionRequestsReceived,
@@ -98,8 +91,11 @@ class AdoptionRequestController extends AbstractController
     }
 
     #[Route('/{id}', name: 'display')]
+    #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
     public function display(AdoptionRequest $adoptionRequest, Request $request): Response
     {
+        $canUpdateStatus = $this->isGranted(AdoptionRequestVoter::UPDATE_STATUS, $adoptionRequest);
+
         $form = $this->createForm(AdoptionRequestUpdateType::class, $adoptionRequest);
         $form->add('save', SubmitType::class, [
             'label' => 'Mettre à jour',
@@ -114,9 +110,12 @@ class AdoptionRequestController extends AbstractController
         ]);
 
         $form->handleRequest($request);
+        if ($form->isSubmitted() && !$canUpdateStatus) {
+            throw $this->createAccessDeniedException('Seul le gestionnaire de l\'animal peut changer le statut');
+        }
         if ($form->isSubmitted() && $form->isValid()) {
 
-            if ($adoptionRequest->getStatus() === AdoptionRequest::STATUS_ADOPTED){
+            if ($adoptionRequest->getStatus() === AdoptionRequest::STATUS_ADOPTED && !$adoptionRequest->getAnimal()->isDeleted()) {
                $adoptionRequest->getAnimal()->setStatus(Animal::STATUS_ADOPTED);
             }
 
@@ -142,6 +141,7 @@ class AdoptionRequestController extends AbstractController
         return $this->render('adoption-request/display.html.twig', [
             'adoptionRequest' => $adoptionRequest,
             'form' => $form->createView(),
+            'canUpdateStatus' => $canUpdateStatus,
             'commentForm' => $commentForm->createView(),
         ]);
     }
