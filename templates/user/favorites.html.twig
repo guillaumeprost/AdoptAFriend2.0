@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Mes favoris • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Ton espace</span>
+                <h1 class="aaf-page-head__title">Mes favoris</h1>
+                <p class="aaf-page-head__sub">Les animaux que tu as gardés de côté, du plus récent au plus ancien.</p>
+            </div>
+        </div>
+
+        {% if animals|length > 0 %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                {% for animal in animals %}
+                    <div class="col">{% include 'animal/include/_card.html.twig' %}</div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="aaf-empty">
+                <div class="aaf-empty__icon">{{ ui.icon('heart', 26) }}</div>
+                <h3>Pas encore de favoris</h3>
+                <p>Clique sur le cœur d'une annonce pour la retrouver ici.</p>
+                <a href="{{ path('animal_search') }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">
+                    {{ ui.icon('search', 18) }} Voir les animaux
+                </a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

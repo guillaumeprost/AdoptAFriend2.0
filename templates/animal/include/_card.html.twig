@@ -19,5 +19,11 @@
 {% include 'components/pet_card.html.twig' with {
     pet: pet,
     href: animal.deleted ? null : path('animal_display', { id: animal.id }),
-    show_fav: false
+    show_fav: not animal.deleted,
+    fav: {
+        active: is_favorite(animal),
+        url: app.user ? path('favorite_toggle', { id: animal.id }) : null,
+        token: app.user ? csrf_token(constant('App\\Controller\\FavoriteController::CSRF_TOKEN_ID')) : null,
+        login_url: path('login'),
+    }
 } only %}

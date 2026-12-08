@@ -53,6 +53,9 @@
                             <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'user_animals' ? 'active' : '' }}" href="{{ path('user_animals') }}">
                                 <i class="fas fa-paw me-2"></i>Mes animaux
                             </a></li>
+                            <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'user_favorites' ? 'active' : '' }}" href="{{ path('user_favorites') }}">
+                                <i class="fas fa-heart me-2"></i>Mes favoris
+                            </a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item modern-dropdown-item" href="{{ path('logout') }}">
                                 <i class="fas fa-sign-out-alt me-2"></i>Se déconnecter

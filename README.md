@@ -19,6 +19,11 @@ A French-language pet adoption platform. Shelters (*associations*) and private p
 - Comment thread between the adopter and the animal's managers.
 - Lists of requests sent and received on the user dashboard, and per animal.
 
+### Favorites
+- Logged-in users save animals with the heart on any card (no page reload) or the button on the animal page, and find them in **Mes favoris** (user menu), most recently added first.
+- Deleted animals disappear from favorites; adopted ones stay, with their "Adopté" badge.
+- Visitors who are not logged in are sent to the login page.
+
 ### Organisations (associations)
 - Create an organisation (name, logo, colour, description, signature, address, photos); its creator becomes a member.
 - Other users can join an organisation. A user belongs to at most one.
@@ -37,6 +42,7 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 | Read and comment on an adoption request | The adopter, and whoever manages the animal |
 | Change an adoption request's status | Whoever manages the animal |
 | Edit an organisation | Its members |
+| Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
 
 ### Other pages
@@ -47,7 +53,6 @@ Home page, *À propos*, *Infos légales*, *Plan du site*, and `sitemap.xml`.
 ### Features started but not finished
 | Feature | Where it stands |
 |---|---|
-| **Favorites** ([#17](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/17)) | UI only: `pet_card` has a heart button behind `show_fav` (turned off everywhere). No entity, route or "Mes favoris" page yet. |
 | **Adoption request status tracking** ([#16](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/16)) | Statuses exist (`new`, `in progress`, `adopted`) and managers can change them. Missing: a "refused" status and the timeline view for the adopter. |
 | **Notifications** ([#15](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/15)) | `symfony/notifier` and `symfony/mailer` are installed but nothing sends notifications yet. |
 | **Email verification** | Built from the Symfony maker (`EmailVerifier`, `/verify/email`) but sending the email is commented out in `RegistrationController`, and `EmailVerifier` calls `User::getEmail()`, which doesn't exist. Needs fixing before turning it back on. |

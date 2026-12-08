@@ -40,3 +40,4 @@ security:
         - { path: ^/adoption-request/create, roles: PUBLIC_ACCESS }
         - { path: ^/adoption-request, roles: ROLE_USER }
         - { path: ^/organisation/(dashboard|create|update|join), roles: ROLE_USER }
+        - { path: ^/favorite, roles: ROLE_USER }
