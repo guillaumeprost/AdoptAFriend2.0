@@ -1,0 +1,265 @@
+/* ============================================================
+   Adopt a Friend — design tokens (CSS custom properties)
+   Imported from the "Adopt a friend" design system.
+   Direction : Sauge & douceur. Fond lin chaud · sauge (marque)
+   · pêche (chaleur) · ciel (respiration). Formes très arrondies,
+   ombres diffuses teintées de sauge.
+
+   Structure :
+     1. Tokens canoniques du design system (var(--sage), var(--ink)…)
+     2. Échelles « legacy » remappées sur les tokens DS (afin que les
+        partials existants restent valides et basculent de thème seuls)
+     3. Alias sémantiques, typographie, espacement, rayons, ombres
+     4. Thème sombre : ne redéfinit QUE les tokens DS — tout le reste
+        est en var() et bascule automatiquement.
+   ============================================================ */
+:root {
+  /* ---- 1. Tokens du design system (thème clair) ------------------ */
+  --surface:        #f4f1ea; /* Fond de page, lin chaud. Jamais de blanc pur. */
+  --surface-raised: #ffffff; /* Cartes, panneaux, menus posés sur surface. */
+  --surface-sunken: #ebe6da; /* Zones en retrait : barres de filtres, encarts. */
+  --line:           #ddd7c9; /* Séparateurs et contours décoratifs. */
+  --line-strong:    #7d8476; /* Contours des champs et cases (≥ 3:1). */
+
+  --ink:            #26312a; /* Texte principal, vert mousse très sombre. */
+  --ink-muted:      #5c6a5f; /* Texte secondaire (âge, ville, dates). */
+
+  --sage:           #4f6f55; /* La marque. Action principale, liens, actif. */
+  --sage-strong:    #3b5641; /* Survol de l'action principale ; texte sur sage-soft. */
+  --sage-soft:      #dfe8dc; /* Fond teinté (badge Disponible, encarts, sélection). */
+  --on-sage:        #ffffff; /* Texte et icônes sur un aplat sage. */
+
+  --peach:          #f2a27e; /* Accent chaleureux : mises en avant, badge Urgent. */
+  --on-peach:       #26312a; /* Texte sur un aplat peach. */
+  --peach-ink:      #8a3f1e; /* Texte sur peach-soft (badge Réservé). */
+  --peach-soft:     #fbe6da; /* Fond teinté derrière peach-ink. */
+
+  --sky:            #a9c7d8; /* Accent froid : fonds de photo, illustrations. */
+  --sky-ink:        #3d4f5c; /* Texte sur sky-soft (badges informatifs). */
+  --sky-soft:       #e4e9ee; /* Fond des badges informatifs et des traits. */
+
+  --danger:         #b3261e; /* Erreurs de formulaire, actions destructives. */
+  --danger-soft:    #fbe3e0; /* Fond des messages d'erreur. */
+  --on-danger:      #ffffff; /* Texte sur un aplat danger. */
+
+  --focus:          var(--sage); /* Anneau de focus clavier. */
+
+  /* ---- 2. Échelles legacy → tokens DS ---------------------------- */
+  /* Lin (canvas) */
+  --cream-50:  var(--surface-raised);
+  --cream-100: var(--surface);
+  --cream-200: var(--surface-sunken);
+  --cream-300: var(--line);
+
+  /* « Orange » (primaire) → Sauge */
+  --orange-50:  var(--sage-soft);
+  --orange-100: var(--sage-soft);
+  --orange-200: var(--sage-soft);
+  --orange-300: var(--sage);
+  --orange-400: var(--sage);
+  --orange-500: var(--sage);
+  --orange-600: var(--sage-strong);
+  --orange-700: var(--sage-strong);
+  --orange-800: var(--sage-strong);
+  --orange-900: var(--sage-strong);
+
+  /* « Vert » (secondaire) → Sauge */
+  --green-50:  var(--sage-soft);
+  --green-100: var(--sage-soft);
+  --green-200: var(--sage-soft);
+  --green-300: var(--sage);
+  --green-400: var(--sage);
+  --green-500: var(--sage);
+  --green-600: var(--sage-strong);
+  --green-700: var(--sage-strong);
+  --green-800: var(--sage-strong);
+  --green-900: var(--sage-strong);
+
+  /* « Jaune » (accent) → Pêche */
+  --yellow-100: var(--peach-soft);
+  --yellow-200: var(--peach-soft);
+  --yellow-300: var(--peach);
+  --yellow-500: var(--peach);
+  --yellow-600: var(--peach-ink);
+  --yellow-700: var(--peach-ink);
+
+  /* Neutres chauds → encre / lignes */
+  --neutral-0:   #ffffff;
+  --neutral-50:  var(--surface);
+  --neutral-100: var(--surface-sunken);
+  --neutral-200: var(--line);
+  --neutral-300: var(--line-strong);
+  --neutral-400: var(--ink-muted);
+  --neutral-500: var(--ink-muted);
+  --neutral-600: var(--ink-muted);
+  --neutral-700: var(--ink);
+  --neutral-800: var(--ink);
+  --neutral-900: var(--ink);
+
+  /* Danger / info hues */
+  --red-100: var(--danger-soft);
+  --red-500: var(--danger);
+  --red-600: var(--danger);
+  --blue-100: var(--sky-soft);
+  --blue-500: var(--sky-ink);
+  --blue-600: var(--sky-ink);
+
+  /* ---- 3a. Alias sémantiques ------------------------------------- */
+  --bg-page:        var(--surface);
+  --bg-sunken:      var(--surface-sunken);
+  --surface-card:   var(--surface-raised);
+  --surface-brand-soft:  var(--sage-soft);
+  --surface-green-soft:  var(--sage-soft);
+  --surface-yellow-soft: var(--peach-soft);
+
+  --text-heading:   var(--ink);
+  --text-body:      var(--ink);
+  --text-muted:     var(--ink-muted);
+  --text-faint:     var(--ink-muted);
+  --text-on-brand:  var(--on-sage);
+  --text-brand:     var(--sage);
+  --text-green:     var(--sage);
+  --text-link:      var(--sage);
+
+  --brand-primary:        var(--sage);
+  --brand-primary-hover:  var(--sage-strong);
+  --brand-primary-active: var(--sage-strong);
+  --brand-secondary:        var(--sage-strong);
+  --brand-secondary-hover:  var(--sage-strong);
+  --brand-accent:         var(--peach);
+
+  --border-default: var(--line);
+  --border-strong:  var(--line-strong);
+  --border-brand:   var(--sage);
+  --ring-focus:     var(--focus);
+
+  --success-bg:   var(--sage-soft);
+  --success-text: var(--sage-strong);
+  --warning-bg:   var(--peach-soft);
+  --warning-text: var(--peach-ink);
+  --danger-bg:    var(--danger-soft);
+  --danger-text:  var(--danger);
+  --danger-solid: var(--danger);
+  --info-bg:      var(--sky-soft);
+  --info-text:    var(--sky-ink);
+
+  /* Species chip hues (PetCard, filters) */
+  --chip-dog-bg:    var(--sage-soft);
+  --chip-dog-text:  var(--sage-strong);
+  --chip-cat-bg:    var(--sky-soft);
+  --chip-cat-text:  var(--sky-ink);
+  --chip-other-bg:  var(--peach-soft);
+  --chip-other-text:var(--peach-ink);
+
+  /* Overlays (teintés encre) */
+  --overlay-scrim: rgba(38, 49, 42, 0.45);
+  --photo-protect: linear-gradient(180deg, rgba(38,49,42,0) 45%, rgba(38,49,42,0.55) 100%);
+
+  /* ---- 3b. Typographie ------------------------------------------- */
+  /* Young Serif : titres & prénoms (une seule graisse, 400 — la
+     hiérarchie se fait par la taille). Nunito : tout le reste. */
+  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --text-xs:   13px; /* badge */
+  --text-sm:   14px; /* body-s : métadonnées */
+  --text-base: 16px; /* body */
+  --text-md:   18px; /* lead */
+  --text-lg:   22px; /* card-name */
+  --text-xl:   26px; /* title */
+  --text-2xl:  32px;
+  --text-3xl:  38px; /* display-l */
+  --text-4xl:  46px;
+  --text-5xl:  52px; /* display-xl */
+
+  --weight-regular:  400;
+  --weight-medium:   600;
+  --weight-bold:     700;
+  --weight-heavy:    800;
+
+  --leading-tight:  1.12;
+  --leading-snug:   1.25;
+  --leading-normal: 1.55;
+
+  --tracking-tight: 0;
+  --tracking-wide:  0.06em;
+
+  /* ---- 3c. Espacement (base 4px) --------------------------------- */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* ---- 3d. Rayons (design system — tout est rond) ---------------- */
+  --radius-sm:   12px; /* Champs de formulaire, petits encarts. */
+  --radius-md:   22px; /* Photo à l'intérieur d'une carte. */
+  --radius-lg:   28px; /* Cartes animal, panneaux. */
+  --radius-xl:   32px; /* Héros et grands encarts colorés. */
+  --radius-pill: 999px;
+
+  /* ---- 3e. Ombres (diffuses, teintées de sauge) ------------------ */
+  --shadow-xs: 0 1px 2px rgba(79, 111, 85, 0.06);
+  --shadow-sm: 0 2px 8px rgba(79, 111, 85, 0.10);
+  --shadow-md: 0 8px 22px rgba(79, 111, 85, 0.14);
+  --shadow-lg: 0 16px 40px rgba(79, 111, 85, 0.18);
+  --shadow-card:  0 10px 30px rgba(79, 111, 85, 0.15);
+  --shadow-raise: 0 16px 40px rgba(79, 111, 85, 0.22);
+
+  /* ---- 3f. Bordures / motion ------------------------------------- */
+  --border-w: 1.5px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 350ms;
+}
+
+/* ---- 4. Thème sombre -----------------------------------------------
+   On ne redéfinit que les tokens canoniques du design system : les
+   échelles legacy et les alias sémantiques sont tous en var() et
+   suivent automatiquement. */
+[data-theme="dark"] {
+  --surface:        #161c18;
+  --surface-raised: #1f2721;
+  --surface-sunken: #111512;
+  --line:           #2e3830;
+  --line-strong:    #6f7f72;
+
+  --ink:            #eef0e8;
+  --ink-muted:      #a9b5aa;
+
+  --sage:           #8fb896;
+  --sage-strong:    #a9cdaf;
+  --sage-soft:      #24352a;
+  --on-sage:        #161c18;
+
+  --peach:          #f2a27e;
+  --on-peach:       #161c18;
+  --peach-ink:      #f6b89a;
+  --peach-soft:     #3f2619;
+
+  --sky:            #a9c7d8;
+  --sky-ink:        #bcd3e0;
+  --sky-soft:       #22303a;
+
+  --danger:         #f4978a;
+  --danger-soft:    #42201c;
+  --on-danger:      #161c18;
+
+  --focus:          var(--sage);
+
+  --overlay-scrim: rgba(0, 0, 0, 0.55);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-card:  0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-raise: 0 12px 32px rgba(0, 0, 0, 0.6);
+}

@@ -16,50 +16,48 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 class RegistrationFormType extends AbstractType
 {
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
             ->add('name', TextType::class, [
                 'label' => 'Nom',
                 'required' => true,
                 'constraints' => [
-                    new NotBlank(['message' => 'Veuillez renseigner votre nom.']),
+                    new NotBlank(message: 'Veuillez renseigner votre nom.'),
                 ],
             ])
             ->add('firstName', TextType::class, [
                 'label' => 'Prénom',
                 'required' => true,
                 'constraints' => [
-                    new NotBlank(['message' => 'Veuillez renseigner votre prénom.']),
+                    new NotBlank(message: 'Veuillez renseigner votre prénom.'),
                 ],
             ])
             ->add('email', EmailType::class, [
                 'label' => 'Email',
                 'required' => true,
                 'constraints' => [
-                    new NotBlank(['message' => 'Veuillez saisir un email.']),
-                    new \Symfony\Component\Validator\Constraints\Email(['message' => 'Adresse email invalide.']),
+                    new NotBlank(message: 'Veuillez saisir un email.'),
+                    new \Symfony\Component\Validator\Constraints\Email(message: 'Adresse email invalide.'),
                 ],
             ])
             ->add('plainPassword', PasswordType::class, [
                 'label' => 'Mot de passe',
                 'mapped' => false,
                 'constraints' => [
-                    new NotBlank(['message' => 'Ajoutez un mot de passe']),
-                    new Length([
-                        'min' => 8,
-                        'minMessage' => 'Votre mot de passe doit faire au moins {{ limit }} caractères',
-                        'max' => 4096,
-                    ]),
+                    new NotBlank(message: 'Ajoutez un mot de passe'),
+                    new Length(
+                        min: 8,
+                        max: 4096,
+                        minMessage: 'Votre mot de passe doit faire au moins {{ limit }} caractères',
+                    ),
                 ],
             ])
             ->add('agreeTerms', CheckboxType::class, [
                 'label' => 'J’accepte les conditions d’utilisation',
                 'mapped' => false,
                 'constraints' => [
-                    new IsTrue([
-                        'message' => 'Vos devez accepter nos conditions',
-                    ]),
+                    new IsTrue(message: 'Vous devez accepter nos conditions'),
                 ],
             ])
         ;

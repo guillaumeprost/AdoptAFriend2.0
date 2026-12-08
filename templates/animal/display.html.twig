@@ -1,284 +1,167 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}{{ animal.name }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    <div class="container-xxl py-5">
-        <div class="row g-4 align-items-start">
-            <!-- Galerie -->
-            <div class="col-lg-5">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-2">
-                        <div id="animalCarousel" class="carousel slide" data-bs-ride="carousel">
-                            <div class="carousel-inner rounded-3 overflow-hidden">
-                                {% if animal.images|length > 0 %}
-                                    {% for image in animal.images %}
-                                        <div class="carousel-item {% if loop.first %}active{% endif %}">
-                                            <div class="ratio ratio-4x3 bg-body-secondary">
-                                                <img
-                                                    src="{{ asset('/upload/animal/' ~ constant('DISCRIMINATOR', animal) ~ '/' ~ image) }}"
-                                                    class="w-100 h-100 object-fit-cover"
-                                                    loading="lazy"
-                                                    alt="{{ animal.name }} - photo {{ loop.index }}"/>
-                                            </div>
-                                        </div>
-                                    {% endfor %}
-                                {% else %}
-                                    <div class="carousel-item active">
-                                        <div class="ratio ratio-4x3 bg-body-secondary">
-                                            <img
-                                                src="{{ asset('/upload/animal/' ~ constant('DISCRIMINATOR', animal) ~ '/default.jpg') }}"
-                                                class="w-100 h-100 object-fit-cover"
-                                                loading="lazy"
-                                                alt="{{ animal.name }} - image par défaut"/>
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            </div>
+    {% set isManager = app.user and (animal.manager == app.user or animal.organisation == app.user.organisation) %}
+    {% set isAdopted = animal.status == constant('App\\Entity\\Animal\\Animal::STATUS_ADOPTED') %}
+    {% set discriminator = constant('DISCRIMINATOR', animal) %}
 
-                            {% if animal.images|length > 1 %}
-                                <button class="carousel-control-prev" type="button" data-bs-target="#animalCarousel"
-                                        data-bs-slide="prev" aria-label="Image précédente">
-                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">Précédent</span>
-                                </button>
-                                <button class="carousel-control-next" type="button" data-bs-target="#animalCarousel"
-                                        data-bs-slide="next" aria-label="Image suivante">
-                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">Suivant</span>
-                                </button>
+    <div class="container aaf-page">
+        <div class="row g-4 align-items-start">
+            <!-- Galerie + actions -->
+            <div class="col-lg-5">
+                <div class="aaf-gallery">
+                    <div id="animalCarousel" class="carousel slide aaf-gallery__main" data-bs-ride="carousel">
+                        <div class="carousel-inner h-100">
+                            {% if animal.images|length > 0 %}
+                                {% for image in animal.images %}
+                                    <div class="carousel-item h-100 {% if loop.first %}active{% endif %}">
+                                        <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/' ~ image) }}"
+                                             alt="{{ animal.name }} — photo {{ loop.index }}" loading="lazy">
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="carousel-item h-100 active">
+                                    <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/default.jpg') }}"
+                                         alt="{{ animal.name }}" loading="lazy">
+                                </div>
                             {% endif %}
                         </div>
-
                         {% if animal.images|length > 1 %}
-                            <div class="d-flex gap-2 mt-3 overflow-auto">
-                                {% for image in animal.images %}
-                                    <button type="button"
-                                            class="btn p-0 border-0"
-                                            data-thumb-index="{{ loop.index0 }}"
-                                            aria-label="Voir la photo {{ loop.index }}">
-                                        <img
-                                            src="{{ asset('/upload/animal/' ~ constant('DISCRIMINATOR', animal) ~ '/' ~ image) }}"
-                                            class="rounded object-fit-cover"
-                                            style="width:72px;height:72px"
-                                            loading="lazy"
-                                            alt="{{ animal.name }} - miniature {{ loop.index }}">
-                                    </button>
-                                {% endfor %}
-                            </div>
+                            <button class="carousel-control-prev" type="button" data-bs-target="#animalCarousel" data-bs-slide="prev" aria-label="Précédent">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#animalCarousel" data-bs-slide="next" aria-label="Suivant">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            </button>
                         {% endif %}
                     </div>
+
+                    {% if animal.images|length > 1 %}
+                        <div class="aaf-gallery__thumbs">
+                            {% for image in animal.images %}
+                                <button type="button" class="aaf-gallery__thumb" data-thumb-index="{{ loop.index0 }}" aria-label="Voir la photo {{ loop.index }}">
+                                    <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/' ~ image) }}" alt="" loading="lazy">
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
 
-                <!-- Actions -->
-                <div class="mt-3">
-                    <div class="d-grid gap-2 d-md-flex">
-                        {% if app.user and (animal.manager == app.user or animal.organisation == app.user.organisation) %}
-                            <a href="{{ path('animal_update', {'id': animal.id}) }}" class="btn btn-outline-primary">
-                                <i class="fas fa-pen me-1"></i> Modifier {{ animal.name }}
-                            </a>
-                            <a href="{{ path('adoption-request_list-animal', {'id': animal.id}) }}"
-                               class="btn btn-outline-secondary">
-                                <i class="fas fa-list me-1"></i> Liste des demandes d'adoption
-                            </a>
-                        {% else %}
-                            <a type="button" href="{{ path('adoption-request_create', {'id': animal.id}) }}"
-                               class="btn btn-primary btn-lg w-100">
-                                <i class="fas fa-heart me-2"></i>Envoyer une demande d'adoption
-                            </a>
-                        {% endif %}
-                    </div>
+                <div class="mt-4 d-grid gap-2">
+                    {% if isManager %}
+                        <a href="{{ path('animal_update', {'id': animal.id}) }}" class="aaf-btn aaf-btn--outline">
+                            {{ ui.icon('pencil', 18) }} Modifier {{ animal.name }}
+                        </a>
+                        <a href="{{ path('adoption-request_list-animal', {'id': animal.id}) }}" class="aaf-btn aaf-btn--soft">
+                            {{ ui.icon('clipboard-list', 18) }} Demandes d'adoption
+                        </a>
+                    {% elseif not isAdopted %}
+                        <a href="{{ path('adoption-request_create', {'id': animal.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
+                            {{ ui.icon('heart', 20) }} Envoyer ma demande
+                        </a>
+                    {% endif %}
                 </div>
             </div>
 
             <!-- Détails -->
             <div class="col-lg-7">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body p-4">
-                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                            <h1 class="h2 mb-0">{{ animal.name }}</h1>
-                            {% if animal.status == constant('App\\Entity\\Animal\\Animal::STATUS_ADOPTED') %}
-                                <span class="badge rounded-pill text-bg-success">
-                                    <i class="fas fa-check-circle me-1"></i>Adopté
-                                </span>
-                            {% endif %}
-                        </div>
-                        <div class="text-muted mb-3">
-                            Dernière modification le {{ animal.updatedAt|date('d/m/Y') }}
-                        </div>
+                <div class="aaf-panel">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h1 class="aaf-page-head__title mb-0">{{ animal.name }}</h1>
+                        {% if isAdopted %}
+                            {% include 'components/badge.html.twig' with { label: 'Adopté !', tone: 'success' } only %}
+                        {% else %}
+                            {% include 'components/badge.html.twig' with { label: 'Cherche une famille', tone: 'brand' } only %}
+                        {% endif %}
+                    </div>
+                    <p class="text-muted" style="font-size:var(--text-sm)">Mis à jour le {{ animal.updatedAt|date('d/m/Y') }}</p>
 
-                        <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-                            <span class="badge text-bg-primary">
-                                <i class="fas fa-weight-hanging me-1"></i>{{ animal.weight }} kg
-                            </span>
-                            <span class="badge text-bg-info">
-                                <i class="fas fa-cake-candles me-1"></i>{{ date('now').diff(animal.birthDate).format('%y ans • %m mois') }}
-                            </span>
-                        </div>
+                    <div class="aaf-petcard__chips mb-4">
+                        {% include 'components/tag.html.twig' with { label: discriminator == 'dog' ? 'Chien' : (discriminator == 'cat' ? 'Chat' : 'Autre'), kind: discriminator in ['dog','cat'] ? discriminator : 'other' } only %}
+                        {% include 'components/tag.html.twig' with { label: animal.sex == 'M' ? 'Mâle' : 'Femelle' } only %}
+                        {% if animal.weight %}{% include 'components/tag.html.twig' with { label: animal.weight ~ ' kg' } only %}{% endif %}
+                        {% include 'components/tag.html.twig' with { label: date('now').diff(animal.birthDate).format('%y ans • %m mois') } only %}
+                    </div>
 
+                    <div class="aaf-meta mb-4">
                         {% if animal.organisation %}
-                            <div class="d-flex align-items-center mb-4">
-                                <i class="fas fa-house text-primary me-2" data-bs-toggle="tooltip"
-                                   data-bs-placement="bottom" title="Association"></i>
-                                <a href="{{ path('organisation_display', {id: animal.organisation.id}) }}"
-                                   class="link-underline link-underline-opacity-0 link-underline-opacity-75-hover">
-                                    {{ animal.organisation.name }}
-                                </a>
-                            </div>
+                            <span class="aaf-meta__row">{{ ui.icon('home', 18) }}
+                                <a href="{{ path('organisation_display', {id: animal.organisation.id}) }}">{{ animal.organisation.name }}</a>
+                            </span>
                         {% endif %}
-
-                        {% set address = null %}
-                        {% if animal.address is defined and animal.address %}
-                            {% set address = animal.address %}
-                        {% elseif animal.organisation and animal.organisation.address is defined and animal.organisation.address %}
-                            {% set address = animal.organisation.address %}
+                        {% set address = animal.address ?: (animal.organisation ? animal.organisation.address : null) %}
+                        {% if address and address.city %}
+                            <span class="aaf-meta__row">{{ ui.icon('map-pin', 18) }} {{ address.city }}</span>
                         {% endif %}
-                        {% if address.city %}
-                            <div class="d-flex align-items-center mb-4">
-                                <i class="fas fa-map-marker-alt text-danger me-2" data-bs-toggle="tooltip"
-                                   data-bs-placement="bottom" title="Adresse"></i>
-                                <span>{{ address.city }}</span>
-                            </div>
-                        {% endif %}
+                    </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <div class="card bg-body-tertiary border-0 h-100">
-                                    <div class="card-body">
-                                        <h5 class="card-title mb-3">
-                                            <i class="fas fa-people-arrows me-2 text-secondary"></i>Affinités
-                                        </h5>
-
-                                        <div class="d-flex align-items-start mb-2">
-                                            {% if animal.childAffinities == constant('App\\Utils\\Animal\\Affinities::Good') %}
-                                                <i class="fas fa-baby text-success me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Bonne entente avec les enfants"></i>
-                                                <div>Bonne entente avec les enfants</div>
-                                            {% elseif animal.childAffinities == constant('App\\Utils\\Animal\\Affinities::Bad') %}
-                                                <i class="fas fa-baby text-danger me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Mauvaise entente avec les enfants"></i>
-                                                <div>Mauvaise entente avec les enfants</div>
-                                            {% else %}
-                                                <i class="fas fa-baby text-secondary me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Entente avec les enfants inconnue"></i>
-                                                <div>Entente avec les enfants inconnue</div>
-                                            {% endif %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="aaf-panel aaf-panel--sunken h-100">
+                                <h2 class="aaf-panel__title">{{ ui.icon('users', 18) }} Ententes</h2>
+                                <div class="aaf-facts">
+                                    {% set affins = [
+                                        { icon: 'baby', val: animal.childAffinities, label: 'enfants' },
+                                        { icon: 'dog',  val: animal.dogsAffinities,  label: 'chiens' },
+                                        { icon: 'cat',  val: animal.catsAffinities,  label: 'chats' }
+                                    ] %}
+                                    {% for a in affins %}
+                                        {% set good = a.val is not null and a.val.value == 'Bonne' %}
+                                        {% set bad  = a.val is not null and a.val.value == 'Mauvaise' %}
+                                        <div class="aaf-fact{{ good ? ' aaf-fact--ok' }}{{ bad ? ' aaf-fact--bad' }}">
+                                            <span class="aaf-fact__dot">{{ ui.icon(a.icon, 16, 'currentColor', 2) }}</span>
+                                            {% if good %}Bonne entente avec les {{ a.label }}
+                                            {% elseif bad %}Mauvaise entente avec les {{ a.label }}
+                                            {% else %}Entente avec les {{ a.label }} inconnue{% endif %}
                                         </div>
-
-                                        <div class="d-flex align-items-start mb-2">
-                                            {% if animal.dogsAffinities == constant('App\\Utils\\Animal\\Affinities::Good') %}
-                                                <i class="fas fa-dog text-success me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Bonne entente avec les chiens"></i>
-                                                <div>Bonne entente avec les chiens</div>
-                                            {% elseif animal.dogsAffinities == constant('App\\Utils\\Animal\\Affinities::Bad') %}
-                                                <i class="fas fa-dog text-danger me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Mauvaise entente avec les chiens"></i>
-                                                <div>Mauvaise entente avec les chiens</div>
-                                            {% else %}
-                                                <i class="fas fa-dog text-secondary me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Entente avec les chiens inconnue"></i>
-                                                <div>Entente avec les chiens inconnue</div>
-                                            {% endif %}
-                                        </div>
-
-                                        <div class="d-flex align-items-start">
-                                            {% if animal.catsAffinities == constant('App\\Utils\\Animal\\Affinities::Good') %}
-                                                <i class="fas fa-cat text-success me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Bonne entente avec les chats"></i>
-                                                <div>Bonne entente avec les chats</div>
-                                            {% elseif animal.catsAffinities == constant('App\\Utils\\Animal\\Affinities::Bad') %}
-                                                <i class="fas fa-cat text-danger me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Mauvaise entente avec les chats"></i>
-                                                <div>Mauvaise entente avec les chats</div>
-                                            {% else %}
-                                                <i class="fas fa-cat text-secondary me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Entente avec les chats inconnue"></i>
-                                                <div>Entente avec les chats inconnue</div>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="card bg-body-tertiary border-0 h-100">
-                                    <div class="card-body">
-                                        <h5 class="card-title mb-3">
-                                            <i class="fas fa-notes-medical me-2 text-secondary"></i> Santé
-                                        </h5>
-
-                                        <div class="d-flex align-items-start mb-2">
-                                            {% if animal.vaccination == true %}
-                                                <i class="fas fa-syringe text-success me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Vacciné"></i>
-                                                <div>Vaccination faite</div>
-                                            {% else %}
-                                                <i class="fas fa-syringe text-danger me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Non vacciné"></i>
-                                                <div>Vaccination à faire</div>
-                                            {% endif %}
-                                        </div>
-
-                                        <div class="d-flex align-items-start mb-2">
-                                            {% if animal.sterilized == true %}
-                                                <i class="far fa-hand-scissors text-success me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Stérilisé"></i>
-                                                <div>Stérilisé</div>
-                                            {% else %}
-                                                <i class="far fa-hand-scissors text-danger me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Non stérilisé"></i>
-                                                <div>Non stérilisé</div>
-                                            {% endif %}
-                                        </div>
-
-                                        <div class="d-flex align-items-start">
-                                            {% if animal.dewormed == true %}
-                                                <i class="fas fa-capsules text-success me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Vermifugé"></i>
-                                                <div>Vermifugé</div>
-                                            {% else %}
-                                                <i class="fas fa-capsules text-danger me-2" data-bs-toggle="tooltip"
-                                                   data-bs-placement="bottom" title="Non vermifugé"></i>
-                                                <div>À vermifuger</div>
-                                            {% endif %}
-                                        </div>
-                                    </div>
+                                    {% endfor %}
                                 </div>
                             </div>
                         </div>
-
-                        <div class="card bg-body-tertiary border-0 mt-4">
-                            <div class="card-body">
-                                <h5 class="card-title">Description</h5>
-                                <p class="card-text mb-0">{{ animal.description }}</p>
+                        <div class="col-md-6">
+                            <div class="aaf-panel aaf-panel--sunken h-100">
+                                <h2 class="aaf-panel__title">{{ ui.icon('syringe', 18) }} Santé</h2>
+                                <div class="aaf-facts">
+                                    {% set cares = [
+                                        { icon: 'syringe',   val: animal.vaccination, ok: 'Vaccination faite', no: 'Vaccination à faire' },
+                                        { icon: 'scissors',  val: animal.sterilized,  ok: 'Stérilisé·e',        no: 'Non stérilisé·e' },
+                                        { icon: 'microchip', val: animal.dewormed,    ok: 'Vermifugé·e',        no: 'À vermifuger' }
+                                    ] %}
+                                    {% for c in cares %}
+                                        <div class="aaf-fact{{ c.val ? ' aaf-fact--ok' : ' aaf-fact--bad' }}">
+                                            <span class="aaf-fact__dot">{{ ui.icon(c.icon, 16, 'currentColor', 2) }}</span>
+                                            {{ c.val ? c.ok : c.no }}
+                                        </div>
+                                    {% endfor %}
+                                </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="aaf-panel aaf-panel--soft mt-3">
+                        <h2 class="aaf-panel__title">{{ ui.icon('heart', 18) }} L'histoire de {{ animal.name }}</h2>
+                        <p class="mb-0">{{ animal.description }}</p>
                     </div>
                 </div>
             </div>
         </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                // Tooltips Bootstrap 5
-                const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
-                    new bootstrap.Tooltip(tooltipTriggerEl);
-                });
-
-                // Miniatures -> navigation carrousel
-                const carouselEl = document.getElementById('animalCarousel');
-                if (carouselEl) {
-                    const carousel = bootstrap.Carousel.getOrCreateInstance(carouselEl);
-                    const thumbs = document.querySelectorAll('[data-thumb-index]');
-                    thumbs.forEach(function (btn) {
-                        btn.addEventListener('click', function () {
-                            const idx = parseInt(btn.getAttribute('data-thumb-index'), 10);
-                            if (!Number.isNaN(idx)) {
-                                carousel.to(idx);
-                            }
-                        });
-                    });
-                }
-            });
-        </script>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const carouselEl = document.getElementById('animalCarousel');
+            if (carouselEl && window.bootstrap) {
+                const carousel = bootstrap.Carousel.getOrCreateInstance(carouselEl);
+                document.querySelectorAll('[data-thumb-index]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const idx = parseInt(btn.getAttribute('data-thumb-index'), 10);
+                        if (!Number.isNaN(idx)) carousel.to(idx);
+                    });
+                });
+            }
+        });
+    </script>
 {% endblock %}

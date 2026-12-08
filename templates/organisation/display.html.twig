@@ -1,137 +1,61 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}{{ organisation.name }} • Adopt a Friend{% endblock %}
+
 {% block content %}
-    <div class="container mt-4 mb-5">
-        <div id="organisationCarousel" class="carousel slide shadow rounded mb-4" data-bs-ride="carousel">
-            <div class="carousel-inner">
-                {% if organisation.images|length > 0 %}
-                    {% for image in organisation.images %}
-                        <div class="carousel-item {% if loop.first %}active{% endif %} position-relative">
-                            <img src="{{ asset('/upload/organisation/images/'~ image) }}" class="d-block w-100"
-                                 alt="{{ organisation.name }}">
-                            {% if loop.first %}
-                            {# Desktop version - caption over image #}
-                            <div class="carousel-caption d-none d-md-flex flex-column align-items-start text-start bg-dark bg-opacity-50 p-4 rounded" style="bottom: 2rem; left: 2rem; max-width: 70%;">
-                                <div class="d-flex align-items-center mb-3">
-                                    <img src="{{ asset('/upload/organisation/logo/'~ organisation.logo|default('logo1.jpg')) }}"
-                                         class="rounded-circle me-3"
-                                         style="width: 80px; height: 80px; object-fit: cover;"
-                                         alt="{{ organisation.name }}">
-                                    <h1 class="h4 mb-0 text-white">{{ organisation.name }}</h1>
-                                </div>
-                                <p class="text-white mb-2">{{ organisation.description }}</p>
+    {% set isMember = app.user and organisation.users.contains(app.user) %}
+    {% set canJoin = app.user and app.user.organisation == null %}
+    {% set banner = organisation.images|length > 0
+        ? asset('/upload/organisation/images/' ~ organisation.images|first())
+        : asset('/upload/organisation/default-banner.jpg') %}
 
-                                {% if app.user.organisation == null %}
-                                    <a href="{{ path('organisation_join', {'id': organisation.id}) }}" class="btn btn-outline-light mt-2">
-                                        Demander à rejoindre cette association
-                                    </a>
-                                {% endif %}
-
-                                {% if organisation.users.contains(app.user) %}
-                                    <a type="button" class="btn btn-primary mt-2"
-                                       href="{{ path('organisation_update', {id: organisation.id}) }}">Modifier</a>
-                                {% endif %}
-                            </div>
-
-                            {# Mobile version - caption below image #}
-                            <div class="d-md-none bg-light text-dark p-3 rounded my-2">
-                                <div class="d-flex align-items-center mb-2">
-                                    <img src="{{ asset('/upload/organisation/logo/'~ organisation.logo|default('logo1.jpg')) }}"
-                                         class="rounded-circle me-2"
-                                         style="width: 60px; height: 60px; object-fit: cover;"
-                                         alt="{{ organisation.name }}">
-                                    <h1 class="h5 mb-0">{{ organisation.name }}</h1>
-                                </div>
-                                <p class="small mb-2">{{ organisation.description }}</p>
-
-                                {% if app.user.organisation == null %}
-                                    <a href="{{ path('organisation_join', {'id': organisation.id}) }}" class="btn btn-outline-primary btn-sm mt-2">
-                                        Rejoindre cette association
-                                    </a>
-                                {% endif %}
-
-                                {% if organisation.users.contains(app.user) %}
-                                    <a type="button" class="btn btn-primary btn-sm mt-2"
-                                       href="{{ path('organisation_update', {id: organisation.id}) }}">Modifier</a>
-                                {% endif %}
-                            </div>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                {% else %}
-                    <div class="position-relative">
-                        <img src="{{ asset('/upload/organisation/default-banner.jpg') }}" class="d-block w-100"
-                             alt="{{ organisation.name }}">
-                        {# Desktop version - caption over image #}
-                        <div class="carousel-caption d-none d-md-flex flex-column align-items-start text-start bg-dark bg-opacity-50 p-4 rounded" style="bottom: 2rem; left: 2rem; max-width: 70%;">
-                            <div class="d-flex align-items-center mb-3">
-                                <img src="{{ asset('/upload/organisation/logo/'~ organisation.logo|default('logo1.jpg')) }}"
-                                     class="rounded-circle me-3"
-                                     style="width: 80px; height: 80px; object-fit: cover;"
-                                     alt="{{ organisation.name }}">
-                                <h1 class="h4 mb-0 text-white">{{ organisation.name }}</h1>
-                            </div>
-                            <p class="text-white mb-2">{{ organisation.description }}</p>
-
-                            {% if app.user and app.user.organisation == null %}
-                                <a href="{{ path('organisation_join', {'id': organisation.id}) }}" class="btn btn-outline-light mt-2">
-                                    Demander à rejoindre cette association
-                                </a>
-                            {% endif %}
-
-                            {% if organisation.users.contains(app.user) %}
-                                <a type="button" class="btn btn-primary mt-2"
-                                   href="{{ path('organisation_update', {id: organisation.id}) }}">Modifier</a>
-                            {% endif %}
-                        </div>
-
-                        {# Mobile version - caption below image #}
-                        <div class="d-md-none bg-light text-dark p-3 rounded my-2">
-                            <div class="d-flex align-items-center mb-2">
-                                <img src="{{ asset('/upload/organisation/logo/'~ organisation.logo|default('logo1.jpg')) }}"
-                                     class="rounded-circle me-2"
-                                     style="width: 60px; height: 60px; object-fit: cover;"
-                                     alt="{{ organisation.name }}">
-                                <h1 class="h5 mb-0">{{ organisation.name }}</h1>
-                            </div>
-                            <p class="small mb-2">{{ organisation.description }}</p>
-
-                            {% if app.user and app.user.organisation == null %}
-                                <a href="{{ path('organisation_join', {'id': organisation.id}) }}" class="btn btn-outline-primary btn-sm mt-2">
-                                    Rejoindre cette association
-                                </a>
-                            {% endif %}
-
-                            {% if organisation.users.contains(app.user) %}
-                                <a type="button" class="btn btn-primary btn-sm mt-2"
-                                   href="{{ path('organisation_update', {id: organisation.id}) }}">Modifier</a>
-                            {% endif %}
-                        </div>
-                    </div>
-                {% endif %}
-            </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#organisationCarousel" data-bs-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden"></span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#organisationCarousel" data-bs-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden"></span>
-            </button>
-        </div>
-
-        <hr class="my-5">
-        <h2> Animaux à l'adoption </h2>
-        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
-            {% if organisation.animals|length > 0 %}
-                {% for animal in organisation.animals %}
-                    {% include '/animal/include/_card.html.twig' %}
-                {% endfor %}
-            {% else %}
-                <div class="col text-center text-muted">
-                    Aucun animal à l'adoption actuellement.
+    <div class="container aaf-page">
+        <div class="aaf-orgbanner">
+            <img class="aaf-orgbanner__img" src="{{ banner }}" alt="{{ organisation.name }}">
+            <div class="aaf-orgbanner__scrim"></div>
+            <div class="aaf-orgbanner__body">
+                <span class="aaf-orgbanner__logo">
+                    <img src="{{ asset('/upload/organisation/logo/' ~ organisation.logo|default('logo1.jpg')) }}" alt="{{ organisation.name }}">
+                </span>
+                <div>
+                    <h1 class="aaf-orgbanner__name">{{ organisation.name }}</h1>
+                    <p class="aaf-orgbanner__desc">{{ organisation.description }}</p>
                 </div>
-            {% endif %}
+                <div class="aaf-orgbanner__actions">
+                    {% if canJoin %}
+                        <a href="{{ path('organisation_join', {'id': organisation.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">
+                            Rejoindre l'association
+                        </a>
+                    {% endif %}
+                    {% if isMember %}
+                        <a href="{{ path('organisation_update', {id: organisation.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--pill">
+                            Modifier
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
         </div>
+
+        <div class="aaf-page-head mt-5 mb-4">
+            <div>
+                <span class="aaf-eyebrow">Ses protégés</span>
+                <h2 class="aaf-page-head__title">Animaux à l'adoption</h2>
+            </div>
+        </div>
+
+        {% if organisation.animals|length > 0 %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                {% for animal in organisation.animals %}
+                    <div class="col">
+                        {% include 'animal/include/_card.html.twig' %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="aaf-empty">
+                <h3>Aucun animal pour l'instant</h3>
+                <p>Cette association n'a pas d'annonce active — reviens bientôt !</p>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

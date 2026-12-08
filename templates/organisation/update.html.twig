@@ -1,12 +1,23 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Modifier mon association • Adopt a Friend{% endblock %}
+
 {% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Association</span>
+                <h1 class="aaf-page-head__title">Modifier mon association</h1>
+                <p class="aaf-page-head__sub">Mets à jour les informations de ton association.</p>
+            </div>
+        </div>
 
-    <div class="container py-5">
-        <h1 class="mt-5">Modifier votre Association</h1>
-        <p class="lead">Mettez à jour votre association</p>
-
-        {{ form(form) }}
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="aaf-panel aaf-form">
+                    {{ form(form) }}
+                </div>
+            </div>
+        </div>
     </div>
-
 {% endblock %}

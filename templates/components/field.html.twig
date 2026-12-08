@@ -1,0 +1,17 @@
+{# Champ de formulaire — label + contrôle + hint/erreur.
+   Embed pour insérer le contrôle :
+     {% embed 'components/field.html.twig' with { label: 'Ton prénom', required: true } %}
+       {% block control %}<input class="aaf-input" name="firstname" placeholder="Marie">{% endblock %}
+     {% endembed %}
+   Avec une erreur (passe `error`) : le contrôle doit porter la classe aaf-input--error. #}
+<label class="aaf-field">
+  {% if label is defined and label %}
+    <span class="aaf-field__label">{{ label }}{% if required|default(false) %} <span class="req">*</span>{% endif %}</span>
+  {% endif %}
+  {% block control %}{% endblock %}
+  {% if error is defined and error %}
+    <span class="aaf-field__error">{{ error }}</span>
+  {% elseif hint is defined and hint %}
+    <span class="aaf-field__hint">{{ hint }}</span>
+  {% endif %}
+</label>

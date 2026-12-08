@@ -1,33 +1,39 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Mes demandes d'adoption • Adopt a Friend{% endblock %}
 
 {% block content %}
     {% set hasReceived = adoptionRequestsReceived is not empty %}
     {% set hasSent = adoptionRequestsSent is not empty %}
-    <div class="container">
-        <h1 class="mt-5">Vos demandes d'adoptions</h1>
+
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Suivi</span>
+                <h1 class="aaf-page-head__title">Mes demandes d'adoption</h1>
+            </div>
+        </div>
+
         {% if hasReceived or hasSent %}
-            <ul class="nav nav-tabs justify-content-center border-bottom border-primary" id="adoptionTabs" role="tablist">
+            <ul class="nav aaf-tabs mb-4" id="adoptionTabs" role="tablist">
                 {% if hasReceived %}
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-bold text-uppercase text-primary {% if hasReceived and not hasSent or hasReceived and hasSent %}active{% endif %}" id="received-tab"
-                                data-bs-toggle="tab" data-bs-target="#received" type="button" role="tab">
-                            Reçues
-                        </button>
+                        <button class="nav-link {% if hasReceived %}active{% endif %}" id="received-tab"
+                                data-bs-toggle="tab" data-bs-target="#received" type="button" role="tab">Reçues</button>
                     </li>
                 {% endif %}
                 {% if hasSent %}
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-bold text-uppercase text-primary {% if hasSent and not hasReceived %}active{% endif %}" id="sent-tab"
-                                data-bs-toggle="tab" data-bs-target="#sent" type="button" role="tab">
-                            Envoyées
-                        </button>
+                        <button class="nav-link {% if hasSent and not hasReceived %}active{% endif %}" id="sent-tab"
+                                data-bs-toggle="tab" data-bs-target="#sent" type="button" role="tab">Envoyées</button>
                     </li>
                 {% endif %}
             </ul>
 
-            <div class="tab-content mt-3" id="adoptionTabsContent">
+            <div class="tab-content" id="adoptionTabsContent">
                 {% if hasReceived %}
-                    <div class="tab-pane fade {% if hasReceived and not hasSent or hasReceived and hasSent %}show active{% endif %}" id="received" role="tabpanel">
+                    <div class="tab-pane fade {% if hasReceived %}show active{% endif %}" id="received" role="tabpanel">
                         {% include 'adoption-request/include/_list.html.twig' with {'adoptionRequests': adoptionRequestsReceived} %}
                     </div>
                 {% endif %}
@@ -38,8 +44,14 @@
                 {% endif %}
             </div>
         {% else %}
-            <div class="alert alert-info mt-3">Aucune demande d’adoption pour le moment.</div>
+            <div class="aaf-empty">
+                <div class="aaf-empty__icon">{{ ui.icon('inbox', 26) }}</div>
+                <h3>Aucune demande pour l'instant</h3>
+                <p>Quand tu enverras ou recevras une demande d'adoption, elle apparaîtra ici.</p>
+                <a href="{{ path('animal_search') }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">
+                    {{ ui.icon('search', 18) }} Parcourir les animaux
+                </a>
+            </div>
         {% endif %}
-
     </div>
 {% endblock %}

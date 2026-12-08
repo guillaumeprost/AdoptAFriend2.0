@@ -13,7 +13,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class OrganisationType extends AbstractType
 {
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         parent::buildForm($builder, $options);
 
@@ -34,9 +34,42 @@ class OrganisationType extends AbstractType
                 'label' => 'Signature',
                 'required' => false
             ])
-            ->add('address', TextType::class, [
-                'label' => 'Adresse ',
-                'required' => false
+            ->add('addressLine1', TextType::class, [
+                'label' => 'Adresse',
+                'property_path' => 'address.line1',
+                'required' => false,
+                'attr' => [
+                    'autocomplete' => 'address-line1',
+                    'placeholder' => 'Numéro et rue',
+                ]
+            ])
+            ->add('addressLine2', TextType::class, [
+                'label' => 'Complément',
+                'property_path' => 'address.line2',
+                'required' => false,
+                'attr' => ['placeholder' => 'Bâtiment, étage, interphone…']
+            ])
+            ->add('postalCode', TextType::class, [
+                'label' => 'Code postal',
+                'property_path' => 'address.postalCode',
+                'required' => false,
+                'attr' => [
+                    'inputmode' => 'numeric',
+                    'placeholder' => 'Ex. 01000',
+                ]
+            ])
+            ->add('city', TextType::class, [
+                'label' => 'Ville',
+                'property_path' => 'address.city',
+                'required' => false,
+                'attr' => ['placeholder' => 'Ex. Lyon']
+            ])
+            ->add('country', TextType::class, [
+                'label' => 'Pays',
+                'property_path' => 'address.country',
+                'required' => false,
+                'empty_data' => 'FR',
+                'attr' => ['placeholder' => 'FR']
             ])
             ->add('logo', FileType::class, [
                 'label' => 'Logo',

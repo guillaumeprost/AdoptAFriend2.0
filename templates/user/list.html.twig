@@ -1,17 +1,36 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Utilisateurs • Adopt a Friend{% endblock %}
 
 {% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Administration</span>
+                <h1 class="aaf-page-head__title">Utilisateurs</h1>
+            </div>
+        </div>
 
-    <div class="container">
-        <h1 class="mt-5">Utilisateurs</h1>
-
-        <ul>
-        {% for user in users %}
-            <li>
-                <p>{{ user.firstName }} {{ user.name }} ({{ user.email }})</p>
-            </li>
-        {% endfor %}
-        </ul>
+        <div class="aaf-table-wrap">
+            <table class="aaf-table">
+                <thead>
+                    <tr><th>Nom</th><th>Email</th></tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    {% include 'components/avatar.html.twig' with { name: user.firstName ~ ' ' ~ user.name, size: 'sm' } only %}
+                                    <strong>{{ user.firstName }} {{ user.name }}</strong>
+                                </span>
+                            </td>
+                            <td>{{ user.email }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
-
 {% endblock %}

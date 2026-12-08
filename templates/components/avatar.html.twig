@@ -1,0 +1,12 @@
+{# Avatar — photo (src) ou initiales déduites de name. square pour les associations.
+   sizes : sm, (défaut), lg, xl. ring pour l'utilisateur courant.
+   {% include 'components/avatar.html.twig' with { name: 'Marie Dubois' } %}
+   {% include 'components/avatar.html.twig' with { name: 'Les Pattounes', square: true, size: 'lg' } %} #}
+{% set initials = name|default('?')|split(' ')|slice(0, 2)|map(w => w|first|upper)|join %}
+<span class="aaf-avatar{{ square|default(false) ? ' aaf-avatar--square' }}{{ size is defined and size ? ' aaf-avatar--' ~ size }}{{ ring|default(false) ? ' aaf-avatar--ring' }}">
+  {%- if src is defined and src -%}
+    <img src="{{ src }}" alt="{{ name }}">
+  {%- else -%}
+    {{ initials ?: '?' }}
+  {%- endif -%}
+</span>

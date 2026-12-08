@@ -1,99 +1,164 @@
-// Hero Section
-.hero-section {
-    background: $gradient-primary;
-    position: relative;
-    overflow: hidden;
-}
+// ============================================================
+// Home page — Adopt a Friend (aligned on the website UI kit)
+// ============================================================
 
-.hero-bg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="0.5" fill="white" opacity="0.1"/><circle cx="10" cy="60" r="0.5" fill="white" opacity="0.1"/><circle cx="90" cy="40" r="0.5" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-    opacity: 0.3;
-}
+// ---- Hero (titre à gauche + composition géométrique à droite) ----
+.aaf-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface);
+  padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(3rem, 6vw, 4.5rem);
 
-.hero-image-container {
-    position: relative;
-    height: 400px;
-}
-
-.floating-card {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(255, 255, 255, 0.3);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    padding: 2rem;
-    text-align: center;
-    color: $gris-fonce;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    animation: float 6s ease-in-out infinite;
-}
-
-// Statistiques
-.stat-card {
-    border-radius: 20px;
-    padding: 2rem;
-    box-shadow: $shadow-soft;
-    transition: $transition;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.stat-icon {
-    width: 80px;
-    height: 80px;
-    background: rgba(255, 255, 255, 0.8);
-    border-radius: 50%;
-    display: flex;
+  &__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
     align-items: center;
-    justify-content: center;
-    margin: 0 auto;
-    color: $gris-fonce;
-}
+  }
 
-// Scroll indicator
-.scroll-indicator {
-    position: absolute;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: $gris-fonce;
-    text-align: center;
-}
+  &__eyebrow {
+    font-family: var(--font-body);
+    font-weight: var(--weight-heavy);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--sage);
+    margin: 0 0 var(--space-3);
+  }
 
-.mouse {
-    width: 30px;
-    height: 50px;
-    border: 2px solid $gris-fonce;
-    border-radius: 15px;
-    margin: 0 auto 10px;
+  &__title {
+    font-family: var(--font-display);
+    font-weight: var(--weight-regular);
+    font-size: clamp(2.3rem, 5vw, var(--text-5xl));
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    max-width: 14ch;
+    margin: 0;
+
+    .accent { color: var(--sage); }
+  }
+
+  &__lead {
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-normal);
+    color: var(--ink-muted);
+    max-width: 34rem;
+    margin: var(--space-4) 0 var(--space-6);
+  }
+
+  &__search {
+    display: flex;
+    gap: 10px;
+    max-width: 36rem;
+
+    .aaf-input-group { flex: 1; }
+    .aaf-input {
+      background: var(--surface-raised);
+      box-shadow: var(--shadow-sm);
+      border-color: transparent;
+      border-radius: var(--radius-pill);
+    }
+    .aaf-input-group .aaf-input { padding-left: 44px; }
+  }
+
+  &__art {
     position: relative;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 18px 40px rgba(79, 111, 85, 0.18));
+    }
+  }
 }
 
-.wheel {
-    width: 4px;
-    height: 8px;
-    background: $gris-fonce;
-    border-radius: 2px;
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    animation: scroll 2s infinite;
+@media (max-width: 860px) {
+  .aaf-hero__inner { grid-template-columns: 1fr; }
+  .aaf-hero__art { order: -1; max-width: 360px; margin: 0 auto; }
+  .aaf-hero__title, .aaf-hero__lead { max-width: none; }
 }
 
-.arrow {
-    width: 20px;
-    height: 20px;
-    border-right: 2px solid $gris-fonce;
-    border-bottom: 2px solid $gris-fonce;
-    transform: rotate(45deg);
-    margin: 0 auto;
-    animation: bounce 2s infinite;
-} 
+// ---- Stats band (carte posée, sans chevauchement) ---------------
+.aaf-statsband {
+  max-width: 920px;
+  margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
+  padding: 0 1.5rem;
+  position: relative;
+  z-index: 2;
+
+  &__inner {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    background: var(--surface-raised);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+    padding: 24px 16px;
+  }
+
+  &__item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+  }
+  &__num {
+    font-family: var(--font-display);
+    font-weight: var(--weight-heavy);
+    font-size: clamp(1.8rem, 4vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-tight);
+  }
+  &__num--green { color: var(--text-green); }
+  &__num--brand { color: var(--text-brand); }
+  &__num--ink   { color: var(--text-heading); }
+  &__label { font-size: 13.5px; font-weight: var(--weight-bold); color: var(--text-muted); }
+  &__divider { width: 1.5px; background: var(--line); margin: 6px 0; border-radius: 1px; }
+}
+
+// ---- Content sections -------------------------------------------
+.aaf-home-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vw, 3.5rem) 1.5rem 0;
+}
+
+.aaf-home-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+
+.aaf-home-section__title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  font-size: clamp(1.5rem, 3vw, var(--text-2xl));
+  color: var(--text-heading);
+  letter-spacing: var(--tracking-tight);
+  margin: 0;
+}
+
+// ---- Filter chips -----------------------------------------------
+.aaf-filterbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+
+  &__icon { color: var(--text-muted); display: flex; }
+}
+
+// Final section needs bottom breathing room before the footer
+.aaf-home-section:last-of-type { padding-bottom: clamp(2.5rem, 5vw, 4rem); }

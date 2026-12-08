@@ -1,0 +1,7 @@
+{# Chip / tag — kind : dog, cat, other, neutral (défaut). selected pour un filtre actif.
+   {% include 'components/tag.html.twig' with { label: 'Chien', kind: 'dog' } %} #}
+{% set tag = href is defined and href ? 'a' : 'span' %}
+<{{ tag }}
+  class="aaf-tag{{ kind is defined and kind and kind != 'neutral' ? ' aaf-tag--' ~ kind }}{{ href is defined and href ? ' aaf-tag--button' }}{{ selected|default(false) ? ' aaf-tag--selected' }}"
+  {% if tag == 'a' %}href="{{ href }}" style="text-decoration:none"{% endif %}
+>{{ label }}</{{ tag }}>

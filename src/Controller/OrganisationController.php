@@ -26,10 +26,16 @@ class OrganisationController extends AbstractController
     #[Route('/dashboard', name: 'dashboard')]
     public function dashboard(): Response
     {
-        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByOrganisation($this->getUser()->getOrganisation());
+        $organisation = $this->getUser()->getOrganisation();
+
+        if (!$organisation instanceof Organisation) {
+            return $this->redirectToRoute('organisation_create');
+        }
+
+        $adoptionRequestsReceived = $this->doctrine->getRepository(AdoptionRequest::class)->findByOrganisation($organisation);
 
         return $this->render('organisation/dashboard.html.twig', [
-            'organisation' => $this->getUser()->getOrganisation(),
+            'organisation' => $organisation,
             'adoptionRequestsReceived' => $adoptionRequestsReceived,
         ]);
     }
@@ -99,6 +105,7 @@ class OrganisationController extends AbstractController
         $form = $this->createForm(OrganisationType::class, $organisation);
 
         $form->add('save', SubmitType::class, [
+            'label' => 'Créer mon association',
             'attr' => ['class' => 'btn btn-primary'],
         ]);
 
@@ -146,6 +153,7 @@ class OrganisationController extends AbstractController
         $form = $this->createForm(OrganisationType::class, $organisation);
 
         $form->add('save', SubmitType::class, [
+            'label' => 'Enregistrer les modifications',
             'attr' => ['class' => 'btn btn-primary'],
         ]);
 

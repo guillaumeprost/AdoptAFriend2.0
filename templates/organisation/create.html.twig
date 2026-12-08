@@ -1,12 +1,23 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Créer une association • Adopt a Friend{% endblock %}
+
 {% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Association</span>
+                <h1 class="aaf-page-head__title">Créer mon association</h1>
+                <p class="aaf-page-head__sub">Tu en seras le gérant et pourras publier des annonces.</p>
+            </div>
+        </div>
 
-    <div class="container py-5">
-        <h1 class="mt-5">Créer une Association</h1>
-        <p class="lead">Vous pouvez créer ici votre association, vous en serez le gérant</p>
-
-        {{ form(form) }}
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="aaf-panel aaf-form">
+                    {{ form(form) }}
+                </div>
+            </div>
+        </div>
     </div>
-
 {% endblock %}

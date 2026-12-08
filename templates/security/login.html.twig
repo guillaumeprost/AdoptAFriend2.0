@@ -1,97 +1,81 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
 
-{% block title %}Log in!{% endblock %}
-
+{% block title %}Connexion • Adopt a Friend{% endblock %}
 
 {% block content %}
-
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-12 col-md-8 col-lg-5">
-                {% if error %}
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="fa fa-exclamation-circle me-2"></i>
-                        {{ error.messageKey|trans(error.messageData, 'security') }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-                    </div>
-                {% endif %}
-
-                {% if app.user %}
-                    <div class="alert alert-info d-flex align-items-center" role="alert">
-                        <i class="fa fa-user-circle me-2"></i>
-                        <div>
-                            Connecté en tant que <strong>{{ app.user.username }}</strong>.
-                            <a href="{{ path('app_logout') }}" class="alert-link ms-1">Se déconnecter</a>
+    <section class="aaf-auth">
+        <div class="aaf-auth__pattern"></div>
+        <div class="container aaf-auth__inner">
+            <div class="row justify-content-center">
+                <div class="col-12 col-md-8 col-lg-5">
+                    {% if error %}
+                        <div class="alert alert-danger" role="alert">
+                            {{ error.messageKey|trans(error.messageData, 'security') }}
                         </div>
-                    </div>
-                {% endif %}
+                    {% endif %}
 
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4">
-                        <div class="text-center mb-4">
-                            <h1 class="h4 mb-1">Connexion</h1>
-                            <p class="text-muted small mb-0">Accédez à votre compte pour gérer vos annonces.</p>
+                    {% if app.user %}
+                        <div class="alert alert-info" role="alert">
+                            Connecté en tant que <strong>{{ app.user.username }}</strong>.
+                            <a href="{{ path('logout') }}" class="alert-link ms-1">Se déconnecter</a>
+                        </div>
+                    {% endif %}
+
+                    <div class="aaf-auth__card">
+                        <div class="aaf-auth__brand">
+                            <img src="{{ asset('images/logo-mark.svg') }}" alt="Adopt a Friend">
+                            <h1 class="aaf-auth__title">Content de te revoir</h1>
+                            <p class="aaf-auth__sub">Connecte-toi pour gérer tes annonces et tes demandes.</p>
                         </div>
 
                         <form method="post" novalidate>
-                            <div class="form-floating mb-3">
-                                <input
-                                    type="email"
-                                    class="form-control"
-                                    id="inputEmail"
-                                    name="_username"
-                                    value="{{ last_username }}"
-                                    placeholder="nom@domaine.fr"
-                                    required
-                                    autofocus
-                                >
-                                <label for="inputEmail"><i class="fa fa-envelope me-2"></i>Email</label>
-                                <div class="form-text">Utilisez l’adresse email de votre compte.</div>
-                            </div>
+                            {% embed 'components/field.html.twig' with { label: 'Email', required: true } %}
+                                {% block control %}
+                                    <input type="email" class="aaf-input" id="inputEmail" name="_username"
+                                           value="{{ last_username }}" placeholder="nom@domaine.fr" required autofocus>
+                                {% endblock %}
+                            {% endembed %}
 
-                            <div class="form-floating mb-3 position-relative">
-                                <input
-                                    type="password"
-                                    class="form-control"
-                                    id="inputPassword"
-                                    name="_password"
-                                    placeholder="••••••••"
-                                    required
-                                >
-                                <label for="inputPassword"><i class="fa fa-lock me-2"></i>Mot de passe</label>
-                                <button type="button" class="btn btn-sm btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2" id="togglePassword" aria-label="Afficher/masquer le mot de passe">
-                                    <i class="fa fa-eye"></i>
-                                </button>
-                                <div class="form-text">Minimum 8 caractères recommandés.</div>
+                            <div class="mt-3">
+                                {% embed 'components/field.html.twig' with { label: 'Mot de passe', required: true } %}
+                                    {% block control %}
+                                        {% import 'components/icon.html.twig' as ui %}
+                                        <div class="aaf-input-group">
+                                            <input type="password" class="aaf-input" id="inputPassword" name="_password"
+                                                   placeholder="••••••••" required style="padding-right:44px">
+                                            <button type="button" class="aaf-pass-toggle" id="togglePassword"
+                                                    aria-label="Afficher ou masquer le mot de passe">
+                                                {{ ui.icon('eye', 18, 'var(--text-muted)') }}
+                                            </button>
+                                        </div>
+                                    {% endblock %}
+                                {% endembed %}
                             </div>
 
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}"/>
 
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" value="on" id="remember_me" name="_remember_me">
-                                    <label class="form-check-label" for="remember_me">
-                                        Se souvenir de moi
-                                    </label>
-                                </div>
-                                <a href="{{ path('register') }}" class="small text-muted">Créer un compte</a>
+                            <div class="d-flex justify-content-between align-items-center my-3">
+                                <label class="d-inline-flex align-items-center gap-2 m-0" style="font-weight:var(--weight-bold)">
+                                    <input class="form-check-input m-0" type="checkbox" value="on" id="remember_me" name="_remember_me">
+                                    Se souvenir de moi
+                                </label>
+                                <a href="{{ path('register') }}" class="small">Créer un compte</a>
                             </div>
 
-                            <div class="d-grid gap-2">
-                                <button class="btn btn-primary btn-lg" type="submit">
-                                    <i class="fa fa-sign-in-alt me-2"></i>Se connecter
-                                </button>
-                            </div>
+                            <button class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill" type="submit">
+                                Se connecter
+                            </button>
                         </form>
                     </div>
-                </div>
 
-                <p class="text-center text-muted small mt-3 mb-0">
-                    Besoin d’aide ? <a href="#" class="text-decoration-none">Contacter le support</a>
-                </p>
+                    <p class="aaf-auth__foot">
+                        Pas encore de compte ? <a href="{{ path('register') }}">Inscris-toi</a>
+                    </p>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
     <script>
     (function(){
@@ -99,13 +83,9 @@
         const input  = document.getElementById('inputPassword');
         if (toggle && input) {
             toggle.addEventListener('click', function(){
-                const isText = input.getAttribute('type') === 'text';
-                input.setAttribute('type', isText ? 'password' : 'text');
-                this.querySelector('i')?.classList.toggle('fa-eye');
-                this.querySelector('i')?.classList.toggle('fa-eye-slash');
+                input.setAttribute('type', input.getAttribute('type') === 'text' ? 'password' : 'text');
             });
         }
     })();
     </script>
-
 {% endblock %}

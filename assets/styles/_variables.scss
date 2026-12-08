@@ -1,57 +1,95 @@
-// Palette de couleurs chaleureuse et naturelle
-:root {
-    // Couleurs principales
-    --primary-color: #F5CAC3;      // Orange doré
-    --secondary-color: #84A59D;     // Vert sage
-    --accent-color: #F6BD60;        // Rose poudré
-    --success-color: #84A59D;       // Vert sage
-    --warning-color: #F6BD60;       // Orange doré
-    --danger-color: #F28482;        // Rose corail
-    --dark-color: #4A5568;          // Gris foncé pour le texte
-    --light-color: #F7EDE2;         // Beige très clair
-    --neutral-color: #F5CAC3;       // Rose poudré pour les éléments neutres
-    
-    // Gradients
-    --gradient-primary: linear-gradient(135deg, #F5CAC3 0%, #F6BD60 100%);
-    --gradient-secondary: linear-gradient(135deg, #84A59D 0%, #F5CAC3 100%);
-    --gradient-accent: linear-gradient(135deg, #F5CAC3 0%, #F28482 100%);
-    --gradient-warm: linear-gradient(135deg, #F6BD60 0%, #F5CAC3 100%);
-    --gradient-cool: linear-gradient(135deg, #84A59D 0%, #F5CAC3 100%);
-    --gradient-soft: linear-gradient(135deg, #F7EDE2 0%, #F5CAC3 100%);
-    --gradient-nature: linear-gradient(135deg, #F6BD60 0%, #84A59D 100%);
-    
-    // Ombres avec teinte chaude
-    --shadow-soft: 0 10px 30px rgba(246, 189, 96, 0.3);
-    --shadow-medium: 0 15px 35px rgba(246, 189, 96, 0.4);
-    --shadow-strong: 0 20px 40px rgba(246, 189, 96, 0.5);
-    
-    // Autres variables
-    --border-radius: 15px;
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+// ============================================================
+// Adopt a Friend — SCSS variables
+// Palette "Sauge & douceur" (design system). Legacy names are kept
+// as aliases so existing partials/templates stay valid, plus the
+// Bootstrap variable overrides (must precede the Bootstrap import
+// in app.scss so every component inherits them).
+// ============================================================
 
-// Variables SCSS pour utilisation dans les fichiers
-$orange-dore: #F6BD60;
-$beige-clair: #F7EDE2;
-$rose-poudre: #F5CAC3;
-$vert-sage: #84A59D;
-$rose-corail: #F28482;
-$gris-fonce: #4A5568;
+// ---- Design-system palette (SCSS mirrors of the CSS tokens) ----
+$sage:         #4f6f55; // primary (marque)
+$sage-strong:  #3b5641;
+$sage-soft:    #dfe8dc;
+$peach:        #f2a27e; // accent chaleureux
+$peach-ink:    #8a3f1e;
+$sky:          #a9c7d8; // accent froid
+$sky-ink:      #3d4f5c;
+$linen:        #f4f1ea; // fond de page
+$linen-soft:   #ebe6da;
+$ink:          #26312a; // texte principal
+$ink-muted:    #5c6a5f;
+$line:         #ddd7c9;
+$danger-warm:  #b3261e;
 
-// Gradients SCSS
-$gradient-primary: linear-gradient(135deg, $orange-dore 0%, $rose-corail 100%);
-$gradient-secondary: linear-gradient(135deg, $vert-sage 0%, $rose-poudre 100%);
-$gradient-accent: linear-gradient(135deg, $rose-poudre 0%, $rose-corail 100%);
-$gradient-warm: linear-gradient(135deg, $orange-dore 0%, $rose-poudre 100%);
-$gradient-cool: linear-gradient(135deg, $vert-sage 0%, $rose-poudre 100%);
-$gradient-soft: linear-gradient(135deg, $beige-clair 0%, $rose-poudre 100%);
-$gradient-nature: linear-gradient(135deg, $orange-dore 0%, $vert-sage 100%);
+// ---- Legacy aliases (kept so existing partials/templates stay on-brand) ----
+$terracotta:   $sage;      // ex-primary → sauge
+$terracotta-d: $sage-strong;
+$forest:       $sage;      // ex-secondary → sauge
+$forest-l:     $sage-strong;
+$honey:        $peach;     // ex-accent → pêche
+$cream:        $linen;
+$cream-soft:   $linen-soft;
+$body-ink:     $ink;
+$orange-dore:  $sage;
+$beige-clair:  $linen;
+$rose-poudre:  $sage-soft;
+$vert-sage:    $sage;
+$rose-corail:  $danger-warm;
+$gris-fonce:   $ink;
 
-// Ombres
-$shadow-soft: 0 10px 30px rgba(246, 189, 96, 0.3);
-$shadow-medium: 0 15px 35px rgba(246, 189, 96, 0.4);
-$shadow-strong: 0 20px 40px rgba(246, 189, 96, 0.5);
+// Gradients — doux et retenus (la marque privilégie les aplats ;
+// les dégradés sont réservés au héros et aux encarts).
+$gradient-primary:   linear-gradient(135deg, #{$sage} 0%, #{$sage-strong} 100%);
+$gradient-secondary: linear-gradient(135deg, #{$sage} 0%, #{$sage-strong} 100%);
+$gradient-accent:    linear-gradient(135deg, #{$sage} 0%, #{$peach} 100%);
+$gradient-warm:      linear-gradient(135deg, #{$peach} 0%, #{$sage} 100%);
+$gradient-cool:      linear-gradient(135deg, #{$sky} 0%, #{$sage} 100%);
+$gradient-soft:      linear-gradient(180deg, #ffffff 0%, #{$linen} 100%);
+$gradient-nature:    linear-gradient(135deg, #{$peach} 0%, #{$sage} 100%);
 
-// Autres
-$border-radius: 15px;
-$transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+// Shadows — diffuses, teintées de sauge (jamais de noir dur).
+$shadow-soft:   0 10px 30px rgba(79, 111, 85, 0.15);
+$shadow-medium: 0 8px 22px rgba(79, 111, 85, 0.14);
+$shadow-strong: 0 16px 40px rgba(79, 111, 85, 0.18);
+
+$border-radius: 28px;
+$transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+// ============================================================
+// Bootstrap variable overrides
+// ============================================================
+$primary:   $sage;
+$secondary: $sage-strong;
+$success:   $sage;
+$info:      $sky-ink;
+$warning:   $peach;
+$danger:    $danger-warm;
+$light:     $linen;
+$dark:      $ink;
+
+$body-bg:    $linen;
+$body-color: $ink;
+
+$font-family-sans-serif: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+$headings-font-family:   "Young Serif", Georgia, "Times New Roman", serif;
+$headings-font-weight:   400;   // Young Serif n'a qu'une graisse
+$headings-color:         $ink;
+
+$border-radius:    1.375rem; // 22px
+$border-radius-sm: .75rem;   // 12px
+$border-radius-lg: 1.75rem;  // 28px cartes
+$border-radius-xl: 2rem;     // 32px héros
+
+$link-color:            $sage;
+$link-hover-color:      $sage-strong;
+$link-decoration:       none;
+$link-hover-decoration: underline;
+
+$btn-font-weight:       800;
+$btn-border-radius:     999px; // boutons pill
+$btn-border-radius-sm:  999px;
+$btn-border-radius-lg:  999px;
+$btn-focus-box-shadow:  0 0 0 .2rem rgba(79, 111, 85, .35);
+
+$enable-shadows: false;
+$enable-gradients: false;
