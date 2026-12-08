@@ -30,7 +30,8 @@
             </div>
 
             <div class="col-lg-8 d-flex flex-column gap-4">
-                <!-- Statut -->
+                <!-- Statut (only whoever manages the animal can change it) -->
+                {% if canUpdateStatus %}
                 <div class="aaf-panel aaf-form">
                     <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Statut de la demande</h2>
                     {{ form_start(form) }}
@@ -40,6 +41,7 @@
                     </div>
                     {{ form_end(form) }}
                 </div>
+                {% endif %}
 
                 <!-- Demandeur -->
                 <div class="aaf-panel">

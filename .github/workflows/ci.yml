@@ -16,7 +16,7 @@ jobs:
 
     env:
       APP_ENV: test
-      # doctrine.yaml hardcodes this connection; the service below matches it.
+      # In the test env Doctrine appends "_test" to the database name (adopt_test).
       DATABASE_URL: postgresql://user:pass@127.0.0.1:5432/adopt
 
     services:
@@ -77,6 +77,9 @@ jobs:
 
       - name: Build Sass
         run: php bin/console sass:build
+
+      - name: Create test database
+        run: php bin/console doctrine:database:create --if-not-exists
 
       - name: Run migrations
         run: php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration

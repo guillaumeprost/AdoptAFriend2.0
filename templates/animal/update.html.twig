@@ -32,9 +32,13 @@
                             {% endif %}
                         </div>
                     </div>
-                    <a href="{{ path('animal_delete', {'id': animal.id}) }}" class="aaf-btn aaf-btn--danger aaf-btn--block mt-3">
-                        {{ ui.icon('trash-2', 18) }} Supprimer l'annonce
-                    </a>
+                    <form method="post" action="{{ path('animal_delete', {'id': animal.id}) }}"
+                          onsubmit="return confirm('Supprimer définitivement l\'annonce de {{ animal.name|e('js') }} ?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete-animal-' ~ animal.id) }}">
+                        <button type="submit" class="aaf-btn aaf-btn--danger aaf-btn--block mt-3">
+                            {{ ui.icon('trash-2', 18) }} Supprimer l'annonce
+                        </button>
+                    </form>
                 </div>
             </div>
 

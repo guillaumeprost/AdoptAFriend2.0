@@ -11,6 +11,7 @@ use App\Form\Type\Animal\CatType;
 use App\Form\Type\Animal\DogType;
 use App\Form\Type\Search\AnimalType;
 use App\Model\SearchAnimal;
+use App\Security\Voter\AnimalVoter;
 use App\Service\FileService;
 use App\Service\GeocoderService;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -20,6 +21,7 @@ use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/animal', name: 'animal_')]
 class AnimalController extends AbstractController
@@ -97,11 +99,9 @@ class AnimalController extends AbstractController
         ]);
     }
     #[Route('/update/{id}', name: 'update')]
+    #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
     public function update(Request $request, Animal $animal): Response
     {
-        $user = $this->getUser();
-        assert($user instanceof User);
-
         $form = $this->createForm($this->mapTypes[$animal->getType()], $animal);
         $form->add('update', SubmitType::class, [
                 'attr' => ['class' => 'btn btn-primary'],
@@ -182,11 +182,13 @@ class AnimalController extends AbstractController
         ]);
     }
 
-    #[Route('/delete/{id}', name: 'delete')]
-    public function delete(Animal $animal): Response
+    #[Route('/delete/{id}', name: 'delete', methods: ['POST'])]
+    #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
+    public function delete(Request $request, Animal $animal): Response
     {
-        $user = $this->getUser();
-        assert($user instanceof User);
+        if (!$this->isCsrfTokenValid('delete-animal-' . $animal->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide');
+        }
 
         $this->doctrine->getManager()->remove($animal);
         $this->doctrine->getManager()->flush();

@@ -39,3 +39,4 @@ phpstan.neon
 ###> symfonycasts/sass-bundle ###
 /public/assets/
 ###< symfonycasts/sass-bundle ###
+/.phpunit.cache

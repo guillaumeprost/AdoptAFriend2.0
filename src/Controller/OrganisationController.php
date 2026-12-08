@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Form\Type\OrganisationType;
 use App\Model\SearchOrganisation;
 use App\Service\FileService;
+use App\Security\Voter\OrganisationVoter;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/organisation', name: 'organisation_')]
 class OrganisationController extends AbstractController
@@ -141,15 +143,9 @@ class OrganisationController extends AbstractController
 
 
     #[Route('/update/{id}', name: 'update')]
+    #[IsGranted(OrganisationVoter::EDIT, subject: 'organisation')]
     public function update(Request $request, Organisation $organisation): Response
     {
-        $user = $this->getUser();
-        assert($user instanceof User);
-
-        if (! $organisation->getUsers()->contains($user)) {
-            throw new \Exception('current user is not part of the organisation');
-        }
-
         $form = $this->createForm(OrganisationType::class, $organisation);
 
         $form->add('save', SubmitType::class, [

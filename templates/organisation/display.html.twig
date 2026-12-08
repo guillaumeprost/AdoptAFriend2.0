@@ -3,7 +3,7 @@
 {% block title %}{{ organisation.name }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    {% set isMember = app.user and organisation.users.contains(app.user) %}
+    {% set isMember = is_granted('ORGANISATION_EDIT', organisation) %}
     {% set canJoin = app.user and app.user.organisation == null %}
     {% set banner = organisation.images|length > 0
         ? asset('/upload/organisation/images/' ~ organisation.images|first())
