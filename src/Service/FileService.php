@@ -4,18 +4,20 @@ namespace App\Service;
 
 use App\Entity\Animal\Animal;
 use App\Entity\Organisation;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
 class FileService
 {
-    const BASE_DIR = 'upload/';
+    /** Uploads go to public/upload/, whatever directory the server runs from. */
+    private readonly string $baseDir;
 
-    private SluggerInterface $slugger;
-
-    public function __construct(SluggerInterface $slugger)
-    {
-        $this->slugger = $slugger;
+    public function __construct(
+        private readonly SluggerInterface $slugger,
+        #[Autowire('%kernel.project_dir%/public/upload/')] string $baseDir,
+    ) {
+        $this->baseDir = $baseDir;
     }
 
     public function addNewFile(UploadedFile $file, string $directory = ''): string
@@ -26,7 +28,7 @@ class FileService
         $newFilename = $safeFilename . '-' . uniqid() . '.' . $file->guessExtension();
 
         $file->move(
-            self::BASE_DIR . $directory,
+            $this->baseDir . $directory,
             $newFilename
         );
 

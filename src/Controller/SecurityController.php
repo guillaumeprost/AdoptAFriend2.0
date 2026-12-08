@@ -13,11 +13,9 @@ class SecurityController extends AbstractController
     #[Route('/login', name: 'login')]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
-        if ($this->getUser() instanceof User) {
-            $this->addFlash(
-                'success',
-                sprintf('Welcome Back %s %s ', $this->getUser()->getName(), $this->getUser()->getLastName())
-            );
+        $user = $this->getUser();
+        if ($user instanceof User) {
+            $this->addFlash('success', sprintf('Content de te revoir, %s !', $user->firstName));
             return $this->redirectToRoute('user_dashboard');
         }
 

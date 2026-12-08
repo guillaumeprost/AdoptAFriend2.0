@@ -35,3 +35,9 @@ when@test:
         dbal:
             # Tests run against a separate "<dbname>_test" database.
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@e2e:
+    doctrine:
+        dbal:
+            # End-to-end tests (e2e/) run against a separate "<dbname>_e2e" database.
+            dbname_suffix: '_e2e'
