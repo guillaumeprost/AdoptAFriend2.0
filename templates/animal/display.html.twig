@@ -63,6 +63,19 @@
                             {{ ui.icon('heart', 20) }} Envoyer ma demande
                         </a>
                     {% endif %}
+                    {% if app.user %}
+                        {% set isFavorite = is_favorite(animal) %}
+                        <form method="post" action="{{ path('favorite_toggle', {id: animal.id}) }}" class="d-grid">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\FavoriteController::CSRF_TOKEN_ID')) }}">
+                            <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--pill" aria-pressed="{{ isFavorite ? 'true' : 'false' }}">
+                                {{ ui.icon('heart', 18) }} {{ isFavorite ? 'Retirer de mes favoris' : 'Ajouter à mes favoris' }}
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{{ path('login') }}" class="aaf-btn aaf-btn--outline aaf-btn--pill">
+                            {{ ui.icon('heart', 18) }} Connecte-toi pour l'ajouter à tes favoris
+                        </a>
+                    {% endif %}
                 </div>
             </div>
 

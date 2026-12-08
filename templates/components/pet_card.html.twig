@@ -5,7 +5,8 @@
      breed, age, sex, location, photo (url|null),
      status ('adoption'|'foster', or a list of both), flag ('urgent'|'pending'|'adopted'|null),
      ok_dogs, ok_cats, ok_kids, vaccinated, sterilized, chipped (bool|null — null = masqué)
-   Options : href (rend la carte cliquable), show_fav (bool)
+   Options : href (rend la carte cliquable), show_fav (bool),
+             fav (objet : active (bool), url (POST, null si non connecté), token, login_url)
    ============================================================ #}
 {% import 'components/icon.html.twig' as ui %}
 
@@ -55,8 +56,17 @@
       {% endif %}
     </div>
     {% if show_fav|default(false) %}
-      <button type="button" class="aaf-petcard__fav" aria-label="Ajouter aux favoris">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+      {% set fav = fav|default({}) %}
+      <button type="button"
+              class="aaf-petcard__fav{{ fav.active|default(false) ? ' aaf-petcard__fav--active' }}"
+              aria-label="{{ fav.active|default(false) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}"
+              aria-pressed="{{ fav.active|default(false) ? 'true' : 'false' }}"
+              data-controller="favorite"
+              data-action="favorite#toggle"
+              data-favorite-active-value="{{ fav.active|default(false) ? 'true' : 'false' }}"
+              {% if fav.url|default(null) %}data-favorite-url-value="{{ fav.url }}" data-favorite-token-value="{{ fav.token }}"{% endif %}
+              data-favorite-login-url-value="{{ fav.login_url|default('') }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="var(--brand-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
       </button>
     {% endif %}
   </div>

@@ -159,6 +159,9 @@ body {
 .aaf-petcard__overlay { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
 .aaf-petcard__fav { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--surface-raised); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform var(--duration-base) var(--ease-bounce); }
 .aaf-petcard__fav:hover { transform: scale(1.1); }
+.aaf-petcard__fav svg { fill: none; transition: fill var(--duration-base) ease; }
+.aaf-petcard__fav--active svg { fill: var(--brand-primary); }
+.aaf-petcard__fav:disabled { cursor: progress; opacity: .7; }
 .aaf-petcard__body { padding: 14px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
 .aaf-petcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .aaf-petcard__name { font-family: var(--font-display); font-weight: var(--weight-regular); font-size: var(--text-lg); color: var(--text-heading); line-height: 1.2; }
