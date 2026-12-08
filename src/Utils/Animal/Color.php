@@ -58,16 +58,4 @@ class Color
         "Tigré roux" => "Tigré roux",
         "Tricolore" => "Tricolore",
     ];
-
-    static function convert(): array
-    {
-        $data = file_get_contents('data_color.html', true);
-        $result = [];
-        $list = explode('</option>', $data);
-        foreach ($list as $color) {
-            $result[trim(strip_tags($color))] = trim(strip_tags($color));
-        }
-
-        return $result;
-    }
 }

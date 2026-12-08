@@ -56,14 +56,7 @@ Home page, *À propos*, *Infos légales*, *Plan du site*, and `sitemap.xml`.
 | **Assigning an animal** ([#11](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/11)) | Partly there: a new animal is assigned to its creator and to the creator's organisation. Choosing between the two is not possible yet. |
 | **Organisation logo upload** ([#14](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/14)) | Bug: `Organisation::setLogo()` mixes file paths and uploaded files. |
 | **Rector** ([#18](https://github.com/guillaumeprost/AdoptAFriend2.0/issues/18)) | Not installed yet. |
-
-### Leftovers in the code
-- **Organisation delete:** the "Supprimer" button on the organisation card does nothing.
-- **Footer:** "Comment adopter" and the social links point to `#`.
-- **`AnimalListener::prePersist`** is an empty TODO (meant to set the manager and organisation on persist).
-- **Unused code:** `SlugTrait`, `ViewTrait`, `AddressTrait`, `TimestampableTrait`, the dog breed list (`Utils/Animal/Dog/Bread.php`), and `AnimalRepository::syncGeography()` (which references a `$db` property that doesn't exist).
-- **Admin:** `ROLE_ADMIN` exists but there is no admin interface.
-- **Local branches** `test/claude-test` and `update-symfony-8` (May 2026) look like early Symfony 8 attempts superseded by [#23](https://github.com/guillaumeprost/AdoptAFriend2.0/pull/23).
+| **Admin** | `ROLE_ADMIN` exists (it guards `/user/list`) but there is no admin interface. |
 
 ## Tech stack
 - PHP 8.4, Symfony 8.0, Doctrine ORM 3
