@@ -241,6 +241,24 @@ final class AdoptionWorkflowTest extends DatabaseWebTestCase
         self::assertResponseRedirects('/adoption-request/' . $existing->getId());
     }
 
+    public function testAnimalPageLinksToMyOpenRequestInsteadOfOfferingANewOne(): void
+    {
+        $this->client->loginUser($this->adopter);
+        $this->client->request('GET', '/animal/display/' . $this->rex->getId());
+        self::assertSelectorExists('a[href="/adoption-request/create/' . $this->rex->getId() . '"]');
+
+        $request = $this->request($this->adopter, $this->rex, [Step::Reviewing]);
+        $this->client->request('GET', '/animal/display/' . $this->rex->getId());
+        self::assertSelectorNotExists('a[href="/adoption-request/create/' . $this->rex->getId() . '"]');
+        self::assertSelectorExists('a[href="/adoption-request/' . $request->getId() . '"]');
+        self::assertSelectorTextContains('body', 'En étude');
+
+        // Another visitor still gets the button
+        $this->client->loginUser($this->otherAdopter);
+        $this->client->request('GET', '/animal/display/' . $this->rex->getId());
+        self::assertSelectorExists('a[href="/adoption-request/create/' . $this->rex->getId() . '"]');
+    }
+
     public function testMembersCannotRequestTheirOwnAnimals(): void
     {
         $this->client->loginUser($this->colleague);

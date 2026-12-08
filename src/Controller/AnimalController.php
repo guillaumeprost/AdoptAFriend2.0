@@ -11,6 +11,7 @@ use App\Form\Type\Animal\CatType;
 use App\Form\Type\Animal\DogType;
 use App\Form\Type\Search\AnimalType;
 use App\Model\SearchAnimal;
+use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Security\Voter\AnimalVoter;
 use App\Service\FileService;
 use App\Service\GeocoderService;
@@ -165,12 +166,15 @@ class AnimalController extends AbstractController
     }
 
     #[Route('/display/{id}', name: 'display')]
-    public function display(Animal $animal): Response
+    public function display(Animal $animal, AdoptionRequestRepository $adoptionRequests): Response
     {
         $this->denyIfDeleted($animal);
+        $user = $this->getUser();
 
         return $this->render('animal/display.html.twig', [
             'animal' => $animal,
+            // The visitor's request in progress for this animal, if any: replaces the "send" button.
+            'myOpenRequest' => $user instanceof User ? $adoptionRequests->findOpenFor($user, $animal) : null,
             'otherAnimals' => $this->doctrine->getRepository(Animal::class)->findOthersFromOrganisation($animal),
         ]);
     }
