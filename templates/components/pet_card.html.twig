@@ -1,0 +1,94 @@
+{# ============================================================
+   PetCard — carte annonce animal (composant signature)
+   Attend un objet `pet` avec :
+     name, species ('dog'|'cat'|'other'), species_label (optionnel),
+     breed, age, sex, location, photo (url|null),
+     status ('adoption'|'foster'), flag ('urgent'|'pending'|'adopted'|null),
+     ok_dogs, ok_cats, ok_kids, vaccinated, sterilized, chipped (bool|null — null = masqué)
+   Options : href (rend la carte cliquable), show_fav (bool)
+   ============================================================ #}
+{% import 'components/icon.html.twig' as ui %}
+
+{% set species_labels = { 'dog': 'Chien', 'cat': 'Chat', 'other': 'Autre' } %}
+{% set status_map = {
+  'adoption': { tone: 'available', label: 'Disponible' },
+  'foster':   { tone: 'info', label: "Famille d'accueil" }
+} %}
+{% set flag_map = {
+  'urgent':  { tone: 'urgent', label: 'Urgent' },
+  'pending': { tone: 'warning', label: 'Réservé' },
+  'adopted': { tone: 'info', label: 'Adopté' }
+} %}
+{% set st = status_map[pet.status|default('adoption')] %}
+{% set compat = [
+  { key: 'ok_dogs', icon: 'dog',  label: 'Entente chiens' },
+  { key: 'ok_cats', icon: 'cat',  label: 'Entente chats' },
+  { key: 'ok_kids', icon: 'baby', label: 'Entente enfants' }
+] %}
+{% set health = [
+  { key: 'vaccinated', icon: 'syringe',   label: 'Vacciné·e' },
+  { key: 'sterilized', icon: 'scissors',  label: 'Stérilisé·e' },
+  { key: 'chipped',    icon: 'microchip', label: 'Pucé·e' }
+] %}
+{% set has_compat = pet.ok_dogs is defined and pet.ok_dogs is not null or pet.ok_cats is defined and pet.ok_cats is not null or pet.ok_kids is defined and pet.ok_kids is not null %}
+{% set has_health = pet.vaccinated is defined and pet.vaccinated is not null or pet.sterilized is defined and pet.sterilized is not null or pet.chipped is defined and pet.chipped is not null %}
+
+{% set tag = href is defined and href ? 'a' : 'div' %}
+<{{ tag }} class="aaf-card aaf-petcard{{ href is defined and href ? ' aaf-petcard--link' }}"{% if tag == 'a' %} href="{{ href }}"{% endif %}>
+  <div class="aaf-petcard__media">
+    {% if pet.photo|default(null) %}
+      <img src="{{ pet.photo }}" alt="{{ pet.name }}">
+    {% else %}
+      <div class="aaf-petcard__placeholder">
+        {{ ui.icon('camera', 28, 'currentColor', 1.5) }}
+        <span>Photo à venir</span>
+      </div>
+    {% endif %}
+    <div class="aaf-petcard__overlay">
+      {% include 'components/badge.html.twig' with { label: st.label, tone: st.tone, size: 'sm' } only %}
+      {% if pet.flag|default(null) and flag_map[pet.flag] is defined %}
+        {% include 'components/badge.html.twig' with { label: flag_map[pet.flag].label, tone: flag_map[pet.flag].tone, size: 'sm' } only %}
+      {% endif %}
+    </div>
+    {% if show_fav|default(false) %}
+      <button type="button" class="aaf-petcard__fav" aria-label="Ajouter aux favoris">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+      </button>
+    {% endif %}
+  </div>
+  <div class="aaf-petcard__body">
+    <div class="aaf-petcard__head">
+      <span class="aaf-petcard__name">{{ pet.name }}</span>
+      {% if pet.breed|default(null) %}<span class="aaf-petcard__breed">{{ pet.breed }}</span>{% endif %}
+    </div>
+    <div class="aaf-petcard__chips">
+      {% include 'components/tag.html.twig' with { label: pet.species_label|default(species_labels[pet.species]|default('Autre')), kind: pet.species|default('neutral') } only %}
+      {% if pet.age|default(null) %}{% include 'components/tag.html.twig' with { label: pet.age } only %}{% endif %}
+      {% if pet.sex|default(null) %}{% include 'components/tag.html.twig' with { label: pet.sex } only %}{% endif %}
+    </div>
+    {% if has_compat or has_health %}
+      <div class="aaf-petcard__status">
+        {% for c in compat %}
+          {% if pet[c.key] is defined and pet[c.key] is not null %}
+            <span class="aaf-statusdot{{ pet[c.key] ? ' aaf-statusdot--ok' }}" title="{{ c.label }} : {{ pet[c.key] ? 'oui' : 'non' }}">
+              {{ ui.icon(c.icon, 15, 'currentColor', 2) }}
+              {% if not pet[c.key] %}<span class="aaf-statusdot__slash"></span>{% endif %}
+            </span>
+          {% endif %}
+        {% endfor %}
+        {% if has_compat and has_health %}<span class="aaf-statusdot__divider"></span>{% endif %}
+        {% for h in health %}
+          {% if pet[h.key] is defined and pet[h.key] is not null %}
+            <span class="aaf-statusdot{{ pet[h.key] ? ' aaf-statusdot--ok' }}" title="{{ h.label }} : {{ pet[h.key] ? 'oui' : 'non' }}">
+              {{ ui.icon(h.icon, 15, 'currentColor', 2) }}
+              {% if not pet[h.key] %}<span class="aaf-statusdot__slash"></span>{% endif %}
+            </span>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if pet.location|default(null) %}
+      <span class="aaf-petcard__loc">{{ ui.icon('map-pin', 15) }}{{ pet.location }}</span>
+    {% endif %}
+  </div>
+</{{ tag }}>

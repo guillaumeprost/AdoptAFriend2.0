@@ -1,89 +1,82 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Demande #{{ adoptionRequest.id }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    <div class="container">
-        <div class="pt-3 pb-3">
-            <div class="row">
-                <div class="col">
-                    <h1> Demande d'adoption #{{ adoptionRequest.id }}
-                        {% if adoptionRequest.status == constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_NEW') %}
-                            <span class="badge text-bg-primary">Nouvelle</span>
-                        {% elseif adoptionRequest.status == constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_IN_PROGRESS') %}
-                            <span class="badge text-bg-secondary">En cours</span>
-                        {% elseif adoptionRequest.status == constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_ADOPTED') %}
-                            <span class="badge text-bg-success">Adopté</span>
-                        {% endif %}</h1>
-                </div>
-                <div class="col">
-                    <a type="button" href="{{ path('adoption-request_list') }}" class="btn btn-light fa-pull-right"> Vos
-                        demandes </a>
-                </div>
+    {% set status_map = {
+        (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_NEW')):         { label: 'Nouvelle', tone: 'brand' },
+        (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_IN_PROGRESS')): { label: 'En cours', tone: 'warning' },
+        (constant('App\\Entity\\AdoptionRequest\\AdoptionRequest::STATUS_ADOPTED')):     { label: 'Adopté !', tone: 'success' }
+    } %}
+    {% set st = status_map[adoptionRequest.status]|default({ label: adoptionRequest.status, tone: 'neutral' }) %}
+
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div class="d-flex align-items-center gap-3">
+                <span class="aaf-eyebrow">Demande #{{ adoptionRequest.id }}</span>
+                {% include 'components/badge.html.twig' with { label: st.label, tone: st.tone } only %}
             </div>
-            <br>
-            <div class="row">
-                <div class="col col-md-4">
-                    {% include '/animal/include/_card.html.twig' with {'animal': adoptionRequest.animal} %}
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('adoption-request_list') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">
+                    {{ ui.icon('arrow-left', 16) }} Mes demandes
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                {% include 'animal/include/_card.html.twig' with {'animal': adoptionRequest.animal} %}
+            </div>
+
+            <div class="col-lg-8 d-flex flex-column gap-4">
+                <!-- Statut -->
+                <div class="aaf-panel aaf-form">
+                    <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Statut de la demande</h2>
+                    {{ form_start(form) }}
+                    <div class="d-flex flex-wrap align-items-end gap-3">
+                        <div class="flex-grow-1">{{ form_row(form.status, {'label': 'Mettre à jour le statut'}) }}</div>
+                        {{ form_widget(form.save, {'attr': {'class': 'aaf-btn aaf-btn--primary'}}) }}
+                    </div>
+                    {{ form_end(form) }}
                 </div>
-                <div class="col col-md-8">
-                    <div class="p-4 mb-4 bg-body-tertiary rounded-3">
-                        {{ form_start(form) }}
-                        <div class="row align-items-center mb-3">
-                            <div class="col-auto">
-                                {{ form_label(form.status, null, {'label_attr': {'class': 'col-form-label'}}) }}
-                            </div>
-                            <div class="col">
-                                {{ form_widget(form.status, {'attr': {'class': 'form-control'}}) }}
-                            </div>
-                            <div class="col-auto">
-                                {{ form_widget(form.save, {'attr': {'class': 'btn btn-primary'}}) }}
-                            </div>
-                        </div>
-                        {{ form_end(form) }}
-                    </div>
-                    <div class="p-4 mb-4 bg-body-tertiary rounded-3">
-                        <div class="container-fluid py-5">
-                            <h2 class="display-5 fw-bold">{{ adoptionRequest.adopter.name }}</h2>
-                            <p class="col-md-8 fs-4">Demande envoyée
-                                le {{ adoptionRequest.createdAt|date('d/m/Y h:i') }}</p>
-                            <i class="fas fa-envelope" data-bs-toggle="tooltip" data-bs-placement="bottom"
-                               title="email"></i> {{ adoptionRequest.adopter.email }} <br>
-{#                            <i class="fas fa-phone"></i> {{ adoptionRequest.adopter.phone }} <br>#}
-                            <br>
-                            <p class="col-md-8 fs-4">{{ adoptionRequest.description }}</p>
-                        </div>
-                    </div>
 
-                    <div class="p-4 mb-4 bg-body-tertiary rounded-3">
-                        <h4>Commentaires</h4>
+                <!-- Demandeur -->
+                <div class="aaf-panel">
+                    <h2 class="aaf-panel__title">{{ ui.icon('users', 18) }} {{ adoptionRequest.adopter.name }}</h2>
+                    <div class="aaf-meta mb-3">
+                        <span class="aaf-meta__row">{{ ui.icon('calendar', 18) }} Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</span>
+                        <span class="aaf-meta__row">{{ ui.icon('mail', 18) }} {{ adoptionRequest.adopter.email }}</span>
+                    </div>
+                    <p class="mb-0">{{ adoptionRequest.description }}</p>
+                </div>
 
-                        {% if adoptionRequest.comments|length > 0 %}
-                            <div class="list-group">
-                                {% for comment in adoptionRequest.comments %}
-                                    <div class="list-group-item">
-                                        <div class="d-flex justify-content-between">
+                <!-- Commentaires -->
+                <div class="aaf-panel aaf-form">
+                    <h2 class="aaf-panel__title">{{ ui.icon('mail', 18) }} Commentaires</h2>
+                    {% if adoptionRequest.comments|length > 0 %}
+                        <div class="d-flex flex-column gap-3 mb-4">
+                            {% for comment in adoptionRequest.comments %}
+                                <div class="aaf-panel aaf-panel--sunken">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="d-inline-flex align-items-center gap-2">
+                                            {% include 'components/avatar.html.twig' with { name: comment.author.firstname ~ ' ' ~ comment.author.name, size: 'sm' } only %}
                                             <strong>{{ comment.author.firstname }} {{ comment.author.name }}</strong>
-                                            <small class="text-muted">{{ comment.createdAt|date('d/m/Y H:i') }}</small>
-                                        </div>
-                                        <p class="mb-0 mt-2">{{ comment.content|nl2br }}</p>
+                                        </span>
+                                        <small class="text-muted">{{ comment.createdAt|date('d/m/Y H:i') }}</small>
                                     </div>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted">Aucun commentaire pour le moment.</p>
-                        {% endif %}
-                    </div>
-
-                    <div class="p-4 mb-4 bg-body-tertiary rounded-3">
-                        <div class="mt-4">
-                            <h5>Ajouter un commentaire</h5>
-                            {{ form_start(commentForm) }}
-                            <div class="mb-3">
-                                {{ form_widget(commentForm.content, {'attr': {'class': 'form-control', 'rows': 3}}) }}
-                            </div>
-                            {{ form_widget(commentForm.add) }}
-                            {{ form_end(commentForm) }}
+                                    <p class="mb-0">{{ comment.content|nl2br }}</p>
+                                </div>
+                            {% endfor %}
                         </div>
-                    </div>
+                    {% else %}
+                        <p class="text-muted">Aucun commentaire pour le moment.</p>
+                    {% endif %}
+
+                    {{ form_start(commentForm) }}
+                    {{ form_row(commentForm.content, {'label': 'Ajouter un commentaire', 'attr': {'rows': 3}}) }}
+                    {{ form_widget(commentForm.add, {'attr': {'class': 'aaf-btn aaf-btn--secondary mt-3'}}) }}
+                    {{ form_end(commentForm) }}
                 </div>
             </div>
         </div>

@@ -1,126 +1,23 @@
-<div class="animal-card">
-    <div class="card h-100">
-        <div class="position-relative">
-
-            <img src="{% if animal.images|length > 0 %}
-                    {{ asset('/upload/animal/'~ constant('DISCRIMINATOR', animal) ~'/'~ animal.images|first()) }}
-                 {% else %}
-                     {{ asset('/upload/animal/'~ constant('DISCRIMINATOR', animal) ~'/default.jpg') }}
-                    {% endif %} "
-                 class="card-img-top" 
-                 alt="{{ animal.name }}"
-                 style="height: 250px; object-fit: cover;"
-                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-            <div class="card-overlay" style="display: none;">
-                <div class="overlay-content">
-                    <i class="fas fa-eye fa-3x mb-2"></i>
-                    <h5>Voir les détails</h5>
-                </div>
-            </div>
-        </div>
-        
-        <div class="card-body d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <h5 class="card-title mb-0">{{ animal.name }}</h5>
-                <div class="sex-indicator">
-                    {% if animal.sex == 'M' %}
-                        <i class="fas fa-mars text-primary"></i>
-                    {% else %}
-                        <i class="fas fa-venus text-danger"></i>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <div class="mb-3">
-                {% if animal.status == 'adopted' %}
-                    <span class="badge bg-success">
-                        <i class="fas fa-check me-1"></i>Adopté
-                    </span>
-                {% else %}
-                    <span class="badge bg-primary">
-                        <i class="fas fa-heart me-1"></i>Disponible
-                    </span>
-                {% endif %}
-
-                    <span class="badge bg-info">
-                        <i class="fas fa-dog me-1"></i>Chien
-                    </span>
-            </div>
-
-            <div class="mb-3">
-                <div class="d-flex align-items-center gap-2">
-                    {% if animal.childAffinities == constant('App\\Utils\\Animal\\Affinities::Good') %}
-                        <i class="fas fa-baby text-success" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Bonne entente avec les enfants"></i>
-                    {% elseif animal.childAffinities == constant('App\\Utils\\Animal\\Affinities::Bad') %}
-                        <i class="fas fa-baby text-danger" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Mauvaise entente avec les enfants"></i>
-                    {% else %}
-                        <i class="fas fa-baby text-secondary" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Entente avec les enfants inconnue"></i>
-                    {% endif %}
-
-                    {% if animal.dogsAffinities == constant('App\\Utils\\Animal\\Affinities::Good') %}
-                        <i class="fas fa-dog text-success" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Bonne entente avec les chiens"></i>
-                    {% elseif animal.dogsAffinities == constant('App\\Utils\\Animal\\Affinities::Bad') %}
-                        <i class="fas fa-dog text-danger" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Mauvaise entente avec les chiens"></i>
-                    {% else %}
-                        <i class="fas fa-dog text-secondary" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Entente avec les chiens inconnue"></i>
-                    {% endif %}
-
-                    {% if animal.catsAffinities == constant('App\\Utils\\Animal\\Affinities::Good') %}
-                        <i class="fas fa-cat text-success" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Bonne entente avec les chats"></i>
-                    {% elseif animal.catsAffinities == constant('App\\Utils\\Animal\\Affinities::Bad') %}
-                        <i class="fas fa-cat text-danger" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Mauvaise entente avec les chats"></i>
-                    {% else %}
-                        <i class="fas fa-cat text-secondary" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Entente avec les chats inconnue"></i>
-                    {% endif %}
-                    -
-                    {% if animal.vaccination == true %}
-                        <i class="fas fa-syringe text-success" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Vacciné"></i>
-                    {% else %}
-                        <i class="fas fa-syringe text-danger" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Non vacciné"></i>
-                    {% endif %}
-                    {% if animal.sterilized == true %}
-                        <i class="far fa-hand-scissors text-success" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Stérilisé"></i>
-                    {% else %}
-                        <i class="far fa-hand-scissors text-danger" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Non stérilisé"></i>
-                    {% endif %}
-                    {% if animal.dewormed == true %}
-                        <i class="fas fa-capsules text-success" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Vermifugé"></i>
-                    {% else %}
-                        <i class="fas fa-capsules text-danger" data-bs-toggle="tooltip"
-                           data-bs-placement="bottom" title="Non vermifugé"></i>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <p class="card-text text-muted mb-3">
-                {{ animal.description|length > 500 ? animal.description|slice(0, 500) ~ '...' : animal.description }}
-            </p>
-        </div>
-        
-        <div class="card-footer bg-transparent border-0">
-            <div class="d-flex justify-content-between align-items-center">
-                <small class="text-muted">
-                    <i class="fas fa-map-marker-alt me-1"></i>
-                    {% if animal.address.city %}{{ animal.address.city }}{% else %}Adresse non disponible{% endif %}
-                </small>
-                <a href="{{ path('animal_display', {'id': animal.id}) }}" class="btn btn-primary btn-sm">
-                    <i class="fas fa-eye me-1"></i>Voir
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
+{# Carte animal — mappe l'entité Animal sur le composant PetCard du design system. #}
+{% set discriminator = constant('DISCRIMINATOR', animal) %}
+{% set pet = {
+    name: animal.name,
+    species: discriminator in ['dog', 'cat'] ? discriminator : 'other',
+    sex: animal.sex == 'M' ? 'Mâle' : 'Femelle',
+    location: animal.address.city ?: null,
+    photo: animal.images|length > 0
+        ? asset('/upload/animal/' ~ discriminator ~ '/' ~ animal.images|first())
+        : null,
+    status: 'adoption',
+    flag: animal.status == 'adopted' ? 'adopted' : null,
+    ok_dogs: animal.dogsAffinities is null ? null : (animal.dogsAffinities.value == 'Bonne'),
+    ok_cats: animal.catsAffinities is null ? null : (animal.catsAffinities.value == 'Bonne'),
+    ok_kids: animal.childAffinities is null ? null : (animal.childAffinities.value == 'Bonne'),
+    vaccinated: animal.vaccination,
+    sterilized: animal.sterilized,
+} %}
+{% include 'components/pet_card.html.twig' with {
+    pet: pet,
+    href: path('animal_display', { id: animal.id }),
+    show_fav: false
+} only %}

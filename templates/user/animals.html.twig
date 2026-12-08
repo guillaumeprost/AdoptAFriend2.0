@@ -1,23 +1,37 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Mes animaux • Adopt a Friend{% endblock %}
 
 {% block content %}
-    <div class="album py-5 bg-light">
-        <div class="container-fluid">
-            <div class="row p-3 d-flex justify-content-between bd-highlight mb-3">
-                <div class="col">
-                    <div class="p-2 bd-highlight">
-                        <h3>Vos animaux</h3>
-                    </div>
-                </div>
-                <div class="col">
-                        <a type="button" href="{{ path('animal_create', {'type': constant('App\\Entity\\Animal\\Dog::DISCRIMINATOR')}) }}" class="btn btn-primary fa-pull-right"> Ajouter un animal </a>
-                </div>
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Tes annonces</span>
+                <h1 class="aaf-page-head__title">Mes animaux</h1>
             </div>
-            <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
-                {% for animal in animals %}
-                    {% include '/animal/include/_card.html.twig' with {'manage': true} %}
-                {% endfor %}
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('animal_create', {'type': constant('App\\Entity\\Animal\\Dog::DISCRIMINATOR')}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">
+                    {{ ui.icon('plus', 18) }} Ajouter un animal
+                </a>
             </div>
         </div>
+
+        {% if animals|length > 0 %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                {% for animal in animals %}
+                    <div class="col">{% include 'animal/include/_card.html.twig' %}</div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="aaf-empty">
+                <div class="aaf-empty__icon">{{ ui.icon('paw-print', 26) }}</div>
+                <h3>Aucun animal pour l'instant</h3>
+                <p>Ajoute ta première annonce pour lui trouver une famille.</p>
+                <a href="{{ path('animal_create', {'type': constant('App\\Entity\\Animal\\Dog::DISCRIMINATOR')}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">
+                    {{ ui.icon('plus', 18) }} Ajouter un animal
+                </a>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

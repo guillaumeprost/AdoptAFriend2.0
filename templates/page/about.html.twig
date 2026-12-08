@@ -1,41 +1,42 @@
 {# templates/page/about.html.twig #}
 {% extends 'base.html.twig' %}
-{% block title %}À propos • Adopt A Friend{% endblock %}
+{% import 'components/icon.html.twig' as ui %}
+{% block title %}À propos • Adopt a Friend{% endblock %}
 {% block content %}
-    <div class="container py-5">
-        <h1 class="mb-3">À propos</h1>
-        <p class="lead">Adopt A Friend met en relation associations et adoptants pour offrir une nouvelle vie aux animaux.</p>
-        <div class="row g-4 mt-2">
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Notre histoire</span>
+                <h1 class="aaf-page-head__title">À propos d'Adopt a Friend</h1>
+                <p class="aaf-page-head__sub">On met en relation associations et adoptants pour offrir une nouvelle vie aux animaux.</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
             <div class="col-md-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <h5>Notre mission</h5>
-                        <p class="mb-0">Faciliter l’adoption responsable, améliorer la visibilité des refuges, et réduire le temps d’attente des animaux.</p>
-                    </div>
+                <div class="aaf-panel h-100">
+                    <h2 class="aaf-panel__title">{{ ui.icon('heart', 18) }} Notre mission</h2>
+                    <p class="mb-0">Faciliter l'adoption responsable, donner de la visibilité aux refuges et réduire le temps d'attente des animaux.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <h5>Nos valeurs</h5>
-                        <ul class="mb-0">
-                            <li>Bien-être animal</li>
-                            <li>Transparence</li>
-                            <li>Inclusion & respect</li>
-                        </ul>
-                    </div>
+                <div class="aaf-panel h-100">
+                    <h2 class="aaf-panel__title">{{ ui.icon('paw-print', 18) }} Nos valeurs</h2>
+                    <ul class="aaf-prose mb-0">
+                        <li>Bien-être animal</li>
+                        <li>Transparence</li>
+                        <li>Inclusion &amp; respect</li>
+                    </ul>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <h5>Comment ça marche ?</h5>
-                        <ol class="mb-0">
-                            <li>Recherchez un animal</li>
-                            <li>Contactez l’association</li>
-                            <li>Rencontrez, puis adoptez 🐾</li>
-                        </ol>
-                    </div>
+                <div class="aaf-panel h-100">
+                    <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Comment ça marche</h2>
+                    <ol class="aaf-prose mb-0">
+                        <li>Trouve un animal</li>
+                        <li>Contacte l'association</li>
+                        <li>Rencontre-le, puis adopte</li>
+                    </ol>
                 </div>
             </div>
         </div>

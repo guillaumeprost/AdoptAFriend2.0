@@ -1,7 +1,17 @@
+// Adopt a Friend — application stylesheet entry
+// Design-system tokens (CSS custom properties)
+@import 'tokens';
+
+// SCSS variables + Bootstrap variable overrides (must precede Bootstrap)
+@import 'variables';
+
+// Bootstrap (grid, utilities, JS components) — themed by the overrides above
 @import '../../vendor/twbs/bootstrap/scss/bootstrap';
 
-// Variables et configuration globale
-@import 'variables';
+// Design-system component classes (.aaf-*) — loaded after Bootstrap so they win
+@import 'aaf-components';
+
+// App styles
 @import 'animations';
 @import 'components';
 @import 'layout';
@@ -10,3 +20,4 @@
 @import 'cards';
 @import 'animal-list';
 @import 'organisation-list';
+@import 'pages';

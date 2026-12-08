@@ -1,40 +1,48 @@
 {% extends 'base.html.twig' %}
-    {% block content %}
-        <div class="container">
-            <div class="row pt-5">
-                <div class="col-md-4">
-                    <div id="animalCarousel" class="carousel slide" data-bs-ride="carousel">
-                        <div class="carousel-inner">
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Modifier {{ animal.name }} • Adopt a Friend{% endblock %}
+
+{% block content %}
+    {% set discriminator = constant('DISCRIMINATOR', animal) %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Annonce</span>
+                <h1 class="aaf-page-head__title">Modifier {{ animal.name }}</h1>
+                <p class="aaf-page-head__sub">Mets à jour les infos de ton animal.</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="aaf-gallery">
+                    <div id="animalCarousel" class="carousel slide aaf-gallery__main" data-bs-ride="carousel">
+                        <div class="carousel-inner h-100">
                             {% if animal.images|length > 0 %}
                                 {% for image in animal.images %}
-                                    <div class="carousel-item {% if loop.first %}active{% endif %}">
-                                        <img src="{{ asset('/upload/animal/'~ constant('DISCRIMINATOR', animal) ~'/'~ image) }}"
-                                             class="d-block w-100"
-                                             alt="{{ animal.name }}">
+                                    <div class="carousel-item h-100 {% if loop.first %}active{% endif %}">
+                                        <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/' ~ image) }}" alt="{{ animal.name }}">
                                     </div>
                                 {% endfor %}
                             {% else %}
-                                <img src="{{ asset('/upload/animal/'~ constant('DISCRIMINATOR', animal) ~'/default.jpg') }}"
-                                     class="d-block w-100"
-                                     alt="{{ animal.name }}">
+                                <div class="carousel-item h-100 active">
+                                    <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/default.jpg') }}" alt="{{ animal.name }}">
+                                </div>
                             {% endif %}
                         </div>
                     </div>
-                    <div class="justify-content-md-end">
-                        <a type="button" href="{{ path('animal_delete', {'id': animal.id}) }}"
-                           class="btn btn-danger btn-lg btn-block m-3">Supprimer</a>
-                    </div>
-
-
+                    <a href="{{ path('animal_delete', {'id': animal.id}) }}" class="aaf-btn aaf-btn--danger aaf-btn--block mt-3">
+                        {{ ui.icon('trash-2', 18) }} Supprimer l'annonce
+                    </a>
                 </div>
+            </div>
 
-
-                <div class="col-md-8 p-4 mb-4 bg-body-tertiary rounded-3">
-                    <h1 class="mt-5">Modifier mon animal</h1>
-                    <p class="lead">Modifier les infos de mon animal</p>
-
+            <div class="col-lg-8">
+                <div class="aaf-panel aaf-form">
                     {{ form(form) }}
                 </div>
             </div>
         </div>
-    {% endblock %}
+    </div>
+{% endblock %}

@@ -10,8 +10,10 @@
         {# Fallback PNG si nécessaire (placez public/favicon.png) #}
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon.png') }}">
 
-        <!-- Google Fonts -->
-        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <!-- Google Fonts — Young Serif (display) + Nunito (body) -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
         
         <!-- Font Awesome -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -29,7 +31,7 @@
         
         {% block header %}{% endblock %}
         
-        <main class="fade-in flex-grow-1">
+        <main class="flex-grow-1">
             {% for label, messages in app.flashes %}
                 {% for message in messages %}
                     <div class="alert alert-{{ label }} alert-dismissible fade show bounce-in" role="alert">
@@ -54,9 +56,12 @@
         <footer class="footer text-center py-4 mt-5">
             <div class="container">
                 <div class="row">
-                    <div class="col-md-4">
-                        <h5 class="mb-3">AdoptAFriend</h5>
-                        <p class="mb-0">Trouvez votre compagnon idéal parmi nos nombreux d'animaux en attente d'adoption.</p>
+                    <div class="col-md-4 text-md-start">
+                        <span class="footer-brand mb-3">
+                            <img src="{{ asset('images/logo-mark-reversed.svg') }}" alt="">
+                            Adopt a Friend
+                        </span>
+                        <p class="mb-0 mt-2">Des centaines d'animaux attendent une famille près de chez toi.</p>
                     </div>
                     <div class="col-md-4">
                         <h5 class="mb-3">Liens utiles</h5>
@@ -80,31 +85,18 @@
                 </div>
                 <hr class="my-4">
                 <div class="text-center">
-                    <p class="mb-0">&copy; 2024 AdoptAFriend. Tous droits réservés.</p>
+                    <p class="mb-0">&copy; {{ "now"|date("Y") }} Adopt a Friend. Tous droits réservés.</p>
                 </div>
             </div>
         </footer>
 
         <script>
-            // Navbar scroll effect
+            // Navbar scroll effect — adds a stronger shadow once scrolled
             window.addEventListener('scroll', function() {
                 const navbar = document.querySelector('.navbar');
-                if (window.scrollY > 50) {
-                    navbar.classList.add('scrolled');
-                } else {
-                    navbar.classList.remove('scrolled');
+                if (navbar) {
+                    navbar.classList.toggle('scrolled', window.scrollY > 50);
                 }
-            });
-
-            // Link hover animations
-            document.querySelectorAll('a').forEach(link => {
-                link.addEventListener('mouseenter', function() {
-                    this.style.transform = 'translateY(-1px)';
-                });
-                
-                link.addEventListener('mouseleave', function() {
-                    this.style.transform = 'translateY(0)';
-                });
             });
         </script>
     </body>

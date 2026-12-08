@@ -1,0 +1,223 @@
+/* ============================================================
+   Adopt a Friend — component classes (.aaf-*)
+   Imported from the design system's twig export. Bound to the
+   tokens in _tokens.scss. Loaded AFTER Bootstrap so it wins.
+   ============================================================ */
+
+/* ---- Base ------------------------------------------------------ */
+/* Young Serif n'a qu'une graisse (400) : on coupe le faux-gras pour
+   que les titres en display rendent leur dessin réel, même quand une
+   graisse 700/800 est demandée. Nunito garde ses vraies graisses. */
+body {
+  font-family: var(--font-body);
+  background: var(--surface);
+  color: var(--ink);
+  font-synthesis: none;
+}
+
+/* Anneau de focus clavier commun : 2px de surface puis l'anneau. */
+.aaf-focus:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--focus); }
+
+/* ---- Bouton ---------------------------------------------------- */
+.aaf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 24px;
+  font-family: var(--font-body);
+  font-weight: var(--weight-heavy);
+  font-size: var(--text-base);
+  line-height: 1.2;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--duration-base) var(--ease-out),
+              box-shadow var(--duration-base) var(--ease-out),
+              transform var(--duration-fast) var(--ease-out);
+}
+.aaf-btn:active { transform: scale(0.98); }
+.aaf-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--focus); }
+.aaf-btn svg { flex: none; }
+
+.aaf-btn--primary   { background: var(--brand-primary); color: var(--text-on-brand); box-shadow: var(--shadow-sm); }
+.aaf-btn--primary:hover   { background: var(--brand-primary-hover); box-shadow: var(--shadow-md); color: var(--text-on-brand); }
+.aaf-btn--primary:active  { background: var(--brand-primary-active); box-shadow: var(--shadow-xs); }
+
+.aaf-btn--secondary { background: var(--brand-secondary); color: var(--text-on-brand); box-shadow: var(--shadow-sm); }
+.aaf-btn--secondary:hover { background: var(--brand-secondary-hover); color: var(--text-on-brand); }
+.aaf-btn--secondary:active { background: var(--green-800); }
+
+.aaf-btn--soft    { background: var(--surface-brand-soft); color: var(--text-brand); }
+.aaf-btn--soft:hover    { background: var(--orange-100); color: var(--text-brand); }
+.aaf-btn--soft:active   { background: var(--orange-200); }
+
+.aaf-btn--outline { background: transparent; color: var(--text-heading); border-color: var(--border-strong); }
+.aaf-btn--outline:hover { background: var(--bg-sunken); border-color: var(--neutral-400); color: var(--text-heading); }
+
+.aaf-btn--ghost   { background: transparent; color: var(--text-body); }
+.aaf-btn--ghost:hover   { background: var(--bg-sunken); color: var(--text-body); }
+
+.aaf-btn--danger  { background: var(--danger-solid); color: var(--on-danger); box-shadow: var(--shadow-sm); }
+.aaf-btn--danger:hover  { background: var(--red-600); color: var(--on-danger); }
+
+.aaf-btn--sm { min-height: 38px; padding: 0 16px; font-size: var(--text-sm); gap: var(--space-1); }
+.aaf-btn--lg { min-height: 54px; padding: 0 28px; font-size: var(--text-md); gap: 10px; }
+.aaf-btn--pill { border-radius: var(--radius-pill); }
+.aaf-btn--block { display: flex; width: 100%; }
+.aaf-btn[disabled], .aaf-btn--disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+
+/* ---- Badge (statut) ------------------------------------------- */
+.aaf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  font-family: var(--font-body);
+  font-weight: var(--weight-heavy);
+  font-size: 12.5px;
+  line-height: 1.5;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.aaf-badge--sm { padding: 2px 10px; font-size: 11px; }
+.aaf-badge--success   { background: var(--success-bg); color: var(--success-text); }
+.aaf-badge--available { background: var(--sage-soft); color: var(--sage-strong); } /* Disponible */
+.aaf-badge--warning   { background: var(--warning-bg); color: var(--warning-text); } /* Réservé */
+.aaf-badge--urgent    { background: var(--peach); color: var(--on-peach); }          /* Urgent — avec retenue */
+.aaf-badge--danger    { background: var(--danger-bg); color: var(--danger-text); }
+.aaf-badge--info      { background: var(--info-bg); color: var(--info-text); }        /* Adopté, En famille d'accueil */
+.aaf-badge--brand     { background: var(--sage); color: var(--on-sage); }
+.aaf-badge--accent    { background: var(--peach); color: var(--on-peach); }
+.aaf-badge--neutral   { background: var(--surface-sunken); color: var(--ink-muted); }
+
+/* ---- Tag / chip ----------------------------------------------- */
+.aaf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  font-family: var(--font-body);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  user-select: none;
+  background: var(--neutral-100);
+  color: var(--neutral-600);
+}
+.aaf-tag--dog   { background: var(--chip-dog-bg); color: var(--chip-dog-text); }
+.aaf-tag--cat   { background: var(--chip-cat-bg); color: var(--chip-cat-text); }
+.aaf-tag--other { background: var(--chip-other-bg); color: var(--chip-other-text); }
+.aaf-tag--button { cursor: pointer; transition: box-shadow var(--duration-fast) var(--ease-out); }
+.aaf-tag--button:hover { box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.aaf-tag--selected { background: var(--neutral-800); color: var(--cream-100); }
+
+/* ---- Avatar --------------------------------------------------- */
+.aaf-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  font-size: 14px;
+  background: var(--orange-100);
+  color: var(--orange-700);
+}
+.aaf-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.aaf-avatar--square { border-radius: var(--radius-md); }
+.aaf-avatar--sm { width: 28px; height: 28px; font-size: 11px; }
+.aaf-avatar--lg { width: 48px; height: 48px; font-size: 19px; }
+.aaf-avatar--xl { width: 72px; height: 72px; font-size: 28px; }
+.aaf-avatar--ring { box-shadow: 0 0 0 2.5px var(--surface-card), 0 0 0 5px var(--brand-primary); }
+
+/* ---- Carte générique ------------------------------------------ */
+.aaf-card {
+  background: var(--surface-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+/* ---- PetCard -------------------------------------------------- */
+/* Rayons concentriques : carte radius-lg (28px), 10px de padding,
+   photo radius-md (22px) — les deux arrondis restent concentriques. */
+.aaf-petcard { width: 100%; padding: 10px; box-sizing: border-box; font-family: var(--font-body); }
+.aaf-petcard--link { cursor: pointer; transition: box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); text-decoration: none; display: block; color: inherit; }
+.aaf-petcard--link:hover { box-shadow: var(--shadow-raise); transform: translateY(-3px); color: inherit; }
+.aaf-petcard__media { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius-md); overflow: hidden; background: var(--sky-soft); }
+.aaf-petcard__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.aaf-petcard__placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--sky-ink); font-size: 12px; font-weight: var(--weight-bold); }
+.aaf-petcard__overlay { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
+.aaf-petcard__fav { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--surface-raised); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform var(--duration-base) var(--ease-bounce); }
+.aaf-petcard__fav:hover { transform: scale(1.1); }
+.aaf-petcard__body { padding: 14px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
+.aaf-petcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.aaf-petcard__name { font-family: var(--font-display); font-weight: var(--weight-regular); font-size: var(--text-lg); color: var(--text-heading); line-height: 1.2; }
+.aaf-petcard__breed { font-size: 12.5px; font-weight: var(--weight-medium); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aaf-petcard__chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.aaf-petcard__status { display: flex; align-items: center; gap: 6px; }
+.aaf-petcard__loc { display: flex; align-items: center; gap: 5px; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); }
+
+/* Pastilles ententes + santé */
+.aaf-statusdot { position: relative; width: 26px; height: 26px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--neutral-100); color: var(--neutral-400); }
+.aaf-statusdot--ok { background: var(--surface-green-soft); color: var(--text-green); }
+.aaf-statusdot__slash { position: absolute; width: 19px; height: 1.8px; background: var(--neutral-400); transform: rotate(-45deg); border-radius: 2px; }
+.aaf-statusdot__divider { width: 1.5px; height: 16px; background: var(--neutral-200); border-radius: 1px; margin: 0 2px; }
+
+/* ---- Champs de formulaire ------------------------------------- */
+.aaf-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body); }
+.aaf-field__label { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-heading); }
+.aaf-field__label .req { color: var(--brand-primary); }
+.aaf-field__hint { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); }
+.aaf-field__error { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--danger-text); }
+
+.aaf-input, .aaf-select, .aaf-textarea {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--text-heading);
+  background: var(--surface-raised);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  min-height: 48px;
+  padding: 10px 16px;
+  width: 100%;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+.aaf-textarea { min-height: 0; resize: vertical; line-height: var(--leading-normal); }
+.aaf-input:focus, .aaf-select:focus, .aaf-textarea:focus { border-color: var(--sage); box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--focus); }
+.aaf-input--error, .aaf-select--error, .aaf-textarea--error { border-color: var(--danger-solid); }
+.aaf-input--error:focus { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--danger); }
+.aaf-input-group { position: relative; display: flex; width: 100%; }
+.aaf-input-group__icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-muted); display: flex; pointer-events: none; }
+.aaf-input-group .aaf-input { padding-left: 40px; }
+.aaf-select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; }
+
+/* ---- Eyebrow / micro-label ------------------------------------ */
+.aaf-eyebrow {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-weight: var(--weight-heavy);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-brand);
+}
+
+/* ---- Section helpers ------------------------------------------ */
+.aaf-section-title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heavy);
+  color: var(--text-heading);
+  letter-spacing: var(--tracking-tight);
+}

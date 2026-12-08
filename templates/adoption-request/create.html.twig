@@ -1,18 +1,27 @@
 {% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Demande d'adoption • {{ animal.name }}{% endblock %}
 
 {% block content %}
-
-    <div class="container">
-        <h1 class="mt-5">Envoyer une demande d'adoption pour {{ animal.name }}</h1>
-
-        <div class="row">
-            <div class="col-md-4">
-                {{ include('animal/include/_card.html.twig') }}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Adoption</span>
+                <h1 class="aaf-page-head__title">Envoie ta demande pour {{ animal.name }}</h1>
+                <p class="aaf-page-head__sub">L'association te répondra sous quelques jours.</p>
             </div>
-            <div class="col-md-8">
-                {{ form(form) }}
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                {% include 'animal/include/_card.html.twig' %}
+            </div>
+            <div class="col-lg-8">
+                <div class="aaf-panel aaf-form">
+                    {{ form(form) }}
+                </div>
             </div>
         </div>
     </div>
-
 {% endblock %}

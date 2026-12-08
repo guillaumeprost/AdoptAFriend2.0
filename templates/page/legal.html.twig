@@ -1,26 +1,37 @@
 {# templates/page/legal.html.twig #}
 {% extends 'base.html.twig' %}
-{% block title %}Infos légales • Adopt A Friend{% endblock %}
+{% block title %}Infos légales • Adopt a Friend{% endblock %}
 {% block content %}
-    <div class="container py-5">
-        <h1 class="mb-4">Informations légales</h1>
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Mentions</span>
+                <h1 class="aaf-page-head__title">Informations légales</h1>
+            </div>
+        </div>
 
-        <h5>Éditeur du site</h5>
-        <p class="text-muted">Adopt A Friend — Raison sociale / SIREN (si applicable)<br>Adresse — Contact : contact@exemple.fr</p>
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="aaf-panel aaf-prose">
+                    <h2>Éditeur du site</h2>
+                    <p>Adopt a Friend — Raison sociale / SIREN (si applicable)<br>Adresse — Contact : contact@exemple.fr</p>
 
-        <h5>Hébergement</h5>
-        <p class="text-muted">Nom de l’hébergeur — Adresse — Téléphone</p>
+                    <h2>Hébergement</h2>
+                    <p>Nom de l'hébergeur — Adresse — Téléphone</p>
 
-        <h5>Propriété intellectuelle</h5>
-        <p>Le contenu de ce site (textes, images, logos) est protégé. Toute reproduction non autorisée est interdite.</p>
+                    <h2>Propriété intellectuelle</h2>
+                    <p>Le contenu de ce site (textes, images, logos) est protégé. Toute reproduction non autorisée est interdite.</p>
 
-        <h5>Données personnelles</h5>
-        <p>Les données traitées sont utilisées pour la gestion des comptes et des annonces d’adoption. Vous pouvez exercer vos droits (accès, rectification, suppression) à l’adresse <a href="mailto:privacy@exemple.fr">privacy@exemple.fr</a>.</p>
+                    <h2>Données personnelles</h2>
+                    <p>Les données traitées servent à la gestion des comptes et des annonces d'adoption. Tu peux exercer tes droits (accès, rectification, suppression) à l'adresse <a href="mailto:privacy@exemple.fr">privacy@exemple.fr</a>.</p>
 
-        <h5>Cookies</h5>
-        <p>Ce site peut utiliser des cookies techniques et de mesure d’audience. Vous pouvez paramétrer vos préférences via votre navigateur.</p>
+                    <h2>Cookies</h2>
+                    <p>Ce site peut utiliser des cookies techniques et de mesure d'audience. Tu peux paramétrer tes préférences via ton navigateur.</p>
 
-        <h5>Conditions d’utilisation</h5>
-        <p>L’utilisation du site implique l’acceptation des présentes conditions. Toute activité frauduleuse ou contraire au bien-être animal entraînera la suppression du compte.</p>
+                    <h2>Conditions d'utilisation</h2>
+                    <p>L'utilisation du site implique l'acceptation des présentes conditions. Toute activité frauduleuse ou contraire au bien-être animal entraînera la suppression du compte.</p>
+                </div>
+            </div>
+        </div>
     </div>
 {% endblock %}

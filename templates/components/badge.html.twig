@@ -1,0 +1,3 @@
+{# Badge de statut — tones : success, warning, danger, info, brand, accent, neutral (défaut)
+   {% include 'components/badge.html.twig' with { label: 'En attente', tone: 'warning' } %} #}
+<span class="aaf-badge aaf-badge--{{ tone|default('neutral') }}{{ size is defined and size == 'sm' ? ' aaf-badge--sm' }}">{{ label }}</span>

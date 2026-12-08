@@ -1,0 +1,11 @@
+{# Bouton — variantes : primary (défaut), secondary, soft, outline, ghost, danger
+   Usage :
+     {% include 'components/button.html.twig' with { label: 'Adopter' } %}
+     {% include 'components/button.html.twig' with { label: 'Voir son profil', variant: 'secondary', href: pet_path, size: 'lg', pill: true } %}
+   Paramètres : label, variant, size ('sm'|'lg'), pill, block, href, disabled, type #}
+{% set variant = variant|default('primary') %}
+{% set tag = href is defined and href ? 'a' : 'button' %}
+<{{ tag }}
+  class="aaf-btn aaf-btn--{{ variant }}{{ size is defined and size ? ' aaf-btn--' ~ size }}{{ pill|default(false) ? ' aaf-btn--pill' }}{{ block|default(false) ? ' aaf-btn--block' }}{{ disabled|default(false) ? ' aaf-btn--disabled' }}"
+  {% if tag == 'a' %}href="{{ href }}"{% else %}type="{{ type|default('button') }}"{% if disabled|default(false) %} disabled{% endif %}{% endif %}
+>{{ label }}</{{ tag }}>
