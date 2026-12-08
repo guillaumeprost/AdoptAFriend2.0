@@ -18,6 +18,6 @@
 } %}
 {% include 'components/pet_card.html.twig' with {
     pet: pet,
-    href: path('animal_display', { id: animal.id }),
+    href: animal.deleted ? null : path('animal_display', { id: animal.id }),
     show_fav: false
 } only %}

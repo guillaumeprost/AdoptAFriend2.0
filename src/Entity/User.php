@@ -8,6 +8,8 @@ use App\Repository\UserRepository;
 use App\Traits\Entity\IdTrait;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\Common\Collections\Criteria;
+use Doctrine\Common\Collections\Selectable;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -130,6 +132,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getAnimals(): Collection
     {
         return $this->animals;
+    }
+
+    /**
+     * Animals that have not been deleted (filtered in SQL when the collection is not loaded yet).
+     *
+     * @return Collection<int, Animal>
+     */
+    public function getActiveAnimals(): Collection
+    {
+        /** @var Collection<int, Animal>&Selectable<int, Animal> $animals */
+        $animals = $this->animals;
+
+        return $animals->matching(
+            Criteria::create(true)->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+        );
     }
 
     public function getAdoptionRequests(): Collection

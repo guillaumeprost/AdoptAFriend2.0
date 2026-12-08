@@ -101,8 +101,7 @@ abstract class Animal
     #[ORM\JoinColumn(name: 'manager_id', referencedColumnName: 'id')]
     private UserInterface $manager;
 
-    // Deleting an animal also deletes its adoption requests (and, through them, their comments).
-    #[ORM\OneToMany(mappedBy: 'animal', targetEntity: AdoptionRequest::class, cascade: ['remove'])]
+    #[ORM\OneToMany(mappedBy: 'animal', targetEntity: AdoptionRequest::class)]
     private Collection $adoptionRequests;
 
     public function __construct()
@@ -113,6 +112,22 @@ abstract class Animal
     }
 
     abstract public function getType(): string;
+
+    /**
+     * Animals are never removed from the database: deleting one hides it
+     * everywhere but keeps its adoption requests (and their history).
+     */
+    public function softDelete(): static
+    {
+        $this->setStatus(self::STATUS_DELETED);
+
+        return $this;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->status === self::STATUS_DELETED;
+    }
 
     public function getName(): string
     {

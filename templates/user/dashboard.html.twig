@@ -6,7 +6,7 @@
 {% block content %}
     {% set receivedCount = adoptionRequestsReceived|length %}
     {% set sentCount = adoptionRequestsSent|length %}
-    {% set animalsCount = app.user.animals|length %}
+    {% set animalsCount = app.user.activeAnimals|length %}
 
     <div class="container aaf-page">
         <div class="aaf-page-head">
@@ -100,7 +100,7 @@
             </div>
             {% if animalsCount > 0 %}
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-                    {% for animal in app.user.animals %}
+                    {% for animal in app.user.activeAnimals %}
                         <div class="col">{% include 'animal/include/_card.html.twig' %}</div>
                     {% endfor %}
                 </div>
