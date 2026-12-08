@@ -18,9 +18,8 @@ npx playwright show-report              # last HTML report, with traces of failu
 ```
 
 Each run:
-1. starts the app with PHP's built-in server on http://127.0.0.1:8001, in the `e2e` Symfony environment (`APP_ENV=e2e`);
-2. recreates the `<dbname>_e2e` database (`adopt_e2e` locally) and loads the fixed data set of `tests/E2e/E2eFixtures.php`;
-3. logs in each test account once (`tests/auth.setup.ts`) and reuses the sessions.
+1. recreates the `<dbname>_e2e` database (`adopt_e2e` locally) and loads the fixed data set of `tests/E2e/E2eFixtures.php`, then starts the app with PHP's built-in server on http://127.0.0.1:8001, in the `e2e` Symfony environment (`start-server.sh`). Port 8001 must be free;
+2. logs in each test account once (`tests/auth.setup.ts`) and reuses the sessions.
 
 Your `adopt` and `adopt_test` databases are never touched. Outgoing HTTP calls (geocoding) are answered by `tests/E2e/FakeNominatim.php`. Uploaded photos land in `public/upload/`, like in dev.
 

@@ -5,7 +5,8 @@ export const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 /**
  * End-to-end tests: a real Chrome against the app running in the "e2e"
- * Symfony environment, on its own database (<dbname>_e2e), reset before each run.
+ * Symfony environment, on its own database (<dbname>_e2e), reset before each run
+ * by start-server.sh.
  */
 export default defineConfig({
   testDir: './tests',
@@ -15,7 +16,6 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list'], ['html', { open: 'never' }]],
-  globalSetup: './global-setup.ts',
   use: {
     baseURL: BASE_URL,
     locale: 'fr-FR',
@@ -40,13 +40,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // PHP's built-in server; the router sends everything that is not a real file to Symfony.
-    command: `php -S 127.0.0.1:${PORT} -t public e2e/router.php`,
+    // Resets the e2e database, then runs PHP's built-in server (see start-server.sh).
+    command: 'e2e/start-server.sh',
     cwd: '..',
     url: `${BASE_URL}/`,
-    env: { APP_ENV: 'e2e', APP_DEBUG: '1' },
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
+    env: { APP_ENV: 'e2e', APP_DEBUG: '1', E2E_PORT: String(PORT) },
+    // Always start our own server: that is also what resets the database.
+    reuseExistingServer: false,
+    timeout: 120_000,
     stdout: 'ignore',
     stderr: 'pipe',
   },
