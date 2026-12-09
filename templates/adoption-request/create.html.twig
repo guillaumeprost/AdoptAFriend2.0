@@ -71,6 +71,8 @@
                     {% endif %}
 
                     {{ form_rest(form) }}
+                    {# Who receives the answers, said before sending (RGPD art. 13, #100). #}
+                    <p class="aaf-form-notice">Tes réponses et ton téléphone seront transmis à {{ animal.organisation ? animal.organisation.name : 'la personne qui propose ' ~ animal.name }} pour étudier ta demande. <a href="{{ path('page_privacy') }}" target="_blank" rel="noopener">En savoir plus sur tes données</a>.</p>
                     <div>
                         <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--pill">{{ ui.icon('mail', 20) }} Envoyer ma demande</button>
                     </div>
