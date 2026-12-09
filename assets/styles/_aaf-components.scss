@@ -162,6 +162,54 @@ body {
 .aaf-petcard__fav svg { fill: none; transition: fill var(--duration-base) ease; }
 .aaf-petcard__fav--active svg { fill: var(--brand-primary); }
 .aaf-petcard__fav:disabled { cursor: progress; opacity: .7; }
+
+/* Favorite heart: pops when added, with a ring and small hearts bursting out;
+   shrinks a little when removed (#favorites animation). */
+.aaf-petcard__fav, .aaf-fav { position: relative; }
+.aaf-fav svg { transition: fill var(--duration-base) ease; }
+.aaf-fav--active svg { fill: var(--brand-primary); }
+.aaf-fav--pop svg { animation: aaf-fav-pop 450ms var(--ease-bounce, cubic-bezier(.34, 1.56, .64, 1)); }
+.aaf-fav--unpop svg { animation: aaf-fav-unpop 250ms ease-out; }
+.aaf-petcard__fav.aaf-fav--pop::before,
+.aaf-petcard__fav.aaf-fav--pop::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+.aaf-petcard__fav.aaf-fav--pop::before { border: 2px solid var(--brand-primary); animation: aaf-fav-ring 500ms ease-out forwards; }
+.aaf-petcard__fav.aaf-fav--pop::after {
+  /* six dots around the heart */
+  background:
+    radial-gradient(circle, var(--brand-primary) 2px, transparent 2.5px) 50% 0 / 8px 8px no-repeat,
+    radial-gradient(circle, var(--brand-primary) 2px, transparent 2.5px) 93% 25% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--brand-primary) 2px, transparent 2.5px) 93% 75% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--brand-primary) 2px, transparent 2.5px) 50% 100% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--brand-primary) 2px, transparent 2.5px) 7% 75% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--brand-primary) 2px, transparent 2.5px) 7% 25% / 8px 8px no-repeat;
+  animation: aaf-fav-burst 550ms ease-out forwards;
+}
+
+@keyframes aaf-fav-pop {
+  0% { transform: scale(1); }
+  25% { transform: scale(.7); }
+  60% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+@keyframes aaf-fav-unpop {
+  0% { transform: scale(1); }
+  50% { transform: scale(.75); }
+  100% { transform: scale(1); }
+}
+@keyframes aaf-fav-ring {
+  0% { transform: scale(.6); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes aaf-fav-burst {
+  0% { transform: scale(.5); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aaf-fav--pop svg, .aaf-fav--unpop svg,
+  .aaf-petcard__fav.aaf-fav--pop::before, .aaf-petcard__fav.aaf-fav--pop::after { animation: none; }
+}
 .aaf-petcard__body { padding: 14px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
 .aaf-petcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .aaf-petcard__name { font-family: var(--font-display); font-weight: var(--weight-regular); font-size: var(--text-lg); color: var(--text-heading); line-height: 1.2; }
