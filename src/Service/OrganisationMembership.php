@@ -96,6 +96,10 @@ final class OrganisationMembership
     public function changeRole(User $member, OrganisationRole $role, User $admin): void
     {
         $this->assertAdminOfMember($admin, $member);
+        // Nobody locks themselves out of the team management (#107): another admin does it.
+        if ($member === $admin) {
+            throw new \DomainException('Tu ne peux pas changer ton propre rôle : demande à un autre administrateur.');
+        }
         if ($role !== OrganisationRole::Admin) {
             $this->assertNotLastAdmin($member, 'Il faut au moins un administrateur : nomme quelqu\'un d\'autre avant.');
         }

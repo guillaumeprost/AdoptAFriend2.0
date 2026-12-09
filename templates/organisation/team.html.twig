@@ -63,7 +63,8 @@
                         <span><strong>{{ fullName }}</strong> <span class="text-muted small">{{ member.email }}</span></span>
                         <span class="badge {{ member.organisationRole and member.organisationRole.value == 'admin' ? 'bg-primary' : 'bg-secondary' }}">{{ member.organisationRole ? member.organisationRole.label : '' }}</span>
                         {% if member == app.user %}<span class="aaf-badge aaf-badge--sm aaf-badge--available">Toi</span>{% endif %}
-                        {% if isAdmin %}
+                        {# Your own role is changed by another admin (#107). #}
+                        {% if isAdmin and member != app.user %}
                             <span class="ms-auto d-flex gap-2">
                                 <form method="post" action="{{ path('organisation_member_role', {id: member.id}) }}" class="d-flex gap-1">
                                     <input type="hidden" name="_token" value="{{ token }}">
@@ -73,13 +74,11 @@
                                     </select>
                                     <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm" aria-label="Changer le rôle de {{ fullName }}">Changer</button>
                                 </form>
-                                {% if member != app.user %}
-                                    <form method="post" action="{{ path('organisation_member_remove', {id: member.id}) }}"
-                                          onsubmit="return confirm('Retirer {{ fullName|e('js') }} de l\'équipe ? Les animaux de l\'association restent les siens.');">
-                                        <input type="hidden" name="_token" value="{{ token }}">
-                                        <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm" aria-label="Retirer {{ fullName }} de l'équipe">{{ ui.icon('x', 16) }} Retirer</button>
-                                    </form>
-                                {% endif %}
+                                <form method="post" action="{{ path('organisation_member_remove', {id: member.id}) }}"
+                                      onsubmit="return confirm('Retirer {{ fullName|e('js') }} de l\'équipe ? Les animaux de l\'association restent les siens.');">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm" aria-label="Retirer {{ fullName }} de l'équipe">{{ ui.icon('x', 16) }} Retirer</button>
+                                </form>
                             </span>
                         {% endif %}
                     </li>
