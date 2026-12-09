@@ -35,6 +35,11 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Waiting list
+- When the association accepts a family, the other requests in progress for the animal (new, under review, meeting) go on the **waiting list** instead of being refused, with a message to the families. The association can also put a request on it by hand.
+- The association sees the list on the request page, in the order the requests arrived; "Passer en étude" reactivates one if the adoption falls through. Each family sees its position.
+- Once the animal is adopted, the waiting list is closed (requests refused with a message).
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.

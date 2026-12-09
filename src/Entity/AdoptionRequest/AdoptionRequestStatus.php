@@ -7,6 +7,7 @@ namespace App\Entity\AdoptionRequest;
  *
  * Main path:  New → Reviewing → Meeting → Accepted → Adopted
  * Exits:      Refused (by the association), Cancelled (by the adopter)
+ * Aside:      Waitlisted, while another family's request is accepted (#46)
  */
 enum AdoptionRequestStatus: string
 {
@@ -17,6 +18,7 @@ enum AdoptionRequestStatus: string
     case Adopted = 'adopted';
     case Refused = 'refused';
     case Cancelled = 'cancelled';
+    case Waitlisted = 'waitlisted';
 
     /** The steps shown in the progress bar, in order. */
     public const array MAIN_PATH = [self::New, self::Reviewing, self::Meeting, self::Accepted, self::Adopted];
@@ -31,6 +33,7 @@ enum AdoptionRequestStatus: string
             self::Adopted => 'Adopté !',
             self::Refused => 'Refusée',
             self::Cancelled => 'Annulée',
+            self::Waitlisted => 'En liste d\'attente',
         };
     }
 
@@ -45,6 +48,7 @@ enum AdoptionRequestStatus: string
             self::Adopted => 'success',
             self::Refused => 'danger',
             self::Cancelled => 'neutral',
+            self::Waitlisted => 'warning',
         };
     }
 
@@ -59,6 +63,7 @@ enum AdoptionRequestStatus: string
             self::Adopted => 'Confirmer l\'adoption',
             self::Refused => 'Refuser la demande',
             self::Cancelled => 'Annuler ma demande',
+            self::Waitlisted => 'Mettre en liste d\'attente',
         };
     }
 
@@ -76,9 +81,11 @@ enum AdoptionRequestStatus: string
     public function nextSteps(): array
     {
         return match ($this) {
-            self::New => [self::Reviewing, self::Meeting, self::Refused],
-            self::Reviewing => [self::Meeting, self::Accepted, self::Refused],
-            self::Meeting => [self::Accepted, self::Reviewing, self::Refused],
+            self::New => [self::Reviewing, self::Meeting, self::Waitlisted, self::Refused],
+            self::Reviewing => [self::Meeting, self::Accepted, self::Waitlisted, self::Refused],
+            self::Meeting => [self::Accepted, self::Reviewing, self::Waitlisted, self::Refused],
+            // Reactivated when the accepted adoption falls through.
+            self::Waitlisted => [self::Reviewing, self::Refused],
             self::Accepted => [self::Adopted, self::Meeting, self::Refused],
             // A refusal can be reconsidered; adopted and cancelled are final.
             self::Refused => [self::Reviewing],
