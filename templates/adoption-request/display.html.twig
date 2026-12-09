@@ -26,7 +26,7 @@
                 <p class="aaf-page-head__sub">Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</p>
             </div>
             <div class="aaf-page-head__actions">
-                {% if adoptionRequest.kind.value == 'adoption' and status.value in ['accepted', 'adopted'] %}
+                {% if status.value in ['accepted', 'adopted'] %}
                     <a href="{{ path('adoption-request_contract', {id: adoptionRequest.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--sm">{{ ui.icon('clipboard-list', 16) }} Contrat d'adoption (PDF)</a>
                 {% endif %}
                 {% if isManager %}

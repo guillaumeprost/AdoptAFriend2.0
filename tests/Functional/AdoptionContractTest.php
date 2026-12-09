@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Contract\AdoptionContract;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus as Step;
+use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\Animal\Dog;
 use App\Entity\Organisation;
 use App\Entity\User;
@@ -76,17 +77,23 @@ final class AdoptionContractTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testNoContractForAFosterRequest(): void
+    public function testNoContractWhileFosteredButOneWhenTheFosterFamilyAdopts(): void
     {
-        $foster = $this->request([Step::Reviewing, Step::Accepted]);
-        $foster->setKind(\App\Entity\AdoptionRequest\RequestKind::Foster);
+        $this->rex->setForFoster(true);
+        $milo = $this->createDog('Milo', $this->member, $this->shelter)->setForFoster(true);
         $this->em->flush();
+        $foster = $this->request([Step::Reviewing, Step::Fostering], kind: RequestKind::Foster);
+        $adoptedByFoster = $this->request([Step::Reviewing, Step::Fostering, Step::Adopted], $milo, RequestKind::Foster);
 
         $this->client->loginUser($this->member);
         $crawler = $this->client->request('GET', '/adoption-request/' . $foster->getId());
         self::assertCount(0, $crawler->selectLink('Contrat d\'adoption (PDF)'));
         $this->client->request('GET', '/adoption-request/' . $foster->getId() . '/contract');
         self::assertResponseStatusCodeSame(404);
+
+        $crawler = $this->client->request('GET', '/adoption-request/' . $adoptedByFoster->getId());
+        $this->client->click($crawler->selectLink('Contrat d\'adoption (PDF)')->link());
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
     public function testAPrivateOwnerIsTheGiver(): void
@@ -103,10 +110,10 @@ final class AdoptionContractTest extends DatabaseWebTestCase
     }
 
     /** @param list<Step> $steps */
-    private function request(array $steps, ?Dog $dog = null): AdoptionRequest
+    private function request(array $steps, ?Dog $dog = null, RequestKind $kind = RequestKind::Adoption): AdoptionRequest
     {
         $dog ??= $this->rex;
-        $request = (new AdoptionRequest())->setAdopter($this->adopter);
+        $request = (new AdoptionRequest())->setAdopter($this->adopter)->setKind($kind);
         $request->setDescription('Bonjour');
         $dog->addAdoptionRequest($request);
         $request->moveTo(Step::New, $this->adopter);
