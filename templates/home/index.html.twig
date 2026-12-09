@@ -45,25 +45,20 @@
         </div>
     </section>
 
-    <!-- Stats band -->
+    {# Stats band: real figures, each shown only once it is worth showing (HomeStats, #101). #}
+    {% if stats is not empty %}
     <section class="aaf-statsband">
         <div class="aaf-statsband__inner">
-            <div class="aaf-statsband__item">
-                <span class="aaf-statsband__num aaf-statsband__num--green">1 247</span>
-                <span class="aaf-statsband__label">adoptions réussies</span>
-            </div>
-            <span class="aaf-statsband__divider"></span>
-            <div class="aaf-statsband__item">
-                <span class="aaf-statsband__num aaf-statsband__num--brand">156</span>
-                <span class="aaf-statsband__label">animaux à adopter</span>
-            </div>
-            <span class="aaf-statsband__divider"></span>
-            <div class="aaf-statsband__item">
-                <span class="aaf-statsband__num aaf-statsband__num--ink">89</span>
-                <span class="aaf-statsband__label">associations partenaires</span>
-            </div>
+            {% for figure in stats %}
+                {% if not loop.first %}<span class="aaf-statsband__divider"></span>{% endif %}
+                <div class="aaf-statsband__item">
+                    <span class="aaf-statsband__num aaf-statsband__num--{{ figure.tone }}">{{ figure.value|number_format(0, ',', ' ') }}</span>
+                    <span class="aaf-statsband__label">{{ figure.label }}</span>
+                </div>
+            {% endfor %}
         </div>
     </section>
+    {% endif %}
 
     <!-- Ils cherchent une famille -->
     <section class="aaf-home-section">

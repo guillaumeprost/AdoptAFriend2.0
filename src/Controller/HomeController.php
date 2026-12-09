@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Animal\Animal;
 use App\Entity\Organisation;
+use App\Home\HomeStats;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -16,7 +17,7 @@ class HomeController extends AbstractController
     }
 
     #[Route('/', name: 'homepage')]
-    public function index(): Response
+    public function index(HomeStats $stats): Response
     {
         $lastAnimals = $this->doctrine->getRepository(Animal::class)->findLasts();
 
@@ -24,7 +25,8 @@ class HomeController extends AbstractController
 
         return $this->render('home/index.html.twig', [
             'lastAnimals' => $lastAnimals,
-            'lastOrganisations' => $lastOrganisations
+            'lastOrganisations' => $lastOrganisations,
+            'stats' => $stats->figures(),
         ]);
     }
 }
