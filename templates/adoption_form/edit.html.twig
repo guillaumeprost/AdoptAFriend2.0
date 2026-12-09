@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ isNew ? 'Nouveau formulaire' : adoptionForm.title }} • Formulaires{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow"><a href="{{ path('organisation_forms') }}">Formulaires</a></span>
+                <h1 class="aaf-page-head__title">{{ isNew ? 'Nouveau formulaire' : 'Modifier « ' ~ adoptionForm.title ~ ' »' }}</h1>
+                <p class="aaf-page-head__sub">
+                    Le message libre (« Ton message à l'association ») est toujours demandé en plus de vos questions.
+                    {% if adoptionForm.active %}<strong>Ce formulaire est actif :</strong> les changements s'appliquent aux prochaines demandes, les réponses déjà reçues ne bougent pas.{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                <div class="aaf-panel aaf-form mb-4">
+                    {{ form_row(form.title) }}
+                    {{ form_row(form.kind) }}
+                </div>
+
+                <div class="aaf-panel aaf-form mb-4" data-controller="form-builder"
+                     data-form-builder-prototype-value="{{ include('adoption_form/_field.html.twig', {field: form.fields.vars.prototype})|e('html_attr') }}"
+                     data-form-builder-index-value="{{ form.fields|length > 0 ? form.fields|keys|last + 1 : 0 }}">
+                    <h2 class="aaf-panel__title">Questions</h2>
+                    {{ form_errors(form.fields) }}
+                    <div data-form-builder-target="list">
+                        {% for field in form.fields %}
+                            {{ include('adoption_form/_field.html.twig', {field: field}) }}
+                        {% endfor %}
+                    </div>
+                    {% do form.fields.setRendered %}
+                    <button type="button" class="btn btn-outline-primary" data-action="form-builder#add">+ Ajouter une question</button>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--pill">Enregistrer le formulaire</button>
+                    <a class="aaf-btn aaf-btn--ghost" href="{{ path('organisation_forms') }}">Annuler</a>
+                </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+{% endblock %}

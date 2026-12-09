@@ -39,6 +39,19 @@ class AdoptionRequest
     #[Assert\Valid]
     public Questionnaire $questionnaire;
 
+    /** The association's form used for this request (#35), null for the standard questionnaire. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public private(set) ?\App\Entity\AdoptionForm\AdoptionForm $form = null;
+
+    /**
+     * Answers to that form, with the questions as they were when answered.
+     *
+     * @var list<array{label: string, type: string, value: string|list<string>|null}>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    public private(set) ?array $answers = null;
+
     /** @var Collection<int, Comment> */
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: Comment::class, orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
@@ -48,6 +61,28 @@ class AdoptionRequest
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: StatusChange::class, cascade: ['persist'])]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $statusChanges;
+
+    /** @param list<array{label: string, type: string, value: string|list<string>|null}> $answers */
+    public function answerForm(\App\Entity\AdoptionForm\AdoptionForm $form, array $answers): void
+    {
+        $this->form = $form;
+        $this->answers = $answers;
+    }
+
+    /** Phone to reach the adopter: from the standard questionnaire or the association's form. */
+    public function phone(): ?string
+    {
+        if ($this->questionnaire->phone) {
+            return $this->questionnaire->phone;
+        }
+        foreach ($this->answers ?? [] as $answer) {
+            if ($answer['type'] === 'phone' && is_string($answer['value']) && $answer['value'] !== '') {
+                return $answer['value'];
+            }
+        }
+
+        return null;
+    }
 
     public function __construct()
     {
