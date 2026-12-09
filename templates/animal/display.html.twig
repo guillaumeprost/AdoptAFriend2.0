@@ -87,10 +87,18 @@
                     {% endif %}
                     {% if app.user %}
                         {% set isFavorite = is_favorite(animal) %}
-                        <form method="post" action="{{ path('favorite_toggle', {id: animal.id}) }}" class="d-grid">
-                            <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\FavoriteController::CSRF_TOKEN_ID')) }}">
-                            <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--pill" aria-pressed="{{ isFavorite ? 'true' : 'false' }}">
-                                {{ ui.icon('heart', 18) }} {{ isFavorite ? 'Retirer de mes favoris' : 'Ajouter à mes favoris' }}
+                        {% set favoriteToken = csrf_token(constant('App\\Controller\\FavoriteController::CSRF_TOKEN_ID')) %}
+                        <form method="post" action="{{ path('favorite_toggle', {id: animal.id}) }}" class="d-grid"
+                              data-controller="favorite" data-action="favorite#toggle"
+                              data-favorite-url-value="{{ path('favorite_toggle', {id: animal.id}) }}"
+                              data-favorite-token-value="{{ favoriteToken }}"
+                              data-favorite-login-url-value="{{ path('login') }}"
+                              data-favorite-active-value="{{ isFavorite ? 'true' : 'false' }}"
+                              data-favorite-add-label-value="Ajouter à mes favoris"
+                              data-favorite-remove-label-value="Retirer de mes favoris">
+                            <input type="hidden" name="_token" value="{{ favoriteToken }}">
+                            <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--pill aaf-fav{{ isFavorite ? ' aaf-fav--active' }}" aria-pressed="{{ isFavorite ? 'true' : 'false' }}">
+                                {{ ui.icon('heart', 18) }} <span data-favorite-target="label">{{ isFavorite ? 'Retirer de mes favoris' : 'Ajouter à mes favoris' }}</span>
                             </button>
                         </form>
                     {% else %}
