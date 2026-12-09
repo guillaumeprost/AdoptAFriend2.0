@@ -24,3 +24,15 @@ services:
         max-size: "10m"
         max-file: "3"
   ###< doctrine/doctrine-bundle ###
+
+  ###> symfony/mailer ###
+  # Catches every email the site sends: inbox on http://localhost:8025
+  mailer:
+    container_name: aaf-mailpit
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - app_network
+  ###< symfony/mailer ###
