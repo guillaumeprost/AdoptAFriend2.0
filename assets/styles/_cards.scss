@@ -84,3 +84,11 @@
   gap: 8px;
   margin-top: 10px;
 }
+
+// Association with its own color (OrganisationThemeExtension): a band under
+// the banner, the logo framed in it, the "Voir son profil" button.
+.aaf-orgcard--themed {
+  .aaf-orgcard__banner { border-bottom: 5px solid var(--org-accent); }
+  .aaf-orgcard__logo { border-color: var(--org-accent); }
+  .aaf-btn--secondary { background: var(--org-accent-fill); color: var(--org-on-accent); }
+}
