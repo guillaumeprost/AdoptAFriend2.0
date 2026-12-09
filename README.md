@@ -36,6 +36,10 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Rector
+- Automated refactoring configured in `rector.php` (PHP 8.4, Symfony, Doctrine, PHPUnit sets, dead code, code quality, types).
+- `composer rector` shows the changes (dry run), `composer rector:fix` applies them. Run the tests afterwards.
+
 ### Waiting list
 - When the association accepts a family, the other requests in progress for the animal (new, under review, meeting) go on the **waiting list** instead of being refused, with a message to the families. The association can also put a request on it by hand.
 - The association sees the list on the request page, in the order the requests arrived; "Passer en étude" reactivates one if the adoption falls through. Each family sees its position.

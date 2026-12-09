@@ -53,6 +53,7 @@
         "doctrine/doctrine-fixtures-bundle": "^4.0",
         "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^11",
+        "rector/rector": "^2.4",
         "squizlabs/php_codesniffer": "^3.11",
         "symfony/browser-kit": "8.0.*",
         "symfony/css-selector": "8.0.*",
@@ -100,7 +101,9 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
-        ]
+        ],
+        "rector": "rector process --dry-run",
+        "rector:fix": "rector process"
     },
     "conflict": {
         "symfony/symfony": "*"
