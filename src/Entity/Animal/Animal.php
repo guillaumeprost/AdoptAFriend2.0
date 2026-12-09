@@ -148,6 +148,17 @@ abstract class Animal
         return $this;
     }
 
+    /** Undoes softDelete(): adopted again if one of its requests ended in an adoption. */
+    public function restore(): static
+    {
+        $adopted = $this->adoptionRequests->exists(
+            fn ($key, $request) => $request->status === \App\Entity\AdoptionRequest\AdoptionRequestStatus::Adopted,
+        );
+        $this->setStatus($adopted ? self::STATUS_ADOPTED : self::STATUS_UP_FOR_ADOPTION);
+
+        return $this;
+    }
+
     public function isDeleted(): bool
     {
         return $this->status === self::STATUS_DELETED;

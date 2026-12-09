@@ -24,6 +24,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     use IdTrait;
     use TimestampableEntity;
 
+    public const ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
+
     #[ORM\Column(length: 180, unique: true)]
     public private(set) string $email;
 
@@ -41,6 +43,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column]
     public private(set) bool $isVerified = false;
+
+    /** A disabled account cannot log in (super administration, #49). */
+    #[ORM\Column(options: ['default' => true])]
+    public private(set) bool $enabled = true;
 
     /** Also receive the notifications by email (#15). */
     #[ORM\Column(options: ['default' => true])]
@@ -121,6 +127,27 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setIsVerified(bool $isVerified): static
     {
         $this->isVerified = $isVerified;
+        return $this;
+    }
+
+    public function setEnabled(bool $enabled): static
+    {
+        $this->enabled = $enabled;
+        return $this;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return in_array(self::ROLE_SUPER_ADMIN, $this->roles, true);
+    }
+
+    public function setSuperAdmin(bool $superAdmin): static
+    {
+        $roles = array_values(array_diff($this->roles, [self::ROLE_SUPER_ADMIN]));
+        if ($superAdmin) {
+            $roles[] = self::ROLE_SUPER_ADMIN;
+        }
+        $this->roles = $roles;
         return $this;
     }
 

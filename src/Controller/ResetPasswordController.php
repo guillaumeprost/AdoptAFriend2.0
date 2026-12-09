@@ -5,14 +5,12 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\Security\ChangePasswordFormType;
 use App\Form\Security\ResetPasswordRequestFormType;
-use App\Mail\Mailer;
+use App\Security\PasswordResetMailer;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Mime\Address;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use SymfonyCasts\Bundle\ResetPassword\Controller\ResetPasswordControllerTrait;
@@ -31,7 +29,7 @@ class ResetPasswordController extends AbstractController
     public function __construct(
         private readonly ResetPasswordHelperInterface $resetPasswordHelper,
         private readonly EntityManagerInterface $em,
-        private readonly Mailer $mailer,
+        private readonly PasswordResetMailer $resetMailer,
     ) {
     }
 
@@ -105,12 +103,7 @@ class ResetPasswordController extends AbstractController
         // Same answer whether the account exists or not, and when throttled.
         if ($user instanceof User) {
             try {
-                $resetToken = $this->resetPasswordHelper->generateResetToken($user);
-                $this->mailer->send((new TemplatedEmail())
-                    ->to(new Address($user->email, trim($user->firstName . ' ' . $user->name)))
-                    ->subject('Réinitialise ton mot de passe')
-                    ->htmlTemplate('emails/reset_password.html.twig')
-                    ->context(['user' => $user, 'resetToken' => $resetToken]));
+                $this->resetMailer->send($user);
             } catch (ResetPasswordExceptionInterface) {
                 // Too many requests: say nothing more.
             }

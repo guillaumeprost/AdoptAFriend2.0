@@ -30,7 +30,7 @@
                         </div>
 
                         <form method="post" novalidate>
-                            {% embed 'components/field.html.twig' with { label: 'Email', required: true } %}
+                            {% embed 'components/field.html.twig' with { label: 'Email', required: true, error: null } %}
                                 {% block control %}
                                     <input type="email" class="aaf-input" id="inputEmail" name="_username"
                                            value="{{ last_username }}" placeholder="nom@domaine.fr" required autofocus>
@@ -38,7 +38,7 @@
                             {% endembed %}
 
                             <div class="mt-3">
-                                {% embed 'components/field.html.twig' with { label: 'Mot de passe', required: true } %}
+                                {% embed 'components/field.html.twig' with { label: 'Mot de passe', required: true, error: null } %}
                                     {% block control %}
                                         {% import 'components/icon.html.twig' as ui %}
                                         <div class="aaf-input-group">

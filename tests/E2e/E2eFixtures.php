@@ -48,6 +48,7 @@ final class E2eFixtures extends Fixture implements FixtureGroupInterface
         $manager->persist($member);
         $manager->persist($adopter);
         $manager->persist($otherAdopter);
+        $manager->persist($this->user('admin@e2e.test', 'Admin', 'Dominique')->setSuperAdmin(true));
 
         $lyon = [45.7578, 4.8320];
         $paris = [48.8566, 2.3522];
