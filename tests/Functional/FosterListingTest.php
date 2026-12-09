@@ -104,7 +104,7 @@ final class FosterListingTest extends DatabaseWebTestCase
 
         $this->client->submit($form);
 
-        self::assertResponseIsSuccessful(); // re-rendered with errors, not redirected
+        self::assertResponseStatusCodeSame(422); // re-rendered with errors, not redirected
         self::assertSelectorTextContains('body', "Indiquez si l'animal cherche une famille adoptive");
         self::assertNull($this->em->getRepository(Dog::class)->findOneBy(['name' => 'Nobody']));
     }

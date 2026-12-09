@@ -5,6 +5,7 @@
     species: discriminator in ['dog', 'cat'] ? discriminator : 'other',
     sex: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu'),
     location: animal.address.city ?: null,
+    provider: animal.organisation ? animal.organisation.name : 'Particulier',
     photo: animal.images|length > 0
         ? asset('/upload/animal/' ~ discriminator ~ '/' ~ animal.images|first())
         : null,

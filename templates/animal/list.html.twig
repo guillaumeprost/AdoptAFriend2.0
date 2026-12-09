@@ -34,6 +34,27 @@
                         <span class="badge bg-primary-subtle text-primary-emphasis px-3 py-2" role="status">
                             <i class="fas fa-paw me-2"></i>{{ totalAnimals }} trouvé{{ totalAnimals > 1 ? 's' }}{% if search.hasCoordinates %} à moins de {{ search.radiusKm }} km de {{ search.place }}{% endif %}
                         </span>
+                        {# Saved search and email alert (#37) #}
+                        {% if app.user %}
+                            <details class="position-relative">
+                                <summary class="btn btn-outline-primary btn-sm"><i class="fas fa-bell me-1"></i>Enregistrer cette recherche</summary>
+                                <form method="post" action="{{ path('alert_create') }}" class="card card-body shadow position-absolute end-0 mt-2" style="z-index:10;min-width:18rem">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\SavedSearchController::CSRF_ID')) }}">
+                                    <input type="hidden" name="criteria" value="{{ app.request.queryString }}">
+                                    <label for="alert-name" class="form-label">Nom de l'alerte</label>
+                                    <input id="alert-name" name="name" class="form-control mb-2" maxlength="120" placeholder="Ex. : Chiens près de chez moi">
+                                    <label for="alert-frequency" class="form-label">Me prévenir</label>
+                                    <select id="alert-frequency" name="frequency" class="form-select mb-3">
+                                        {% for frequency in enum_cases('App\\Entity\\Alert\\AlertFrequency') %}
+                                            <option value="{{ frequency.value }}"{{ frequency.value == 'daily' ? ' selected' }}>{{ frequency.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Créer l'alerte</button>
+                                </form>
+                            </details>
+                        {% else %}
+                            <a class="btn btn-outline-primary btn-sm" href="{{ path('login') }}"><i class="fas fa-bell me-1"></i>Connecte-toi pour créer une alerte</a>
+                        {% endif %}
                     </div>
                 </div>
             </div>

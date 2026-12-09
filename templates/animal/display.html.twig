@@ -58,6 +58,13 @@
                         <a href="{{ path('adoption-request_list-animal', {'id': animal.id}) }}" class="aaf-btn aaf-btn--soft">
                             {{ ui.icon('clipboard-list', 18) }} Demandes d'adoption
                         </a>
+                        {% if animal.organisation is null and app.user.organisation %}
+                            <form method="post" action="{{ path('animal_entrust', {id: animal.id}) }}"
+                                  onsubmit="return confirm('Confier {{ animal.name|e('js') }} à {{ app.user.organisation.name|e('js') }} ? Ses membres le géreront, et ses demandes en cours aussi.');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('entrust-animal-' ~ animal.id) }}">
+                                <button type="submit" class="aaf-btn aaf-btn--ghost w-100">{{ ui.icon('home', 18) }} Confier à {{ app.user.organisation.name }}</button>
+                            </form>
+                        {% endif %}
                     {% elseif myOpenRequest %}
                         <a href="{{ path('adoption-request_display', {'id': myOpenRequest.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--lg aaf-btn--block aaf-btn--pill">
                             {{ ui.icon('clipboard-list', 20) }} Voir ma demande
@@ -109,13 +116,23 @@
                         {% include 'components/tag.html.twig' with { label: discriminator == 'dog' ? 'Chien' : (discriminator == 'cat' ? 'Chat' : 'Autre'), kind: discriminator in ['dog','cat'] ? discriminator : 'other' } only %}
                         {% include 'components/tag.html.twig' with { label: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu') } only %}
                         {% if animal.weight %}{% include 'components/tag.html.twig' with { label: animal.weight ~ ' kg' } only %}{% endif %}
+                        {# Species fields (#34) #}
+                        {% if animal.sizeLabel is defined and animal.sizeLabel %}{% include 'components/tag.html.twig' with { label: 'Taille : ' ~ animal.sizeLabel|lower } only %}{% endif %}
+                        {% if animal.lifestyle is defined and animal.lifestyle %}{% include 'components/tag.html.twig' with { label: 'Chat ' ~ animal.lifestyle.label|lower } only %}{% endif %}
+                        {% if animal.fivFelvTested is defined and animal.fivFelvTested is not null %}{% include 'components/tag.html.twig' with { label: animal.fivFelvTested ? 'Testé FIV / FeLV (négatif)' : 'Non testé FIV / FeLV' } only %}{% endif %}
                         {% if animal.birthDate %}{% include 'components/tag.html.twig' with { label: date('now').diff(animal.birthDate).format('%y ans • %m mois') } only %}{% endif %}
                     </div>
 
                     <div class="aaf-meta mb-4">
                         {% if animal.organisation %}
-                            <span class="aaf-meta__row">{{ ui.icon('home', 18) }}
+                            <span class="aaf-meta__row" aria-label="Proposé par une association">{{ ui.icon('home', 18) }}
+                                <span class="badge bg-primary-subtle text-primary-emphasis">Association</span>
                                 <a href="{{ path('organisation_display', {id: animal.organisation.id}) }}">{{ animal.organisation.name }}</a>
+                            </span>
+                        {% else %}
+                            <span class="aaf-meta__row" aria-label="Proposé par un particulier">{{ ui.icon('users', 18) }}
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis">Particulier</span>
+                                {{ animal.manager ? animal.manager.firstName }}
                             </span>
                         {% endif %}
                         {% set address = animal.address ?: (animal.organisation ? animal.organisation.address : null) %}

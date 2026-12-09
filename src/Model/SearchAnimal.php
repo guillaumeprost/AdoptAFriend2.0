@@ -43,6 +43,15 @@ class SearchAnimal
     public ?string $sterilized = null;
     public ?string $dewormed = null;
 
+    /** Cats only (#34). */
+    public ?\App\Entity\Animal\Cat\Lifestyle $lifestyle = null;
+
+    public const PROVIDER_ORGANISATION = 'organisation';
+    public const PROVIDER_INDIVIDUAL = 'individual';
+
+    /** Who offers the animal (#11): PROVIDER_* or null for "peu importe". */
+    public ?string $provider = null;
+
     /** @var list<string> GOOD_WITH_* the animal must get along with */
     public array $goodWith = [];
 
@@ -53,6 +62,11 @@ class SearchAnimal
     /** Set by the controller from $place. */
     public ?float $geoLat = null;
     public ?float $geoLng = null;
+
+    /** Only animals published after this moment (saved-search alerts, #37); not a form field. */
+    public ?\DateTimeImmutable $createdAfter = null;
+    /** …and before this one (exclusive): together, a half-open window [after, before). */
+    public ?\DateTimeImmutable $createdBefore = null;
 
     public function hasPlace(): bool
     {

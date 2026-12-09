@@ -2,6 +2,9 @@
 
 namespace App\Repository\Animal;
 
+use App\Animal\Species;
+use App\Entity\Animal\Cat;
+
 use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
 use App\Model\SearchAnimal;
@@ -38,8 +41,16 @@ class AnimalRepository extends EntityRepository
             ->andWhere('animal.status NOT IN (:hidden)')
             ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
 
-        if ($searchAnimal->type !== null && isset(Animal::DISCRIMINATOR_MAP[$searchAnimal->type])) {
-            $queryBuilder->andWhere('animal INSTANCE OF ' . Animal::DISCRIMINATOR_MAP[$searchAnimal->type]);
+        if ($searchAnimal->createdAfter !== null) {
+            $queryBuilder->andWhere('animal.createdAt >= :createdAfter')
+                ->setParameter('createdAfter', \DateTime::createFromImmutable($searchAnimal->createdAfter));
+        }
+        if ($searchAnimal->createdBefore !== null) {
+            $queryBuilder->andWhere('animal.createdAt < :createdBefore')
+                ->setParameter('createdBefore', \DateTime::createFromImmutable($searchAnimal->createdBefore));
+        }
+        if ($searchAnimal->type !== null && ($species = Species::tryFrom($searchAnimal->type)) !== null) {
+            $queryBuilder->andWhere('animal INSTANCE OF ' . $species->entityClass());
         }
         if ($searchAnimal->name !== null && trim($searchAnimal->name) !== '') {
             $queryBuilder->andWhere('LOWER(animal.name) LIKE :name')
@@ -55,6 +66,10 @@ class AnimalRepository extends EntityRepository
             $queryBuilder->andWhere('animal.id IN (SELECT dog.id FROM ' . Dog::class . ' dog WHERE dog.size = :size)')
                 ->setParameter('size', $searchAnimal->size);
         }
+        if ($searchAnimal->lifestyle !== null) {
+            $queryBuilder->andWhere('animal.id IN (SELECT cat.id FROM ' . Cat::class . ' cat WHERE cat.lifestyle = :lifestyle)')
+                ->setParameter('lifestyle', $searchAnimal->lifestyle);
+        }
         foreach (['vaccination', 'sterilized', 'dewormed'] as $field) {
             if (in_array($searchAnimal->$field, [SearchAnimal::YES, SearchAnimal::NO], true)) {
                 $queryBuilder->andWhere("animal.$field = :$field")
@@ -66,6 +81,12 @@ class AnimalRepository extends EntityRepository
             SearchAnimal::GOOD_WITH_CATS => 'catsAffinities',
             SearchAnimal::GOOD_WITH_DOGS => 'dogsAffinities',
         ];
+        if ($searchAnimal->provider === SearchAnimal::PROVIDER_ORGANISATION) {
+            $queryBuilder->andWhere('animal.organisation IS NOT NULL');
+        } elseif ($searchAnimal->provider === SearchAnimal::PROVIDER_INDIVIDUAL) {
+            $queryBuilder->andWhere('animal.organisation IS NULL');
+        }
+
         foreach ($searchAnimal->goodWith as $with) {
             if (isset($affinityFields[$with])) {
                 $queryBuilder->andWhere(sprintf('animal.%s = :good', $affinityFields[$with]));
