@@ -101,6 +101,9 @@
         {% endfor %}
       </div>
     {% endif %}
+    {% if pet.provider|default(null) %}
+      <span class="aaf-petcard__loc" title="Proposé par">{{ ui.icon(pet.provider == 'Particulier' ? 'users' : 'home', 15) }}{{ pet.provider }}</span>
+    {% endif %}
     {% if pet.location|default(null) %}
       <span class="aaf-petcard__loc">{{ ui.icon('map-pin', 15) }}{{ pet.location }}</span>
     {% endif %}

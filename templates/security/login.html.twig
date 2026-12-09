@@ -30,7 +30,7 @@
                         </div>
 
                         <form method="post" novalidate>
-                            {% embed 'components/field.html.twig' with { label: 'Email', required: true } %}
+                            {% embed 'components/field.html.twig' with { label: 'Email', required: true, error: null } %}
                                 {% block control %}
                                     <input type="email" class="aaf-input" id="inputEmail" name="_username"
                                            value="{{ last_username }}" placeholder="nom@domaine.fr" required autofocus>
@@ -38,7 +38,7 @@
                             {% endembed %}
 
                             <div class="mt-3">
-                                {% embed 'components/field.html.twig' with { label: 'Mot de passe', required: true } %}
+                                {% embed 'components/field.html.twig' with { label: 'Mot de passe', required: true, error: null } %}
                                     {% block control %}
                                         {% import 'components/icon.html.twig' as ui %}
                                         <div class="aaf-input-group">
@@ -60,7 +60,7 @@
                                     <input class="form-check-input m-0" type="checkbox" value="on" id="remember_me" name="_remember_me">
                                     Se souvenir de moi
                                 </label>
-                                <a href="{{ path('register') }}" class="small">Créer un compte</a>
+                                <a href="{{ path('reset_password_request') }}" class="small">Mot de passe oublié ?</a>
                             </div>
 
                             <button class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill" type="submit">

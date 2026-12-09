@@ -5,13 +5,15 @@
         <div class="container-fluid">
 
             {% set listingParams = listing ? {listing: listing} : {} %}
+            {# Current criteria, kept by the tabs and the pagination (empty ones dropped). #}
+            {% set criteria = app.request.query.all|filter((value, key) => key != 'page' and value is not same as('') and value is not same as(null)) %}
 
             <!-- Onglets : tous / adoption / famille d'accueil -->
             <ul class="nav aaf-tabs mb-4" aria-label="Type d'annonce">
                 {% for key, label in {'': 'Tous', 'adoption': "À l'adoption", 'foster': "Famille d'accueil"} %}
                     <li class="nav-item">
                         <a class="nav-link{{ (listing ?? '') == key ? ' active' }}"
-                           href="{{ path('animal_search', key ? {listing: key} : {}) }}"
+                           href="{{ path('animal_search', criteria|filter((v, k) => k != 'listing')|merge(key ? {listing: key} : {})) }}"
                            {% if (listing ?? '') == key %}aria-current="page"{% endif %}>{{ label }}</a>
                     </li>
                 {% endfor %}
@@ -29,18 +31,59 @@
                         <p class="text-muted mb-0">Parcourez nos compagnons et trouvez votre match parfait</p>
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <span class="badge bg-primary-subtle text-primary-emphasis px-3 py-2">
-                            <i class="fas fa-paw me-2"></i>{{ totalAnimals }} trouvés
+                        <span class="badge bg-primary-subtle text-primary-emphasis px-3 py-2" role="status">
+                            <i class="fas fa-paw me-2"></i>{{ totalAnimals }} trouvé{{ totalAnimals > 1 ? 's' }}{% if search.hasCoordinates %} à moins de {{ search.radiusKm }} km de {{ search.place }}{% endif %}
                         </span>
+                        {# Saved search and email alert (#37) #}
+                        {% if app.user %}
+                            <details class="position-relative">
+                                <summary class="btn btn-outline-primary btn-sm"><i class="fas fa-bell me-1"></i>Enregistrer cette recherche</summary>
+                                <form method="post" action="{{ path('alert_create') }}" class="card card-body shadow position-absolute end-0 mt-2" style="z-index:10;min-width:18rem">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\SavedSearchController::CSRF_ID')) }}">
+                                    <input type="hidden" name="criteria" value="{{ app.request.queryString }}">
+                                    <label for="alert-name" class="form-label">Nom de l'alerte</label>
+                                    <input id="alert-name" name="name" class="form-control mb-2" maxlength="120" placeholder="Ex. : Chiens près de chez moi">
+                                    <label for="alert-frequency" class="form-label">Me prévenir</label>
+                                    <select id="alert-frequency" name="frequency" class="form-select mb-3">
+                                        {% for frequency in enum_cases('App\\Entity\\Alert\\AlertFrequency') %}
+                                            <option value="{{ frequency.value }}"{{ frequency.value == 'daily' ? ' selected' }}>{{ frequency.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Créer l'alerte</button>
+                                </form>
+                            </details>
+                        {% else %}
+                            <a class="btn btn-outline-primary btn-sm" href="{{ path('login') }}"><i class="fas fa-bell me-1"></i>Connecte-toi pour créer une alerte</a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
+
+            {% if placeNotFound %}
+                <div class="alert alert-warning" role="alert">Lieu « {{ search.place }} » introuvable : les résultats ne sont pas filtrés par distance. Essaie avec un code postal ou une ville.</div>
+            {% endif %}
 
             <!-- Barre de filtres -->
             <div class="animals-hero mb-4 p-4 rounded-4 shadow-sm">
                 {{ include('animal/include/_search-form.html.twig') }}
             </div>
 
+            {# List or map (#38), keeping the criteria #}
+            {% set listCriteria = criteria|filter((v, k) => k != 'view') %}
+            <nav aria-label="Affichage" class="d-flex justify-content-end mb-3">
+                <div class="btn-group">
+                    <a class="btn btn-outline-primary{{ view == 'list' ? ' active' }}" href="{{ path('animal_search', listCriteria) }}"{% if view == 'list' %} aria-current="page"{% endif %}><i class="fas fa-th me-1"></i>Liste</a>
+                    <a class="btn btn-outline-primary{{ view == 'map' ? ' active' }}" href="{{ path('animal_search', listCriteria|merge({view: 'map'})) }}"{% if view == 'map' %} aria-current="page"{% endif %}><i class="fas fa-map-marked-alt me-1"></i>Carte</a>
+                </div>
+            </nav>
+
+            {% if view == 'map' %}
+                <div data-controller="animal-map"
+                     data-animal-map-url-value="{{ path('animal_search_geojson', listCriteria|filter((v, k) => k != 'pageSize')) }}">
+                    <div data-animal-map-target="map" role="region" aria-label="Carte des animaux" class="rounded-4 shadow-sm" style="height: 70vh; min-height: 420px"></div>
+                    <p class="text-muted small mt-2" data-animal-map-target="status" role="status"></p>
+                </div>
+            {% else %}
             <!-- Grille d'animaux -->
             <div class="animals-grid row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
                 {% for animal in animals %}
@@ -67,7 +110,7 @@
                 {% if pageCount > 1 %}
                 <ul class="pagination pagination-lg justify-content-center animals-pagination">
                     <li class="page-item {% if page <= 1 %}disabled{% endif %}">
-                        <a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': page > 1 ? page-1 : 1})) }}" aria-label="Précédent" tabindex="{% if page <= 1 %}-1{% else %}0{% endif %}">
+                        <a class="page-link" href="{{ path('animal_search', criteria|merge({'page': page > 1 ? page-1 : 1})) }}" aria-label="Précédent" tabindex="{% if page <= 1 %}-1{% else %}0{% endif %}">
                             <span aria-hidden="true">&laquo;</span>
                         </a>
                     </li>
@@ -86,7 +129,7 @@
                     {% endif %}
 
                     {% if start > 1 %}
-                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': 1})) }}">1</a></li>
+                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', criteria|merge({'page': 1})) }}">1</a></li>
                         {% if start > 2 %}
                             <li class="page-item disabled"><span class="page-link">…</span></li>
                         {% endif %}
@@ -94,7 +137,7 @@
 
                     {% for pageNumber in start..end %}
                         <li class="page-item {% if page == pageNumber %}active{% endif %}">
-                            <a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': pageNumber})) }}">{{ pageNumber }}</a>
+                            <a class="page-link" href="{{ path('animal_search', criteria|merge({'page': pageNumber})) }}">{{ pageNumber }}</a>
                         </li>
                     {% endfor %}
 
@@ -102,17 +145,18 @@
                         {% if end < pageCount - 1 %}
                             <li class="page-item disabled"><span class="page-link">…</span></li>
                         {% endif %}
-                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': pageCount})) }}">{{ pageCount }}</a></li>
+                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', criteria|merge({'page': pageCount})) }}">{{ pageCount }}</a></li>
                     {% endif %}
 
                     <li class="page-item {% if page >= pageCount %}disabled{% endif %}">
-                        <a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': page < pageCount ? page+1 : pageCount})) }}" aria-label="Suivant">
+                        <a class="page-link" href="{{ path('animal_search', criteria|merge({'page': page < pageCount ? page+1 : pageCount})) }}" aria-label="Suivant">
                             <span aria-hidden="true">&raquo;</span>
                         </a>
                     </li>
                 </ul>
                 {% endif %}
             </nav>
+            {% endif %}
         </div>
 
         <!-- -->

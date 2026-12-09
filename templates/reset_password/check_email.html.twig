@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vérifie tes e-mails • Adopt a Friend{% endblock %}
+
+{% block content %}
+    {% embed 'reset_password/_card.html.twig' %}
+        {% block heading %}Vérifie tes e-mails{% endblock %}
+        {% block sub %}Si un compte existe pour cette adresse, tu vas recevoir un e-mail avec un lien pour choisir un nouveau mot de passe. Il est valable une heure.{% endblock %}
+        {% block card %}
+            <p class="text-muted small mb-0">Rien reçu ? Regarde dans les indésirables, ou <a href="{{ path('reset_password_request') }}">fais une nouvelle demande</a> (un e-mail toutes les 15 minutes au plus).</p>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

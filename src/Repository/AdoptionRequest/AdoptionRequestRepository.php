@@ -40,6 +40,9 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         if ($filter->animalId !== null) {
             $qb->andWhere('animal.id = :animalId')->setParameter('animalId', $filter->animalId);
         }
+        if ($filter->kind !== null) {
+            $qb->andWhere('request.kind = :kind')->setParameter('kind', $filter->kind);
+        }
         if ($limit !== null) {
             $qb->setMaxResults($limit);
         }
@@ -117,6 +120,25 @@ class AdoptionRequestRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * The animal's waiting list, in the order the requests were sent (#46).
+     *
+     * @return list<AdoptionRequest>
+     */
+    public function findWaitlisted(Animal $animal): array
+    {
+        return $this->createQueryBuilder('request')
+            ->addSelect('adopter')
+            ->join('request.adopter', 'adopter')
+            ->where('request.animal = :animal')
+            ->andWhere('request.status = :waitlisted')
+            ->setParameter('animal', $animal)
+            ->setParameter('waitlisted', AdoptionRequestStatus::Waitlisted)
+            ->orderBy('request.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findOpenFor(User $adopter, Animal $animal): ?AdoptionRequest
     {
         return $this->createQueryBuilder('request')
@@ -136,10 +158,10 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder($alias)->join("$alias.animal", $animalAlias);
 
         if ($user->getOrganisation() !== null) {
-            $qb->where("$animalAlias.manager = :receiver OR $animalAlias.organisation = :receiverOrganisation")
+            $qb->where("($animalAlias.manager = :receiver AND $animalAlias.organisation IS NULL) OR $animalAlias.organisation = :receiverOrganisation")
                 ->setParameter('receiverOrganisation', $user->getOrganisation());
         } else {
-            $qb->where("$animalAlias.manager = :receiver");
+            $qb->where("$animalAlias.manager = :receiver AND $animalAlias.organisation IS NULL");
         }
 
         return $qb->setParameter('receiver', $user);

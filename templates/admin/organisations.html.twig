@@ -1,0 +1,36 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block admin_title %}Associations{% endblock %}
+
+{% block admin_content %}
+    <form method="get" class="d-flex gap-2 mb-3" role="search">
+        <label class="visually-hidden" for="q">Rechercher une association</label>
+        <input type="search" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Nom de l'association">
+        <button type="submit" class="btn btn-primary">Rechercher</button>
+    </form>
+    <div class="aaf-table-wrap">
+        <table class="aaf-table">
+            <thead><tr><th>Nom</th><th>Membres</th><th>Animaux</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for organisation in items %}
+                <tr>
+                    <td><a href="{{ path('organisation_display', {id: organisation.id}) }}">{{ organisation.name }}</a></td>
+                    <td>
+                        {{ organisation.users|length }}
+                        {% if organisation.users is not empty %}
+                            <span class="text-muted small">({{ organisation.users|map(u => u.firstName ~ ' ' ~ u.name ~ ' <' ~ u.email ~ '>')|join(', ') }})</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ organisation.animals|length }}
+                    </td>
+                    <td><a class="btn btn-sm btn-outline-secondary" href="{{ path('organisation_update', {id: organisation.id}) }}">Modifier</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-muted">Aucune association trouvée.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ include('admin/_pagination.html.twig', {route: 'admin_organisations', params: q ? {q: q} : {}}) }}
+{% endblock %}

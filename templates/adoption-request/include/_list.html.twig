@@ -27,7 +27,10 @@
                         {% else %}<a href="{{ path('animal_display', {'id': animal.id}) }}">{{ animal.name }}</a>{% endif %}
                         {% if mode == 'sent' and animal.organisation %}<br><span class="text-muted" style="font-size:var(--text-sm)">{{ animal.organisation.name }}</span>{% endif %}
                     </td>
-                    <td>{% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}</td>
+                    <td>
+                        {% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}
+                        {% if adoptionRequest.foster %}{% include 'components/badge.html.twig' with { label: 'Accueil', tone: 'info', size: 'sm' } only %}{% endif %}
+                    </td>
                     <td class="text-nowrap">{{ adoptionRequest.createdAt|date('d/m/Y') }}</td>
                     <td class="text-end">
                         <a class="aaf-btn aaf-btn--soft aaf-btn--sm" href="{{ path('adoption-request_display', {id: adoptionRequest.id}) }}">Voir</a>

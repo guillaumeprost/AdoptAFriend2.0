@@ -1,0 +1,92 @@
+{# Adoption contract (#44), rendered to PDF by dompdf: plain HTML and CSS 2.1 only. #}
+{% set giver = organisation ? organisation.name : (animal.manager ? animal.manager.firstName ~ ' ' ~ animal.manager.name : '') %}
+{% set q = request.questionnaire %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Contrat d'adoption – {{ animal.name }}</title>
+    <style>
+        @page { margin: 2cm 2cm 2.2cm; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 10.5pt; color: #222; line-height: 1.45; }
+        h1 { font-size: 17pt; text-align: center; margin: 0 0 4pt; }
+        .sub { text-align: center; color: #666; margin: 0 0 18pt; }
+        h2 { font-size: 11.5pt; border-bottom: 1px solid #c0532b; color: #c0532b; padding-bottom: 2pt; margin: 16pt 0 6pt; }
+        table.facts { width: 100%; border-collapse: collapse; }
+        table.facts td { padding: 2pt 4pt; vertical-align: top; }
+        table.facts td.k { width: 36%; color: #555; }
+        .blank { border-bottom: 1px dotted #999; display: inline-block; min-width: 180pt; }
+        ol li { margin-bottom: 4pt; }
+        table.sign { width: 100%; margin-top: 24pt; }
+        table.sign td { width: 50%; vertical-align: top; padding-right: 12pt; }
+        .box { border: 1px solid #bbb; height: 70pt; margin-top: 6pt; }
+        .footer { position: fixed; bottom: -1.4cm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="footer">Contrat d'adoption – {{ animal.name }} – demande n° {{ request.id }} – généré le {{ date|date('d/m/Y') }} via Adopt a Friend</div>
+
+    <h1>Contrat d'adoption</h1>
+    <p class="sub">Entre {{ giver }} et {{ adopter.firstName }} {{ adopter.name }}</p>
+
+    <h2>1. Le cédant</h2>
+    <table class="facts">
+        {% if organisation %}
+            <tr><td class="k">Association</td><td>{{ organisation.name }}</td></tr>
+            {% set address = organisation.address %}
+            {% if address and address.city %}<tr><td class="k">Adresse</td><td>{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.postalCode }} {{ address.city }}</td></tr>{% endif %}
+        {% else %}
+            <tr><td class="k">Particulier</td><td>{{ giver }}</td></tr>
+            <tr><td class="k">E-mail</td><td>{{ animal.manager ? animal.manager.email }}</td></tr>
+        {% endif %}
+    </table>
+
+    <h2>2. L'adoptant</h2>
+    <table class="facts">
+        <tr><td class="k">Nom et prénom</td><td>{{ adopter.name }} {{ adopter.firstName }}</td></tr>
+        <tr><td class="k">E-mail</td><td>{{ adopter.email }}</td></tr>
+        <tr><td class="k">Téléphone</td><td>{% if q.phone %}{{ q.phone }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
+        <tr><td class="k">Adresse</td><td><span class="blank">&nbsp;</span></td></tr>
+        <tr><td class="k">Pièce d'identité n°</td><td><span class="blank">&nbsp;</span></td></tr>
+    </table>
+
+    <h2>3. L'animal</h2>
+    <table class="facts">
+        <tr><td class="k">Nom</td><td>{{ animal.name }}</td></tr>
+        <tr><td class="k">Espèce</td><td>{{ constant('LABEL', animal) }}</td></tr>
+        <tr><td class="k">Sexe</td><td>{{ {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Inconnu') }}</td></tr>
+        <tr><td class="k">Date de naissance</td><td>{{ animal.birthDate ? animal.birthDate|date('d/m/Y') : 'Inconnue' }}</td></tr>
+        {% if animal.color %}<tr><td class="k">Robe</td><td>{{ animal.color }}</td></tr>{% endif %}
+        <tr><td class="k">Identification (puce / tatouage)</td><td>{% if animal.identification is defined and animal.identification %}{{ animal.identification }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
+        <tr><td class="k">Vacciné / stérilisé / vermifugé</td><td>{{ animal.vaccination ? 'oui' : 'non' }} / {{ animal.sterilized ? 'oui' : 'non' }} / {{ animal.dewormed ? 'oui' : 'non' }}</td></tr>
+        <tr><td class="k">Frais d'adoption</td><td>{% if animal.price %}{{ animal.price|number_format(2, ',', ' ') }} €{% else %}<span class="blank">&nbsp;</span> €{% endif %}</td></tr>
+    </table>
+
+    <h2>4. Engagements de l'adoptant</h2>
+    <ol>
+        <li>Offrir à l'animal des conditions de vie conformes à ses besoins physiologiques et comportementaux, des soins vétérinaires réguliers et une alimentation adaptée.</li>
+        <li>Ne pas céder, vendre ni donner l'animal ; en cas d'impossibilité de le garder, prévenir le cédant, qui l'aidera à trouver une solution.</li>
+        <li>Faire procéder au changement de propriétaire auprès du fichier national d'identification (I-CAD) dans les délais légaux.</li>
+        <li>Informer le cédant de tout changement d'adresse, de la perte ou du décès de l'animal.</li>
+        <li>Accepter, dans les mois qui suivent, une prise de nouvelles ou une visite du cédant, convenue à l'avance.</li>
+    </ol>
+
+    <h2>5. Engagements du cédant</h2>
+    <ol start="6">
+        <li>Remettre l'animal avec les documents dont il dispose (carnet de santé, certificat vétérinaire, document d'identification).</li>
+        <li>Avoir informé l'adoptant de ce qu'il sait du caractère, de la santé et des besoins de l'animal.</li>
+    </ol>
+    {% if organisation and organisation.signature %}
+        <p><em>{{ organisation.signature|nl2br }}</em></p>
+    {% endif %}
+
+    <p>Fait en deux exemplaires, le <span class="blank" style="min-width: 90pt">&nbsp;</span> à <span class="blank" style="min-width: 120pt">&nbsp;</span></p>
+
+    <table class="sign">
+        <tr>
+            <td>Pour le cédant – {{ giver }}<br><small>« Lu et approuvé », signature</small><div class="box"></div></td>
+            <td>L'adoptant – {{ adopter.firstName }} {{ adopter.name }}<br><small>« Lu et approuvé », signature</small><div class="box"></div></td>
+        </tr>
+    </table>
+</body>
+</html>

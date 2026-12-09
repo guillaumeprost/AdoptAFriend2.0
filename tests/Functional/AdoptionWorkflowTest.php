@@ -80,7 +80,7 @@ final class AdoptionWorkflowTest extends DatabaseWebTestCase
 
         $crawler = $this->client->request('GET', '/adoption-request/' . $request->getId());
         $field = $crawler->filter('input[name="adoption_request_move[to]"]')->each(fn ($input) => $input->attr('value'));
-        self::assertSame(['reviewing', 'meeting', 'refused'], $field);
+        self::assertSame(['reviewing', 'meeting', 'waitlisted', 'refused'], $field);
 
         $this->client->request('POST', '/adoption-request/' . $request->getId() . '/move', [
             'adoption_request_move' => ['to' => 'adopted', '_token' => $this->moveToken($crawler)],

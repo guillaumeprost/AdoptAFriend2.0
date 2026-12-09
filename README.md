@@ -32,16 +32,99 @@ Built so that associations can handle their requests in one place.
 
 ### Organisations (associations)
 - Create an organisation (name, logo, colour, description, signature, address, photos); its creator becomes a member.
-- Other users can join an organisation. A user belongs to at most one.
+- **Joining:** a user asks to join from the organisation's page, with an optional message. A member accepts or refuses it on the **Équipe** page (`/organisation/team`); until then the user has no access. Accepting drops the user's other pending requests. A user belongs to at most one organisation.
+- **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
 ### Rector
 - Automated refactoring configured in `rector.php` (PHP 8.4, Symfony, Doctrine, PHPUnit sets, dead code, code quality, types).
 - `composer rector` shows the changes (dry run), `composer rector:fix` applies them. Run the tests afterwards.
 
+### Waiting list
+- When the association accepts a family, the other requests in progress for the animal (new, under review, meeting) go on the **waiting list** instead of being refused, with a message to the families. The association can also put a request on it by hand.
+- The association sees the list on the request page, in the order the requests arrived; "Passer en étude" reactivates one if the adoption falls through. Each family sees its position.
+- Once the animal is adopted, the waiting list is closed (requests refused with a message).
+
+### Identification
+- On the animal form: identification type (chip, tattoo, not identified) and number. Chip = 15 digits (ISO), tattoo = 6 or 7 letters and digits; spaces, dots and dashes are removed.
+- On the animal page, the full number only for those who manage the listing; visitors see it masked (`••••••••••••345`). The adoption contract (#44) uses it.
+
+### Adoption contract
+- Once a request is accepted (or the animal adopted), "Contrat d'adoption (PDF)" on the request page gives the association and the adopter a pre-filled contract: the giver (association, or private owner), the adopter, the animal, the fees, the commitments of both sides, the association's signature text, and spaces to sign.
+- Generated on the fly with dompdf from `templates/adoption-request/contract.pdf.twig`.
+
+### Foster families
+- On a listing looking for a foster family, "Proposer un accueil" sends a **foster request** (on a listing that offers both, the visitor chooses; a foster-only listing only gets foster requests).
+- Its questionnaire adds: how long, available from, vet / meeting trips, foster experience.
+- Its steps: Nouvelle → En étude → Rencontre prévue → **Accueil en cours** → **Accueil terminé** (plus Refusée / Annulée). The foster family can't cancel a foster in progress; the association ends it.
+- In foster care, the animal shows "En famille d'accueil" and **stays adoptable**. Its adoption ends the foster in progress; the foster family itself can adopt it straight from its request ("Confirmer l'adoption").
+- "Demandes reçues" has a "Type de demande" filter (`kind=adoption|foster`).
+
+### Request forms of an association
+- From its dashboard ("Formulaires de demande", `/organisation/forms`), an association writes its own questions: short / long text, yes-no, drop-down list, multiple choice, number, date, phone; each with a help text and "obligatoire"; reorder them (↑ / ↓).
+- One form per kind (adoption / famille d'accueil) can be **active**; the others are drafts. Duplicate, deactivate, delete.
+- When an adopter asks for one of its animals, the active adoption form replaces the standard questionnaire (the free message stays). Without an active form, and for animals of private owners, the standard questionnaire is used.
+- Answers are stored on the request with the questions as they were (editing a form later never changes past answers) and shown to the association like the standard questionnaire.
+
+### Reports and moderation
+- "Signaler cette annonce" on an animal's page and "Signaler" on an association's page, for everyone (visitors may leave an email): reason (fraud, suspected abuse, duplicate, inappropriate, other) and message.
+- Super admins handle them in **Administration → Signalements** (`/admin/reports`): new / handled / rejected; hide the listing (the existing soft delete), contact the publisher (mail), mark handled, reject, reopen. Every action is in the admin log.
+
+### Notifications
+- A bell in the menu shows the unread count; `/notifications` lists them. Opening one marks it read; "Tout marquer comme lu" clears the badge.
+- Sent for the adoption requests (`src/Service/AdoptionWorkflow.php`), never to the person who acted:
+  - new request → the animal's manager and the organisation's members;
+  - every step (en étude, rencontre, acceptée, adoptée, refusée) → the adopter;
+  - cancelled by the adopter → the members;
+  - animal adopted through another request → the other candidates;
+  - message on a request → the other side (internal notes notify nobody).
+- Each notification is also emailed, unless the user unticks "Recevoir les notifications par e-mail" in their profile.
+
+### Map view
+- On the search page, "Liste / Carte" (`view=map`) shows the results on an OpenStreetMap map (Leaflet, clustered markers); a click on a marker opens a small card linking to the animal's page.
+- The map keeps the active filters and centers on the searched place, with the radius drawn; it is fed by `/animal/search.geojson` (same criteria as the page, at most 500 animals).
+
+### Saved searches and email alerts
+- On the results page, "Enregistrer cette recherche" saves the active filters (logged-in users) with a frequency: as soon as an animal matches, or a daily digest. "Mes alertes" (account menu, `/alerts`): rename, change the frequency, turn off, delete.
+- Emails are sent by `php bin/console app:alerts:send --frequency=immediate|daily`; schedule it, e.g.:
+  ```
+  */10 * * * *  php bin/console app:alerts:send --frequency=immediate
+  0 8 * * *     php bin/console app:alerts:send --frequency=daily
+  ```
+- Each email lists the new matching animals (up to 10) and has a signed unsubscribe link that works without logging in.
+- Sender: `MAILER_FROM` (default `Adopt a Friend <no-reply@adoptafriend.local>`).
+
+### Species
+- Species are declared once, in `App\Animal\Species` (enum): label, icon, entity class, form type, and the discriminator map Doctrine reads. **Adding a species**: an entity class extending `Animal`, a form type extending `AnimalType`, a case and a line in `Species::DISCRIMINATOR_MAP`, plus a migration if it has its own fields.
+- `/animal/create/{dog|cat}` opens the form of that species only; the other species are links above it.
+- Dogs: size. Cats: mode de vie (intérieur / extérieur / les deux), testé FIV / FeLV. Shown on the animal page; the search filters "Taille (chiens)" and "Mode de vie (chats)".
+
+### Who offers an animal
+- An animal belongs **either to an association or to a private person**. A member of an association chooses when publishing: "Publier au nom de [association] / moi-même" (the association by default); someone without an association publishes in their own name.
+- An association's animal is managed by its **current members only**: the member who published it loses access when they leave the association.
+- Cards and animal pages show "Association X" or "Particulier"; the search has a "Proposé par" filter (`provider=organisation|individual`).
+- A member can **entrust** one of their personal animals to their association ("Confier à …" on the animal page); its requests follow.
+
+### Roles in an association
+- **Administrateur**: everything a volunteer does, plus the association's page, its team (change roles, remove a member) and join requests. The creator of an association administers it; members who existed before roles became administrators.
+- **Bénévole**: publishes and manages the association's animals and handles its adoption requests; sees the team. Accepted candidates become volunteers.
+- An association always keeps at least one administrator (the last one can't step down or leave). Deleting an association never deletes its members' accounts.
+
 ### Accounts
 - Registration and login with email and password.
+- **Email confirmation**: a signed link is emailed at sign-up (it works logged out). Until it is followed, a banner reminds the user and offers to resend it (once a minute). Not required for any action yet.
+- **Forgotten password** (`/reset-password`): emails a single-use link valid one hour; one email per account every 15 minutes; the answer never tells whether an account exists.
+- Emails are sent from `MAILER_FROM` through `MAILER_DSN`; a delivery failure is logged and never breaks the page. In the `test` and `e2e` environments nothing is sent (`null://null`); in e2e, `tests/E2e/MailCatcher.php` writes each email to `var/e2e-mail/` so Playwright can follow its links.
 - User dashboard: my animals, my organisation, my adoption requests.
+
+### Super administration (`/admin`)
+- For the platform team: `ROLE_SUPER_ADMIN`. Grant the first one with `php bin/console app:super-admin <email>` (`--revoke` to take it back); then from the back-office.
+- **Tableau de bord**: users, disabled accounts, organisations, animals (online, adopted, hidden), adoption requests.
+- **Utilisateurs**: search; disable / re-enable (a disabled account cannot log in and is logged out at once); grant / revoke super admin; email a password reset link. An admin cannot disable or demote themself.
+- **Associations**: list with members and animals; edit through the usual page.
+- **Animaux**: all of them, hidden ones included; hide / restore (soft delete, nothing is destroyed); edit through the usual page.
+- **Demandes d'adoption**: all of them, filter by step; read any request (moving it through its steps stays the association's business).
+- **Journal des actions**: every change made in the back-office or the console (who, when, what).
 
 ### Who can do what
 Ownership rules live in voters (`src/Security/Voter`), route-level rules in `config/packages/security.yaml`:
@@ -52,7 +135,10 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 | Read and comment on an adoption request | The adopter, and whoever manages the animal |
 | Move an adoption request to another step, write internal notes | Whoever manages the animal |
 | Cancel an adoption request | Its adopter, while it is open |
-| Edit an organisation | Its members |
+| Edit an organisation | Its members, super admins |
+
+| Edit an organisation, accept or refuse join requests | Its members |
+| Ask to join an organisation | Any logged-in user without an organisation |
 | Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
 

@@ -2,6 +2,8 @@
 
 namespace App\Entity\Animal;
 
+use App\Animal\Species;
+
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\Organisation;
 use App\Entity\User;
@@ -19,13 +21,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: AnimalRepository::class)]
 #[ORM\InheritanceType('SINGLE_TABLE')]
 #[ORM\DiscriminatorColumn(name: 'species', type: 'string')]
-#[ORM\DiscriminatorMap([
-    Dog::DISCRIMINATOR => Dog::class,
-    Cat::DISCRIMINATOR => Cat::class
-])]
+#[ORM\DiscriminatorMap(Species::DISCRIMINATOR_MAP)]
 abstract class Animal
 {
-    const DISCRIMINATOR = 'animal';
 
     use EntityTraits\IdTrait;
     use EntityTraits\DescriptionTrait;
@@ -37,17 +35,7 @@ abstract class Animal
     const STATUS_ADOPTED = 'adopted';
     const STATUS_DELETED = 'deleted';
 
-    const DISCRIMINATORS = [
-        'Chien' => Dog::DISCRIMINATOR,
-        'Chat' => Cat::DISCRIMINATOR,
-        'Animal' => Animal::DISCRIMINATOR
-    ];
 
-    public const DISCRIMINATOR_MAP = [
-        Dog::DISCRIMINATOR => Dog::class,
-        Cat::DISCRIMINATOR => Cat::class,
-        Animal::DISCRIMINATOR => Animal::class,
-    ];
 
     /** Looking for an adoptive family. */
     #[ORM\Column(options: ['default' => true])]
@@ -92,14 +80,20 @@ abstract class Animal
     #[ORM\Column(nullable: true)]
     private ?float $price = null;
 
+    /** Chip, tattoo, or none (#48); null when the publisher did not say. */
+    #[ORM\Column(length: 10, nullable: true, enumType: IdentificationType::class)]
+    public ?IdentificationType $identificationType = null;
+
+    /** Shown in full only to those who manage the animal, and in the adoption contract. */
+    #[ORM\Column(length: 20, nullable: true)]
+    public ?string $identificationNumber = null;
+
     #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
     private Address $address;
 
     #[ORM\Embedded(class: GeoPoint::class, columnPrefix: 'geo_')]
     private GeoPoint $location;
 
-    #[ORM\Column(type:'string', nullable:true, columnDefinition:'GEOGRAPHY(POINT,4326)')]
-    private ?string $geo = null;
 
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'animals')]
     #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id')]
@@ -145,6 +139,42 @@ abstract class Animal
         return $this;
     }
 
+    #[Assert\Callback]
+    public function validateIdentification(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        $number = $this->identificationNumber;
+        $violation = match ($this->identificationType) {
+            // ISO 11784/11785 chip: 15 digits (250 = France).
+            IdentificationType::Chip => preg_match('/^\d{15}$/', (string) $number) ? null : 'Un numéro de puce compte 15 chiffres.',
+            // French tattoos: 6 or 7 characters, letters and digits (e.g. 2ABC123, ABC123).
+            IdentificationType::Tattoo => preg_match('/^[A-Z0-9]{6,7}$/', (string) $number) ? null : 'Un numéro de tatouage compte 6 ou 7 lettres et chiffres.',
+            IdentificationType::None, null => $number !== null ? 'Indique le type d\'identification de ce numéro.' : null,
+        };
+        if ($violation !== null) {
+            $context->buildViolation($violation)->atPath('identificationNumber')->addViolation();
+        }
+    }
+
+    /** "Puce électronique 250268500012345", for the adoption contract (#44). */
+    public function getIdentification(): ?string
+    {
+        return match ($this->identificationType) {
+            IdentificationType::Chip, IdentificationType::Tattoo => $this->identificationType->label() . ' ' . $this->identificationNumber,
+            IdentificationType::None => 'Non identifié',
+            null => null,
+        };
+    }
+
+    /** The number with all but its last 3 characters hidden, for the public page. */
+    public function getMaskedIdentificationNumber(): ?string
+    {
+        if ($this->identificationNumber === null) {
+            return null;
+        }
+
+        return str_repeat('•', max(0, strlen($this->identificationNumber) - 3)) . substr($this->identificationNumber, -3);
+    }
+
     #[Assert\IsTrue(message: "Indiquez si l'animal cherche une famille adoptive, une famille d'accueil, ou les deux.")]
     public function isLookingForAFamily(): bool
     {
@@ -158,6 +188,17 @@ abstract class Animal
     public function softDelete(): static
     {
         $this->setStatus(self::STATUS_DELETED);
+
+        return $this;
+    }
+
+    /** Undoes softDelete(): adopted again if one of its requests ended in an adoption. */
+    public function restore(): static
+    {
+        $adopted = $this->adoptionRequests->exists(
+            fn ($key, $request) => $request->status === \App\Entity\AdoptionRequest\AdoptionRequestStatus::Adopted,
+        );
+        $this->setStatus($adopted ? self::STATUS_ADOPTED : self::STATUS_UP_FOR_ADOPTION);
 
         return $this;
     }
@@ -308,15 +349,7 @@ abstract class Animal
         $this->location = $location;
     }
 
-    public function getGeo(): ?string
-    {
-        return $this->geo;
-    }
 
-    public function setGeo(?string $geo): void
-    {
-        $this->geo = $geo;
-    }
 
     public function getOrganisation(): ?Organisation
     {
@@ -345,5 +378,17 @@ abstract class Animal
         $this->adoptionRequests->add($adoptionRequest);
         $adoptionRequest->setAnimal($this);
         return $this;
+    }
+
+    /** The foster in progress, if the animal is in a foster family (#33). */
+    public function currentFoster(): ?\App\Entity\AdoptionRequest\AdoptionRequest
+    {
+        foreach ($this->adoptionRequests as $request) {
+            if ($request->status === \App\Entity\AdoptionRequest\AdoptionRequestStatus::Fostering) {
+                return $request;
+            }
+        }
+
+        return null;
     }
 }
