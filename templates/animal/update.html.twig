@@ -22,12 +22,12 @@
                             {% if animal.images|length > 0 %}
                                 {% for image in animal.images %}
                                     <div class="carousel-item h-100 {% if loop.first %}active{% endif %}">
-                                        <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/' ~ image) }}" alt="{{ animal.name }}">
+                                        <img src="{{ animal_image(animal, image) }}" alt="{{ animal.name }}">
                                     </div>
                                 {% endfor %}
                             {% else %}
                                 <div class="carousel-item h-100 active">
-                                    <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/default.jpg') }}" alt="{{ animal.name }}">
+                                    <img src="{{ animal_default_photo(animal) }}" alt="{{ animal.name }}">
                                 </div>
                             {% endif %}
                         </div>

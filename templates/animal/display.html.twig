@@ -18,13 +18,13 @@
                             {% if animal.images|length > 0 %}
                                 {% for image in animal.images %}
                                     <div class="carousel-item h-100 {% if loop.first %}active{% endif %}">
-                                        <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/' ~ image) }}"
+                                        <img src="{{ animal_image(animal, image) }}"
                                              alt="{{ animal.name }} — photo {{ loop.index }}" loading="lazy">
                                     </div>
                                 {% endfor %}
                             {% else %}
                                 <div class="carousel-item h-100 active">
-                                    <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/default.jpg') }}"
+                                    <img src="{{ animal_default_photo(animal) }}"
                                          alt="{{ animal.name }}" loading="lazy">
                                 </div>
                             {% endif %}
@@ -43,7 +43,7 @@
                         <div class="aaf-gallery__thumbs">
                             {% for image in animal.images %}
                                 <button type="button" class="aaf-gallery__thumb" data-thumb-index="{{ loop.index0 }}" aria-label="Voir la photo {{ loop.index }}">
-                                    <img src="{{ asset('/upload/animal/' ~ discriminator ~ '/' ~ image) }}" alt="" loading="lazy">
+                                    <img src="{{ animal_image(animal, image) }}" alt="" loading="lazy">
                                 </button>
                             {% endfor %}
                         </div>

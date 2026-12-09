@@ -4,7 +4,7 @@ namespace App\Controller;
 
 use App\Animal\Species;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Asset\Packages;
+use App\Twig\ImageExtension;
 use App\Entity\Animal\Animal;
 use App\Entity\Organisation;
 use App\Entity\User;
@@ -172,7 +172,7 @@ class AnimalController extends AbstractController
 
     /** The animals of a search with a known location, for the map view (#38). */
     #[Route('/search.geojson', name: 'search_geojson', methods: ['GET'])]
-    public function searchGeoJson(Request $request, Packages $assets): JsonResponse
+    public function searchGeoJson(Request $request, ImageExtension $images): JsonResponse
     {
         [, $searchAnimal] = $this->searchFrom($request);
         $repository = $this->doctrine->getRepository(Animal::class);
@@ -186,7 +186,6 @@ class AnimalController extends AbstractController
             if ($point->lat === null || $point->lng === null) {
                 continue;
             }
-            $images = $animal->getImages() ?? [];
             $features[] = [
                 'type' => 'Feature',
                 'geometry' => ['type' => 'Point', 'coordinates' => [$point->lng, $point->lat]],
@@ -196,7 +195,7 @@ class AnimalController extends AbstractController
                     'species' => \constant($animal::class . '::LABEL'),
                     'city' => $animal->getAddress()->city,
                     'url' => $this->generateUrl('animal_display', ['id' => $animal->getId()]),
-                    'photo' => $images !== [] ? $assets->getUrl('/upload/animal/' . $animal->getType() . '/' . reset($images)) : null,
+                    'photo' => $images->animalPhoto($animal),
                 ],
             ];
         }

@@ -1,17 +1,9 @@
 {# Carte association — design system AAF (.aaf-orgcard). #}
 <a href="{{ path('organisation_display', { id: organisation.id }) }}" class="aaf-card aaf-orgcard h-100">
     <div class="aaf-orgcard__banner">
-        {% if organisation.images|length > 0 %}
-            <img src="{{ asset('/upload/organisation/images/' ~ organisation.images|first()) }}" alt="{{ organisation.name }}">
-        {% else %}
-            <img src="{{ asset('/upload/organisation/default-banner.jpg') }}" alt="{{ organisation.name }}">
-        {% endif %}
+        <img src="{{ organisation_banner(organisation) }}" alt="{{ organisation.name }}">
         <span class="aaf-orgcard__logo">
-            {% if organisation.logo is defined and organisation.logo %}
-                <img src="{{ asset('/upload/organisation/logo/' ~ organisation.logo) }}" alt="{{ organisation.name }}">
-            {% else %}
-                <img src="{{ asset('/upload/organisation/logo/logo1.jpg') }}" alt="{{ organisation.name }}">
-            {% endif %}
+            <img src="{{ organisation_logo(organisation) }}" alt="{{ organisation.name }}">
         </span>
     </div>
     <div class="aaf-orgcard__body">

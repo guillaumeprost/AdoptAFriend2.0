@@ -5,9 +5,7 @@
 {% block content %}
     {% set isMember = is_granted('ORGANISATION_EDIT', organisation) %}
     {% set canJoin = app.user and app.user.organisation == null %}
-    {% set banner = organisation.images|length > 0
-        ? asset('/upload/organisation/images/' ~ organisation.images|first())
-        : asset('/upload/organisation/default-banner.jpg') %}
+    {% set banner = organisation_banner(organisation) %}
 
     <div class="container aaf-page">
         <div class="aaf-orgbanner">
@@ -15,7 +13,7 @@
             <div class="aaf-orgbanner__scrim"></div>
             <div class="aaf-orgbanner__body">
                 <span class="aaf-orgbanner__logo">
-                    <img src="{{ asset('/upload/organisation/logo/' ~ organisation.logo|default('logo1.jpg')) }}" alt="{{ organisation.name }}">
+                    <img src="{{ organisation_logo(organisation) }}" alt="{{ organisation.name }}">
                 </span>
                 <div>
                     <h1 class="aaf-orgbanner__name">{{ organisation.name }}</h1>
