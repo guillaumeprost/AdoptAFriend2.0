@@ -23,14 +23,14 @@
 {% set statuses = pet.status|default('adoption') %}
 {% set statuses = statuses is iterable ? statuses : [statuses] %}
 {% set compat = [
-  { key: 'ok_dogs', icon: 'dog',  label: 'Entente chiens' },
-  { key: 'ok_cats', icon: 'cat',  label: 'Entente chats' },
-  { key: 'ok_kids', icon: 'baby', label: 'Entente enfants' }
+  { key: 'ok_dogs', icon: 'dog',  yes: "S'entend avec les chiens",  no: "Ne s'entend pas avec les chiens" },
+  { key: 'ok_cats', icon: 'cat',  yes: "S'entend avec les chats",   no: "Ne s'entend pas avec les chats" },
+  { key: 'ok_kids', icon: 'baby', yes: "S'entend avec les enfants", no: "Ne s'entend pas avec les enfants" }
 ] %}
 {% set health = [
-  { key: 'vaccinated', icon: 'syringe',   label: 'Vacciné·e' },
-  { key: 'sterilized', icon: 'scissors',  label: 'Stérilisé·e' },
-  { key: 'chipped',    icon: 'microchip', label: 'Pucé·e' }
+  { key: 'vaccinated', icon: 'syringe',   yes: 'Vacciné·e',   no: 'Non vacciné·e' },
+  { key: 'sterilized', icon: 'scissors',  yes: 'Stérilisé·e', no: 'Non stérilisé·e' },
+  { key: 'chipped',    icon: 'microchip', yes: 'Pucé·e',      no: 'Non pucé·e' }
 ] %}
 {% set has_compat = pet.ok_dogs is defined and pet.ok_dogs is not null or pet.ok_cats is defined and pet.ok_cats is not null or pet.ok_kids is defined and pet.ok_kids is not null %}
 {% set has_health = pet.vaccinated is defined and pet.vaccinated is not null or pet.sterilized is defined and pet.sterilized is not null or pet.chipped is defined and pet.chipped is not null %}
@@ -81,10 +81,12 @@
       {% if pet.sex|default(null) %}{% include 'components/tag.html.twig' with { label: pet.sex } only %}{% endif %}
     </div>
     {% if has_compat or has_health %}
+      {# Each icon reads as a sentence: tooltip on hover, label for screen readers (#104). #}
       <div class="aaf-petcard__status">
         {% for c in compat %}
           {% if pet[c.key] is defined and pet[c.key] is not null %}
-            <span class="aaf-statusdot{{ pet[c.key] ? ' aaf-statusdot--ok' }}" title="{{ c.label }} : {{ pet[c.key] ? 'oui' : 'non' }}">
+            {% set text = pet[c.key] ? c.yes : c.no %}
+            <span class="aaf-statusdot{{ pet[c.key] ? ' aaf-statusdot--ok' }}" role="img" aria-label="{{ text }}" title="{{ text }}">
               {{ ui.icon(c.icon, 15, 'currentColor', 2) }}
               {% if not pet[c.key] %}<span class="aaf-statusdot__slash"></span>{% endif %}
             </span>
@@ -93,7 +95,8 @@
         {% if has_compat and has_health %}<span class="aaf-statusdot__divider"></span>{% endif %}
         {% for h in health %}
           {% if pet[h.key] is defined and pet[h.key] is not null %}
-            <span class="aaf-statusdot{{ pet[h.key] ? ' aaf-statusdot--ok' }}" title="{{ h.label }} : {{ pet[h.key] ? 'oui' : 'non' }}">
+            {% set text = pet[h.key] ? h.yes : h.no %}
+            <span class="aaf-statusdot{{ pet[h.key] ? ' aaf-statusdot--ok' }}" role="img" aria-label="{{ text }}" title="{{ text }}">
               {{ ui.icon(h.icon, 15, 'currentColor', 2) }}
               {% if not pet[h.key] %}<span class="aaf-statusdot__slash"></span>{% endif %}
             </span>
