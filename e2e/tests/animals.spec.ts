@@ -31,3 +31,28 @@ test("publier, modifier puis supprimer l'annonce d'un animal", async ({ page }) 
   await page.goto('/animal/search');
   expect(await cardNames(page)).not.toContain(renamed);
 });
+
+
+test("l'identification : complète pour le gestionnaire, masquée pour les visiteurs (#48)", async ({ browser }) => {
+  const name = `Puce ${unique()}`;
+  const member = await (await browser.newContext({ storageState: MEMBER.state })).newPage();
+  await member.goto('/animal/create/dog');
+  const form = member.locator('form[name="dog"]');
+  await form.getByRole('textbox', { name: /^Nom/ }).fill(name);
+  await form.getByRole('combobox', { name: 'Sexe' }).selectOption({ label: 'Mâle' });
+  await form.getByRole('textbox', { name: /^Description/ }).fill(`${name} est identifié.`);
+  await form.getByRole('combobox', { name: 'Identification' }).selectOption({ label: 'Puce électronique' });
+  await form.getByRole('textbox', { name: "Numéro d'identification" }).fill('250 268 500 012 345');
+  await form.getByRole('button', { name: "Publier l'annonce" }).click();
+  await expect(member.getByText('Votre animal à été ajouté')).toBeVisible();
+
+  await member.getByRole('link', { name: new RegExp(name) }).first().click();
+  await expect(member.getByLabel('Identification')).toHaveText(/Puce électronique 250268500012345/);
+  const url = member.url();
+
+  const visitor = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await visitor.goto(url);
+  await expect(visitor.getByLabel('Identification')).toHaveText(/Puce électronique •+345/);
+  await expect(visitor.getByRole('main')).not.toContainText('250268500012345');
+  for (const page of [member, visitor]) await page.context().close();
+});

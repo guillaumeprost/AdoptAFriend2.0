@@ -35,6 +35,10 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Identification
+- On the animal form: identification type (chip, tattoo, not identified) and number. Chip = 15 digits (ISO), tattoo = 6 or 7 letters and digits; spaces, dots and dashes are removed.
+- On the animal page, the full number only for those who manage the listing; visitors see it masked (`••••••••••••345`). The adoption contract (#44) uses it.
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.
