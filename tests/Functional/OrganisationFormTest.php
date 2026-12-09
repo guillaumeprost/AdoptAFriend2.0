@@ -106,4 +106,15 @@ final class OrganisationFormTest extends DatabaseWebTestCase
         $this->client->request('GET', '/organisation/' . $this->shelter->getId());
         self::assertSelectorNotExists('.aaf-org-page--themed');
     }
+
+    /** #108: a member trying to create a second association gets a message, not a 500. */
+    public function testASecondAssociationIsRefusedPolitely(): void
+    {
+        foreach (['GET', 'POST'] as $method) {
+            $this->client->request($method, '/organisation/create');
+            self::assertResponseRedirects('/organisation/dashboard');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('.alert-warning', 'un compte ne peut appartenir qu\'à une association');
+        }
+    }
 }
