@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Form\RegistrationFormType;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,12 +51,17 @@ class UserController extends AbstractController
 
         $user = $this->getUser();
         $form = $this->createForm(RegistrationFormType::class, $user);
+
+        $form->remove('plainPassword')->remove('agreeTerms');
+        $form->add('emailNotifications', CheckboxType::class, [
+            'label' => 'Recevoir les notifications par e-mail',
+            'help' => 'Nouvelles de tes demandes d\'adoption, demandes reçues… Elles restent toujours visibles sous la cloche.',
+            'required' => false,
+        ]);
         $form->add('update', SubmitType::class, [
             'label' => "Modifier",
             'attr' => ['class' => 'btn btn-primary'],
         ]);
-
-        $form->remove('plainPassword')->remove('agreeTerms');
 
         $form->handleRequest($request);
 

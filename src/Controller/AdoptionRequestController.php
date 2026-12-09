@@ -122,6 +122,7 @@ class AdoptionRequestController extends AbstractController
             $comment->internal = $isManager && $comment->internal;
             $adoptionRequest->addComment($comment);
             $this->em->persist($comment);
+            $this->workflow->notifyMessage($adoptionRequest, (string) $comment->content, $user, $comment->internal);
             $this->em->flush();
 
             $this->addFlash('success', $comment->internal ? 'Ta note interne a été ajoutée.' : 'Ton message a été envoyé.');

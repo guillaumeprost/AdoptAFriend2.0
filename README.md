@@ -35,6 +35,16 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Notifications
+- A bell in the menu shows the unread count; `/notifications` lists them. Opening one marks it read; "Tout marquer comme lu" clears the badge.
+- Sent for the adoption requests (`src/Service/AdoptionWorkflow.php`), never to the person who acted:
+  - new request → the animal's manager and the organisation's members;
+  - every step (en étude, rencontre, acceptée, adoptée, refusée) → the adopter;
+  - cancelled by the adopter → the members;
+  - animal adopted through another request → the other candidates;
+  - message on a request → the other side (internal notes notify nobody).
+- Each notification is also emailed, unless the user unticks "Recevoir les notifications par e-mail" in their profile.
+
 ### Accounts
 - Registration and login with email and password.
 - **Email confirmation**: a signed link is emailed at sign-up (it works logged out). Until it is followed, a banner reminds the user and offers to resend it (once a minute). Not required for any action yet.

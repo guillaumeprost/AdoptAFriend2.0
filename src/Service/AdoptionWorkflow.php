@@ -7,6 +7,7 @@ use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
+use App\Notification\NotificationCenter;
 use App\Security\Voter\AnimalVoter;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -21,6 +22,7 @@ final class AdoptionWorkflow
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly AdoptionRequestRepository $requests,
+        private readonly NotificationCenter $notifications,
     ) {
     }
 
@@ -32,6 +34,16 @@ final class AdoptionWorkflow
         $request->moveTo(AdoptionRequestStatus::New, $adopter);
 
         $this->em->persist($request);
+        $this->em->flush();
+
+        $this->notifications->notify(
+            $this->managersOf($animal),
+            sprintf('Nouvelle demande d\'adoption pour %s', $animal->getName()),
+            'adoption-request_display',
+            ['id' => $request->getId()],
+            sprintf('%s %s souhaite adopter %s.', $adopter->firstName, $adopter->name, $animal->getName()),
+            $adopter,
+        );
         $this->em->flush();
     }
 
@@ -78,6 +90,7 @@ final class AdoptionWorkflow
         if ($to === AdoptionRequestStatus::Adopted) {
             $this->onAdopted($request);
         }
+        $this->notifyMove($request, $to, $user, $note);
 
         $this->em->flush();
     }
@@ -91,7 +104,85 @@ final class AdoptionWorkflow
         foreach ($this->requests->findOpenForAnimal($animal) as $other) {
             if ($other !== $adopted) {
                 $other->moveTo(AdoptionRequestStatus::Refused, null, self::CLOSED_BECAUSE_ADOPTED);
+                $this->notifications->notify(
+                    [$other->getAdopter()],
+                    sprintf('%s a été adopté', $animal->getName()),
+                    'adoption-request_display',
+                    ['id' => $other->getId()],
+                    self::CLOSED_BECAUSE_ADOPTED,
+                );
             }
         }
+    }
+
+    /**
+     * A message on the request reaches the other side. Internal notes stay
+     * between the association's members and notify nobody.
+     */
+    public function notifyMessage(AdoptionRequest $request, string $content, User $author, bool $internal): void
+    {
+        if ($internal) {
+            return;
+        }
+        $animal = $request->getAnimal();
+        $excerpt = mb_strlen($content) > 300 ? mb_substr($content, 0, 300) . '…' : $content;
+        $fromAdopter = $author === $request->getAdopter();
+
+        $this->notifications->notify(
+            $fromAdopter ? $this->managersOf($animal) : [$request->getAdopter()],
+            $fromAdopter
+                ? sprintf('Nouveau message de %s %s à propos de %s', $author->firstName, $author->name, $animal->getName())
+                : sprintf('Nouveau message de l\'association à propos de %s', $animal->getName()),
+            'adoption-request_display',
+            ['id' => $request->getId()],
+            $excerpt,
+            $author,
+        );
+    }
+
+    /** The other side of the request hears about the move. */
+    private function notifyMove(AdoptionRequest $request, AdoptionRequestStatus $to, User $actor, ?string $note): void
+    {
+        $animal = $request->getAnimal();
+        $link = ['id' => $request->getId()];
+
+        if ($to === AdoptionRequestStatus::Cancelled) {
+            $adopter = $request->getAdopter();
+            $this->notifications->notify(
+                $this->managersOf($animal),
+                sprintf('%s %s a annulé sa demande pour %s', $adopter->firstName, $adopter->name, $animal->getName()),
+                'adoption-request_display',
+                $link,
+                $note,
+                $actor,
+            );
+
+            return;
+        }
+
+        $title = match ($to) {
+            AdoptionRequestStatus::Reviewing => sprintf('Ta demande pour %s est en cours d\'étude', $animal->getName()),
+            AdoptionRequestStatus::Meeting => sprintf('Une rencontre avec %s est prévue', $animal->getName()),
+            AdoptionRequestStatus::Accepted => sprintf('Bonne nouvelle : ta demande pour %s est acceptée !', $animal->getName()),
+            AdoptionRequestStatus::Adopted => sprintf('Félicitations, %s fait maintenant partie de ta famille !', $animal->getName()),
+            AdoptionRequestStatus::Refused => sprintf('Ta demande pour %s n\'a pas été retenue', $animal->getName()),
+            default => sprintf('Ta demande pour %s : %s', $animal->getName(), $to->label()),
+        };
+        $this->notifications->notify([$request->getAdopter()], $title, 'adoption-request_display', $link, $note, $actor);
+    }
+
+    /**
+     * Who manages the animal: its manager and its organisation's members.
+     *
+     * @return list<User>
+     */
+    private function managersOf(Animal $animal): array
+    {
+        $managers = [$animal->getManager()];
+        foreach ($animal->getOrganisation()?->getUsers() ?? [] as $member) {
+            $managers[] = $member;
+        }
+
+        return array_values(array_filter($managers, fn ($user) => $user instanceof User));
     }
 }
