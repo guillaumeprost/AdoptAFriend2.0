@@ -8,6 +8,8 @@ parameters:
     app.upload_dir: '%kernel.project_dir%/public/upload/'
     # Sender of the app's emails (MAILER_FROM in .env).
     app.mailer_from: '%env(MAILER_FROM)%'
+    # Ko-fi donation link for the "Soutenir le projet" footer block (empty = hidden).
+    app.kofi_url: '%env(default::KOFI_URL)%'
 
 services:
     # default configuration for services in *this* file

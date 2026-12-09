@@ -60,6 +60,46 @@ main { position: relative; z-index: 1; }
   }
 }
 
+// ---- Footer : encart « Soutenir le projet » (Ko-fi) -------------
+.footer-support {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem;
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    text-align: left;
+  }
+
+  &__text {
+    h5 { color: #fff; margin-bottom: 0.25rem; }
+    p  { color: var(--green-100); max-width: 52ch; }
+  }
+
+  &__btn {
+    background: var(--peach);
+    color: var(--peach-ink);
+    font-family: var(--font-display);
+    font-weight: var(--weight-heavy);
+    border: none;
+    white-space: nowrap;
+    padding: 0.6rem 1.25rem;
+
+    &:hover,
+    &:focus {
+      background: var(--peach);
+      color: var(--peach-ink);
+      filter: brightness(1.05);
+      text-decoration: none;
+    }
+  }
+}
+
 // ---- Custom scrollbar -------------------------------------------
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: var(--cream-200); }
