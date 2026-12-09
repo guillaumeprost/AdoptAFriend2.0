@@ -1,9 +1,10 @@
 {# Carte animal — mappe l'entité Animal sur le composant PetCard du design system. #}
 {% set discriminator = constant('DISCRIMINATOR', animal) %}
+{# sex: null when unknown, so the card shows no chip (#103). #}
 {% set pet = {
     name: animal.name,
     species: discriminator in ['dog', 'cat'] ? discriminator : 'other',
-    sex: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu'),
+    sex: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default(null),
     location: animal.address.city ?: null,
     provider: animal.organisation ? animal.organisation.name : 'Particulier',
     photo: animal_photo(animal),

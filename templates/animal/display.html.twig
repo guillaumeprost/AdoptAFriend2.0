@@ -135,7 +135,8 @@
 
                     <div class="aaf-petcard__chips mb-4">
                         {% include 'components/tag.html.twig' with { label: discriminator == 'dog' ? 'Chien' : (discriminator == 'cat' ? 'Chat' : 'Autre'), kind: discriminator in ['dog','cat'] ? discriminator : 'other' } only %}
-                        {% include 'components/tag.html.twig' with { label: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu') } only %}
+                        {# No chip when the sex is unknown (#103) #}
+                        {% if animal.sex in ['male', 'female'] %}{% include 'components/tag.html.twig' with { label: {male: 'Mâle', female: 'Femelle'}[animal.sex] } only %}{% endif %}
                         {% if animal.weight %}{% include 'components/tag.html.twig' with { label: animal.weight ~ ' kg' } only %}{% endif %}
                         {# Species fields (#34) #}
                         {% if animal.sizeLabel is defined and animal.sizeLabel %}{% include 'components/tag.html.twig' with { label: 'Taille : ' ~ animal.sizeLabel|lower } only %}{% endif %}
