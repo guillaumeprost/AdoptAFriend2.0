@@ -191,7 +191,15 @@ php bin/console sass:build --watch          # in another terminal
 symfony serve                               # or: php -S localhost:8000 -t public
 ```
 
-Fixture accounts: `test@test.com` / `testtest` (member of *Association 1*, which has requests at every step) and `bruce@wayne.com` / `batmanroxx` (an adopter).
+Fixture accounts:
+
+| Account | Password | Role |
+|---|---|---|
+| `admin@adoptafriend.fr` | `superadmin` | Super administrator (`/admin`, with two reports to moderate) |
+| `test@test.com` | `testtest` | Administrator of *Association 1*: requests at every step, a join request to answer, cats |
+| `benevole@test.com` | `benevole` | Volunteer of *Association 1* |
+| `bruce@wayne.com` | `batmanroxx` | Adopter, with two saved searches, and a private person offering a cat |
+| `guillaume.prost0@gmail.com` | `adoptme` | Adopter waiting to join *Association 1* |
 
 Uploaded photos go to `public/upload/` (git-ignored).
 
