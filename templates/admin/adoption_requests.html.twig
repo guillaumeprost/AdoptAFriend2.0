@@ -1,0 +1,37 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block admin_title %}Demandes d'adoption{% endblock %}
+
+{% block admin_content %}
+    <form method="get" class="d-flex gap-2 mb-3">
+        <label class="visually-hidden" for="status">Étape</label>
+        <select id="status" name="status" class="form-select w-auto">
+            <option value="">Toutes les étapes</option>
+            {% for step in enum_cases('App\\Entity\\AdoptionRequest\\AdoptionRequestStatus') %}
+                <option value="{{ step.value }}" {{ status == step ? 'selected' }}>{{ step.label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filtrer</button>
+    </form>
+    <div class="aaf-table-wrap">
+        <table class="aaf-table">
+            <thead><tr><th>N°</th><th>Animal</th><th>Adoptant</th><th>Association</th><th>Étape</th><th>Créée le</th></tr></thead>
+            <tbody>
+            {% for adoptionRequest in items %}
+                {% set animal = adoptionRequest.animal %}
+                <tr>
+                    <td><a href="{{ path('adoption-request_display', {id: adoptionRequest.id}) }}">#{{ adoptionRequest.id }}</a></td>
+                    <td>{{ animal.name }}</td>
+                    <td>{{ adoptionRequest.adopter.firstName }} {{ adoptionRequest.adopter.name }}</td>
+                    <td>{{ animal.organisation ? animal.organisation.name : '—' }}</td>
+                    <td>{{ adoptionRequest.status.label }}</td>
+                    <td>{{ adoptionRequest.createdAt ? adoptionRequest.createdAt|date('d/m/Y') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-muted">Aucune demande.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ include('admin/_pagination.html.twig', {route: 'admin_adoption_requests', params: status ? {status: status.value} : {}}) }}
+{% endblock %}

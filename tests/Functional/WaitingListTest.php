@@ -4,6 +4,8 @@ namespace App\Tests\Functional;
 
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus as Step;
+use App\Entity\AdoptionRequest\RequestKind;
+use App\Entity\Notification\Notification;
 use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
 use App\Entity\Organisation;
@@ -64,6 +66,22 @@ final class WaitingListTest extends DatabaseWebTestCase
         self::assertSelectorNotExists('[aria-labelledby="waiting-list-title"]', 'the list is for the association');
     }
 
+    public function testFosterRequestsStayOutOfTheListAndWaitingFamiliesAreNotified(): void
+    {
+        $this->rex->setForFoster(true);
+        $chosen = $this->request($this->first, [Step::Reviewing]);
+        $waiting = $this->request($this->second);
+        $foster = $this->request($this->third, [Step::Reviewing], RequestKind::Foster);
+
+        $this->client->loginUser($this->member);
+        $this->moveThroughUi($chosen, Step::Accepted);
+
+        self::assertSame(Step::Waitlisted, $this->reload($waiting)->status);
+        self::assertSame(Step::Reviewing, $this->reload($foster)->status, 'the foster path (#33) has no waiting list');
+        $titles = array_map(fn (Notification $n) => $n->title, $this->em->getRepository(Notification::class)->findBy(['recipient' => $this->second]));
+        self::assertContains('Ta demande pour Rex est en liste d\'attente', $titles);
+    }
+
     public function testTheNextFamilyIsReactivatedWhenTheAdoptionFallsThrough(): void
     {
         $chosen = $this->request($this->first, [Step::Reviewing]);
@@ -102,9 +120,9 @@ final class WaitingListTest extends DatabaseWebTestCase
     }
 
     /** @param list<Step> $then */
-    private function request(User $adopter, array $then = []): AdoptionRequest
+    private function request(User $adopter, array $then = [], RequestKind $kind = RequestKind::Adoption): AdoptionRequest
     {
-        $request = (new AdoptionRequest())->setAdopter($adopter);
+        $request = (new AdoptionRequest())->setAdopter($adopter)->setKind($kind);
         $request->setDescription('Bonjour');
         $this->rex->addAdoptionRequest($request);
         $request->moveTo(Step::New, $adopter);

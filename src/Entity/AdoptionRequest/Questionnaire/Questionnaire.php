@@ -41,6 +41,21 @@ final class Questionnaire
     #[ORM\Column(type: 'text', nullable: true)]
     public ?string $availability = null;
 
+    // --- Foster requests only (#33); checked by FosterQuestionnaireType ---
+
+    #[ORM\Column(nullable: true, enumType: FosterDuration::class)]
+    public ?FosterDuration $fosterDuration = null;
+
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    public ?\DateTimeImmutable $fosterFrom = null;
+
+    /** Can take the animal to the vet, to meet adopters… */
+    #[ORM\Column(nullable: true)]
+    public ?bool $canTravel = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $fosterExperience = null;
+
     public function isFilled(): bool
     {
         return $this->housing !== null;

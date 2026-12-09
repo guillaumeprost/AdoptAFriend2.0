@@ -1,63 +1,39 @@
+{{ form_start(form, {attr: {role: 'search', 'aria-label': 'Rechercher un animal'}}) }}
+{% if view|default('list') == 'map' %}<input type="hidden" name="view" value="map">{% endif %}
+{{ form_row(form.listing) }}
 
-{{ form_start(form) }}
-
-<div class="row">
-    {{ form_row(form.type) }}
+<div class="row g-3">
+    <div class="col-md-4">{{ form_row(form.type) }}</div>
+    <div class="col-md-4">{{ form_row(form.name) }}</div>
+    <div class="col-md-4">{{ form_row(form.sex) }}</div>
 </div>
 
-<div class="row">
-    <div class="col">
-        {{ form_row(form.name) }}
-    </div>
-    <div class="col">
-        {{ form_row(form.sex) }}
-    </div>
-    <div class="col">
-        {{ form_row(form.vaccination) }}
-        {{ form_row(form.sterilized) }}
-        {{ form_row(form.dewormed) }}
-    </div>
+<div class="row g-3">
+    <div class="col-md-6">{{ form_row(form.place) }}</div>
+    <div class="col-md-2">{{ form_row(form.radiusKm) }}</div>
+    <div class="col-md-2">{{ form_row(form.size) }}</div>
+    <div class="col-md-2">{{ form_row(form.lifestyle) }}</div>
 </div>
 
-<div class="row">
-    <div class="col">
-        {{ form_row(form.fur) }}
+<details class="mt-2"{% if form.vars.submitted %} open{% endif %}>
+    <summary class="fw-bold mb-2">Plus de critères</summary>
+    <div class="row g-3">
+        <div class="col-md-4">{{ form_row(form.vaccination) }}</div>
+        <div class="col-md-4">{{ form_row(form.sterilized) }}</div>
+        <div class="col-md-4">{{ form_row(form.dewormed) }}</div>
     </div>
-    <div class="col">
-        {{ form_row(form.color) }}
+    <div class="row g-3">
+        <div class="col-md-4">{{ form_row(form.provider) }}</div>
     </div>
-</div>
+    <div class="row g-3">
+        <div class="col-md-4">{{ form_row(form.fur) }}</div>
+        <div class="col-md-4">{{ form_row(form.color) }}</div>
+        <div class="col-md-4">{{ form_row(form.goodWith) }}</div>
+    </div>
+</details>
 
-<div class="row">
-    <div class="col">
-        {{ form_row(form.dogsAffinities) }}
-    </div>
-    <div class="col">
-        {{ form_row(form.catsAffinities) }}
-    </div>
-    <div class="col">
-        {{ form_row(form.childAffinities) }}
-    </div>
-
-<div class="row">
-    <div class="col">
-        {{ form_row(form.addressLine1) }}
-        {# Champs cachés lat/lng #}
-        {{ form_row(form.geoLat) }}
-        {{ form_row(form.geoLng) }}
-    </div>
+<div class="d-flex gap-2 mt-3">
+    <button type="submit" class="aaf-btn aaf-btn--primary">Rechercher</button>
+    <a class="aaf-btn aaf-btn--ghost" href="{{ path('animal_search', listing ? {listing: listing} : {}) }}">Effacer les critères</a>
 </div>
-<div class="row">
-    <div class="col">
-        <div id="geocodeStatus" class="small text-muted mt-1"></div>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col">
-        {{ form_row(form.search) }}
-    </div>
-</div>
-
-    {% include 'includes/_geocode_js.html.twig' %}
-{{ form_end(form) }}
+{{ form_end(form, {render_rest: false}) }}

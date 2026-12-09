@@ -8,7 +8,7 @@
 {% block title %}Demande pour {{ animal.name }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    {% set mainPath = constant('App\\Entity\\AdoptionRequest\\AdoptionRequestStatus::MAIN_PATH') %}
+    {% set mainPath = adoptionRequest.mainPath %}
     {% set progress = adoptionRequest.progressIndex %}
     {% set stopped = status.value in ['refused', 'cancelled', 'waitlisted'] %}
     {% set waitingPosition = null %}
@@ -20,13 +20,17 @@
                 <span class="aaf-eyebrow">Demande pour {{ animal.name }}</span>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <h1 class="aaf-page-head__title mb-0">
-                        {{ isManager ? adopter.firstName ~ ' ' ~ adopter.name : 'Ta demande d\'adoption' }}
+                        {{ isManager ? adopter.firstName ~ ' ' ~ adopter.name : (adoptionRequest.foster ? 'Ta proposition d\'accueil' : 'Ta demande d\'adoption') }}
                     </h1>
+                    {% include 'components/badge.html.twig' with { label: adoptionRequest.kind.label, tone: adoptionRequest.foster ? 'info' : 'brand' } only %}
                     {% include 'components/badge.html.twig' with { label: status.label, tone: status.tone } only %}
                 </div>
                 <p class="aaf-page-head__sub">Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</p>
             </div>
             <div class="aaf-page-head__actions">
+                {% if status.value in ['accepted', 'adopted'] %}
+                    <a href="{{ path('adoption-request_contract', {id: adoptionRequest.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--sm">{{ ui.icon('clipboard-list', 16) }} Contrat d'adoption (PDF)</a>
+                {% endif %}
                 {% if isManager %}
                     <a href="{{ path('adoption-request_received') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('arrow-left', 16) }} Demandes reçues</a>
                 {% else %}
@@ -87,15 +91,28 @@
                         <h2 class="aaf-panel__title">{{ ui.icon('users', 18) }} Contact</h2>
                         <div class="aaf-meta">
                             <span class="aaf-meta__row">{{ ui.icon('mail', 18) }} <a href="mailto:{{ adopter.email }}">{{ adopter.email }}</a></span>
-                            {% if adoptionRequest.questionnaire.phone %}
-                                <span class="aaf-meta__row">{{ ui.icon('phone', 18) }} <a href="tel:{{ adoptionRequest.questionnaire.phone }}">{{ adoptionRequest.questionnaire.phone }}</a></span>
+                            {% if adoptionRequest.phone %}
+                                <span class="aaf-meta__row">{{ ui.icon('phone', 18) }} <a href="tel:{{ adoptionRequest.phone }}">{{ adoptionRequest.phone }}</a></span>
                             {% endif %}
                         </div>
                     </div>
                 {% endif %}
 
                 {% set q = adoptionRequest.questionnaire %}
-                {% if q.filled %}
+                {% if adoptionRequest.answers is not null %}
+                    <div class="aaf-panel">
+                        <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Questionnaire</h2>
+                        <dl class="mb-0">
+                            {% for answer in adoptionRequest.answers %}
+                                <dt>{{ answer.label }}</dt>
+                                <dd>
+                                    {% if answer.value is iterable %}{{ answer.value is empty ? '—' : answer.value|join(', ') }}
+                                    {% else %}{{ answer.value is null ? '—' : answer.value|nl2br }}{% endif %}
+                                </dd>
+                            {% endfor %}
+                        </dl>
+                    </div>
+                {% elseif q.filled %}
                     <div class="aaf-panel">
                         <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Questionnaire</h2>
                         <dl class="mb-0">
@@ -105,6 +122,10 @@
                             {% if q.otherPets %}<dt>Autres animaux</dt><dd>{{ q.otherPets|nl2br }}</dd>{% endif %}
                             {% if q.experience %}<dt>Expérience</dt><dd>{{ q.experience|nl2br }}</dd>{% endif %}
                             {% if q.availability %}<dt>Disponibilités</dt><dd class="mb-0">{{ q.availability|nl2br }}</dd>{% endif %}
+                            {% if q.fosterDuration %}<dt>Durée d'accueil possible</dt><dd>{{ q.fosterDuration.label }}</dd>{% endif %}
+                            {% if q.fosterFrom %}<dt>Disponible à partir du</dt><dd>{{ q.fosterFrom|date('d/m/Y') }}</dd>{% endif %}
+                            {% if q.canTravel is not null %}<dt>Déplacements (vétérinaire, rencontres)</dt><dd>{{ q.canTravel ? 'Oui' : 'Non' }}</dd>{% endif %}
+                            {% if q.fosterExperience %}<dt>Expérience d'accueil</dt><dd>{{ q.fosterExperience|nl2br }}</dd>{% endif %}
                         </dl>
                     </div>
                 {% endif %}

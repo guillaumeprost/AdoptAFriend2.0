@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Formulaires • {{ organisation.name }}{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <span class="aaf-eyebrow">{{ organisation.name }}</span>
+                <h1 class="aaf-page-head__title">Formulaires de demande</h1>
+                <p class="aaf-page-head__sub">Les questions posées aux personnes qui demandent à adopter ou accueillir un de vos animaux. Sans formulaire actif, le questionnaire standard est utilisé.</p>
+            </div>
+            <a class="aaf-btn aaf-btn--primary aaf-btn--pill" href="{{ path('organisation_forms_new') }}">Nouveau formulaire</a>
+        </div>
+
+        <div class="aaf-panel">
+            <div class="aaf-table-wrap">
+                <table class="aaf-table">
+                    <thead><tr><th>Titre</th><th>Pour</th><th>Questions</th><th>État</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    {% for form in forms %}
+                        <tr>
+                            <td><a href="{{ path('organisation_forms_edit', {id: form.id}) }}">{{ form.title }}</a></td>
+                            <td>{{ form.kind.label }}</td>
+                            <td>{{ form.fields|length }}</td>
+                            <td>
+                                {% if form.active %}<span class="badge bg-success">Actif</span>{% else %}<span class="badge bg-secondary">Brouillon</span>{% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                {% for action, label in (form.active ? {deactivate: 'Désactiver'} : {activate: 'Activer'})|merge({duplicate: 'Dupliquer', delete: 'Supprimer'}) %}
+                                    <form method="post" action="{{ path('organisation_forms_action', {id: form.id, action: action}) }}" class="d-inline"
+                                          {% if action == 'delete' %}onsubmit="return confirm('Supprimer « {{ form.title|e('js') }} » ? Les demandes déjà reçues gardent leurs réponses.');"{% endif %}>
+                                        <input type="hidden" name="_token" value="{{ csrf_token('adoption-form') }}">
+                                        <button type="submit" class="btn btn-sm {{ action == 'delete' ? 'btn-outline-danger' : 'btn-outline-secondary' }}" aria-label="{{ label }} {{ form.title }}">{{ label }}</button>
+                                    </form>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-muted">Aucun formulaire : vos demandes utilisent le questionnaire standard (logement, jardin, enfants, temps seul, expérience, disponibilités, téléphone).</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}

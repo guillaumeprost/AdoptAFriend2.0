@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mot de passe oublié • Adopt a Friend{% endblock %}
+
+{% block content %}
+    {% embed 'reset_password/_card.html.twig' %}
+        {% block heading %}Mot de passe oublié ?{% endblock %}
+        {% block sub %}Indique l'adresse e-mail de ton compte : on t'envoie un lien pour choisir un nouveau mot de passe.{% endblock %}
+        {% block card %}
+            {{ form_start(requestForm, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_row(requestForm.email) }}
+                <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">Envoyer le lien</button>
+            {{ form_end(requestForm) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

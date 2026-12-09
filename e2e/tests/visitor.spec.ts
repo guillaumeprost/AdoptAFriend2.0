@@ -17,7 +17,7 @@ test.describe('Visiteur', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Rex' })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('Mâle');
     await expect(page.getByRole('main')).toContainText('Lyon');
-    await expect(page.getByRole('link', { name: SHELTER })).toBeVisible();
+    await expect(page.getByRole('link', { name: SHELTER, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Envoyer ma demande' })).toBeVisible();
 
     expect(errors, 'no JavaScript error').toEqual([]);
@@ -45,4 +45,20 @@ test.describe('Visiteur', () => {
     await expect(page).toHaveURL(/\/register/);
     await expect(page.getByText('Crée un compte ou connecte-toi')).toBeVisible();
   });
+});
+
+test('le visiteur filtre les annonces des associations et des particuliers (#11)', async ({ page }) => {
+  await page.goto('/animal/search');
+  const providers = page.getByRole('combobox', { name: 'Proposé par' });
+  await page.getByText('Plus de critères').click();
+  await providers.selectOption({ label: 'Un particulier' });
+  await page.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await expect(page).toHaveURL(/provider=individual/);
+  await expect(page.locator('[title="Proposé par"]').filter({ hasText: SHELTER })).toHaveCount(0);
+
+  await page.goto('/animal/search?provider=organisation');
+  await expect(page.getByRole('combobox', { name: 'Proposé par' })).toHaveValue('organisation');
+  await expect(page.locator('[title="Proposé par"]').filter({ hasText: 'Particulier' })).toHaveCount(0);
+  await page.getByRole('link', { name: /Rex/ }).first().click();
+  await expect(page.getByLabel('Proposé par une association')).toContainText(SHELTER);
 });

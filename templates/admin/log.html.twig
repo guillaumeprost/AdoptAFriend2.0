@@ -1,0 +1,8 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block admin_title %}Journal des actions{% endblock %}
+
+{% block admin_content %}
+    <p class="text-muted">Les 200 dernières actions sensibles du back-office et de la console.</p>
+    {{ include('admin/_log_table.html.twig') }}
+{% endblock %}
