@@ -35,6 +35,10 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Rector
+- Automated refactoring configured in `rector.php` (PHP 8.4, Symfony, Doctrine, PHPUnit sets, dead code, code quality, types).
+- `composer rector` shows the changes (dry run), `composer rector:fix` applies them. Run the tests afterwards.
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.
