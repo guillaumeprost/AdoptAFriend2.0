@@ -58,3 +58,18 @@ export async function openAccountMenu(page: Page, firstName: string, link: strin
 export const AdoptionWorkflowMessage = {
   closedBecauseAdopted: "L'animal a été adopté par une autre famille. Merci pour ta demande !",
 };
+
+/** Creates an account through the sign-up form and logs in with it. */
+export async function signUpAndLogIn(page: Page, firstName: string, name: string): Promise<string> {
+  const email = `${firstName.toLowerCase()}-${unique()}@e2e.test`;
+  await page.goto('/register');
+  await page.getByRole('textbox', { name: /^Nom/ }).fill(name);
+  await page.getByRole('textbox', { name: /^Prénom/ }).fill(firstName);
+  await page.getByRole('textbox', { name: /^Email/ }).fill(email);
+  await page.getByRole('textbox', { name: /^Mot de passe/ }).fill(PASSWORD);
+  await page.getByRole('checkbox', { name: /conditions d'utilisation/ }).check();
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByText(`Bienvenue ${firstName} ${name}`)).toBeVisible();
+  await logIn(page, email);
+  return email;
+}

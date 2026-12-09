@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
+use App\Repository\MembershipRequestRepository;
 use App\Entity\Organisation;
 use App\Entity\User;
 use App\Form\Type\OrganisationType;
@@ -14,7 +15,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,7 +29,7 @@ class OrganisationController extends AbstractController
     {
     }
     #[Route('/dashboard', name: 'dashboard')]
-    public function dashboard(#[CurrentUser] User $user, AdoptionRequestRepository $requests): Response
+    public function dashboard(#[CurrentUser] User $user, AdoptionRequestRepository $requests, MembershipRequestRepository $membershipRequests): Response
     {
         $organisation = $user->getOrganisation();
 
@@ -42,6 +44,7 @@ class OrganisationController extends AbstractController
             'openReceived' => array_slice($openReceived, 0, 5),
             'openReceivedCount' => count($openReceived),
             'counts' => $requests->countReceivedByStatus($user),
+            'pendingJoinRequests' => $membershipRequests->countPendingFor($organisation),
         ]);
     }
 
@@ -118,15 +121,7 @@ class OrganisationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $organisation = $form->getData();
 
-            if ($form->get('logo')->getData()) {
-                $organisation->setLogo(
-                    $this->fileService->addNewFile(
-                        $form->get('logo')->getData(),
-                        'organisation/logo'
-                    )
-                );
-            }
-            $this->fileService->addOrganisationImages($organisation);
+            $this->storeUploads($form, $organisation);
 
             $organisation->addUser($user);
             $user->setOrganisation($organisation);
@@ -160,13 +155,7 @@ class OrganisationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $organisation = $form->getData();
 
-            if ($organisation->getLogo()) {
-                $organisation->setLogo(
-                    new File($this->getParameter('kernel.project_dir') . '/public/' . $organisation->getLogo())
-                );
-            }
-
-            $this->fileService->addOrganisationImages($organisation);
+            $this->storeUploads($form, $organisation);
 
             $this->doctrine->getManager()->flush();
 
@@ -175,32 +164,39 @@ class OrganisationController extends AbstractController
         }
 
         return $this->render('organisation/update.html.twig', [
+            'organisation' => $organisation,
             'form' => $form->createView(),
         ]);
     }
 
-    #[Route('/{id}', name: 'display')]
-    public function display(Organisation $organisation): Response
+    /** Logo and photos come from unmapped fields (#14): the entity stores file names. */
+    private function storeUploads(FormInterface $form, Organisation $organisation): void
     {
-        return $this->render('organisation/display.html.twig', [
-            'organisation' => $organisation,
-        ]);
-    }
-
-
-    #[Route('/join/{id}', name: 'join')]
-    public function join(Organisation $organisation): Response
-    {
-        $user = $this->getUser();
-        assert($user instanceof User);
-
-        if ($user->getOrganisation() instanceof Organisation) {
-            throw new \Exception('You already have an organisation');
+        $logo = $form->get('logoFile')->getData();
+        if ($logo instanceof UploadedFile) {
+            $organisation->setLogo($this->fileService->replace($organisation->getLogo(), $logo, 'organisation/logo'));
+        } elseif ($form->has('removeLogo') && $form->get('removeLogo')->getData() === true) {
+            $this->fileService->delete($organisation->getLogo(), 'organisation/logo');
+            $organisation->setLogo(null);
         }
 
-        $organisation->addUser($this->getUser());
-        $this->doctrine->getManager()->flush();
+        $organisation->setImages($this->fileService->updateImages(
+            $organisation->getImages(),
+            $form->has('removeImages') ? $form->get('removeImages')->getData() : [],
+            $form->get('newImages')->getData() ?? [],
+            'organisation/images',
+        ));
+    }
 
-        return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
+    #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]
+    public function display(Organisation $organisation, MembershipRequestRepository $membershipRequests): Response
+    {
+        $user = $this->getUser();
+
+        return $this->render('organisation/display.html.twig', [
+            'organisation' => $organisation,
+            // The visitor's pending request to join, if any.
+            'myJoinRequest' => $user instanceof User ? $membershipRequests->findPendingOf($user, $organisation) : null,
+        ]);
     }
 }
