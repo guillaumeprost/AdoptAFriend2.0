@@ -106,8 +106,15 @@ class OrganisationController extends AbstractController
         $user = $this->getUser();
         assert($user instanceof User);
 
-        if ($user->getOrganisation() instanceof Organisation) {
-            throw new \Exception('You already have an organisation');
+        // One association per account (#108): say so instead of a 500.
+        if (($current = $user->getOrganisation()) instanceof Organisation) {
+            $this->addFlash('warning', sprintf(
+                'Tu fais déjà partie de %s : un compte ne peut appartenir qu\'à une association. Pour en créer une autre, quitte d\'abord %s depuis la page Équipe.',
+                $current->getName(),
+                $current->getName(),
+            ));
+
+            return $this->redirectToRoute('organisation_dashboard');
         }
 
         $organisation = new Organisation();
