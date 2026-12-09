@@ -2,6 +2,7 @@
 
 namespace App\Repository\Animal;
 
+use SortDirection;
 use App\Animal\Species;
 use App\Entity\Animal\Cat;
 
@@ -9,7 +10,6 @@ use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
 use App\Model\SearchAnimal;
 use App\Utils\Animal\Affinities;
-use Doctrine\Common\Collections\Order;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 
@@ -110,10 +110,10 @@ class AnimalRepository extends EntityRepository
                 ->andWhere("ST_DWithin($point, ST_GeogFromText(:wkt), :meters) = true")
                 ->setParameter('wkt', sprintf('SRID=4326;POINT(%F %F)', $searchAnimal->geoLng, $searchAnimal->geoLat))
                 ->setParameter('meters', $searchAnimal->radiusKm * 1000)
-                ->addOrderBy('dist', 'ASC');
+                ->addOrderBy('dist', SortDirection::Ascending);
         }
         // Newest first; the id keeps the order stable between pages.
-        $queryBuilder->addOrderBy('animal.createdAt', 'DESC')->addOrderBy('animal.id', 'DESC');
+        $queryBuilder->addOrderBy('animal.createdAt', SortDirection::Descending)->addOrderBy('animal.id', SortDirection::Descending);
 
         $query = $queryBuilder->getQuery()
             ->setFirstResult($pageSize * ($page - 1))
@@ -140,7 +140,7 @@ class AnimalRepository extends EntityRepository
             ->setParameter('organisation', $animal->getOrganisation())
             ->setParameter('animal', $animal)
             ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED])
-            ->addOrderBy('animal.createdAt', Order::Descending->value)
+            ->addOrderBy('animal.createdAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -152,7 +152,7 @@ class AnimalRepository extends EntityRepository
             ->createQueryBuilder('animal')
             ->andWhere('animal.status != :deleted')
             ->setParameter('deleted', Animal::STATUS_DELETED)
-            ->addOrderBy('animal.createdAt', 'ASC')
+            ->addOrderBy('animal.createdAt', SortDirection::Ascending)
             ->setMaxResults($pageSize)
             ->getQuery()
             ->getResult();
@@ -164,7 +164,7 @@ class AnimalRepository extends EntityRepository
             ->createQueryBuilder('animal')
             ->andWhere('animal.status != :deleted')
             ->setParameter('deleted', Animal::STATUS_DELETED)
-            ->addOrderBy('animal.birthDate', Order::Descending->value)
+            ->addOrderBy('animal.birthDate', SortDirection::Descending)
             ->setMaxResults($pageSize)
             ->getQuery()
             ->getResult();

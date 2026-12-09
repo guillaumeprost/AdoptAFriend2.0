@@ -152,7 +152,7 @@ class Organisation
         $animals = $this->animals;
 
         return $animals->matching(
-            Criteria::create(true)->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+            Criteria::create()->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
         );
     }
 

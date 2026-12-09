@@ -2,6 +2,7 @@
 
 namespace App\Entity\AdoptionRequest;
 
+use SortDirection;
 use App\Entity\AdoptionRequest\Questionnaire\Questionnaire;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
@@ -58,12 +59,12 @@ class AdoptionRequest
 
     /** @var Collection<int, Comment> */
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: Comment::class, orphanRemoval: true)]
-    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
     private Collection $comments;
 
     /** @var Collection<int, StatusChange> */
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: StatusChange::class, cascade: ['persist'])]
-    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
     private Collection $statusChanges;
 
     /** @param list<array{label: string, type: string, value: string|list<string>|null}> $answers */

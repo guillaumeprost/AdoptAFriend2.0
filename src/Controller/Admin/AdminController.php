@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use SortDirection;
 use App\Admin\AdminAudit;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
@@ -69,7 +70,7 @@ final class AdminController extends AbstractController
     public function users(Request $request): Response
     {
         $q = trim($request->query->getString('q'));
-        $qb = $this->em->createQueryBuilder()->select('u')->from(User::class, 'u')->orderBy('u.id', 'DESC');
+        $qb = $this->em->createQueryBuilder()->select('u')->from(User::class, 'u')->orderBy('u.id', SortDirection::Descending);
         if ($q !== '') {
             $qb->andWhere('LOWER(u.email) LIKE :q OR LOWER(u.name) LIKE :q OR LOWER(u.firstName) LIKE :q')
                 ->setParameter('q', '%' . mb_strtolower(addcslashes($q, '%_')) . '%');
@@ -139,7 +140,7 @@ final class AdminController extends AbstractController
         $q = trim($request->query->getString('q'));
         $qb = $this->em->createQueryBuilder()
             ->select('o')->from(Organisation::class, 'o')
-            ->orderBy('o.name', 'ASC');
+            ->orderBy('o.name', SortDirection::Ascending);
         if ($q !== '') {
             $qb->andWhere('LOWER(o.name) LIKE :q')->setParameter('q', '%' . mb_strtolower(addcslashes($q, '%_')) . '%');
         }
@@ -157,7 +158,7 @@ final class AdminController extends AbstractController
         $qb = $this->em->createQueryBuilder()
             ->select('a', 'o')->from(Animal::class, 'a')
             ->leftJoin('a.organisation', 'o')
-            ->orderBy('a.id', 'DESC');
+            ->orderBy('a.id', SortDirection::Descending);
         if ($q !== '') {
             $qb->andWhere('LOWER(a.name) LIKE :q')->setParameter('q', '%' . mb_strtolower(addcslashes($q, '%_')) . '%');
         }
@@ -249,7 +250,7 @@ final class AdminController extends AbstractController
             ->select('r', 'a', 'u')->from(AdoptionRequest::class, 'r')
             ->join('r.animal', 'a')
             ->join('r.adopter', 'u')
-            ->orderBy('r.id', 'DESC');
+            ->orderBy('r.id', SortDirection::Descending);
         if ($status !== null) {
             $qb->andWhere('r.status = :status')->setParameter('status', $status);
         }

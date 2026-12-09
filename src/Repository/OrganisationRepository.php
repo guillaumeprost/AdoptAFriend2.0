@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Model\SearchOrganisation;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -44,7 +45,7 @@ class OrganisationRepository extends EntityRepository
     {
         return $this
             ->createQueryBuilder('organisation')
-            ->addOrderBy('organisation.createdAt', 'ASC')
+            ->addOrderBy('organisation.createdAt', SortDirection::Ascending)
             ->setMaxResults($pageSize)
             ->getQuery()
             ->getResult();

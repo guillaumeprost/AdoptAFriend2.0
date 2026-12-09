@@ -76,9 +76,9 @@ final class AccountEmailTest extends DatabaseWebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-success', 'Nouvel e-mail de confirmation envoyé');
 
-        // Asking again right away: no second email.
+        // Asking again right away: no second email (since Symfony 8.2 the count covers the whole test).
         $this->resend();
-        self::assertEmailCount(0);
+        self::assertEmailCount(1);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-warning[role="alert"]', 'Patiente une minute');
 
