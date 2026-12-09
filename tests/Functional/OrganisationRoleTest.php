@@ -136,8 +136,12 @@ final class OrganisationRoleTest extends DatabaseWebTestCase
     {
         $this->client->loginUser($this->admin);
 
-        $this->changeRole('Admin admin', 'volunteer');
-        self::assertSelectorTextContains('.alert-warning', 'Il faut au moins un administrateur');
+        // No form to change one's own role (#107), and a forged request is refused.
+        $crawler = $this->client->request('GET', '/organisation/team');
+        self::assertCount(0, $crawler->filter('button[aria-label="Changer le rôle de Admin admin"]'));
+        $this->client->request('POST', '/organisation/member/' . $this->admin->getId() . '/role', ['_token' => $this->csrf($crawler), 'role' => 'volunteer']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-warning', 'Tu ne peux pas changer ton propre rôle');
         self::assertSame(OrganisationRole::Admin, $this->reload($this->admin)->organisationRole);
 
         $crawler = $this->client->request('GET', '/organisation/team');
@@ -146,10 +150,21 @@ final class OrganisationRoleTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('.alert-warning', 'Tu es le dernier administrateur');
         self::assertNotNull($this->reload($this->admin)->getOrganisation());
 
-        // With a second administrator, the first one can step down or leave.
+        // With a second administrator, the first one can be made a volunteer by them.
         $this->changeRole('Volunteer volunteer', 'admin');
+        $this->client->loginUser($this->reload($this->volunteer));
         $this->changeRole('Admin admin', 'volunteer');
         self::assertSame(OrganisationRole::Volunteer, $this->reload($this->admin)->organisationRole);
+    }
+
+    /** #107: the member routes are behind the firewall like the rest of the team pages. */
+    public function testAnonymousVisitorsCannotReachTheMemberRoutes(): void
+    {
+        foreach (['role', 'remove'] as $action) {
+            $this->client->request('POST', '/organisation/member/' . $this->volunteer->getId() . '/' . $action, ['role' => 'admin']);
+            self::assertResponseRedirects('/login');
+        }
+        self::assertSame(OrganisationRole::Volunteer, $this->reload($this->volunteer)->organisationRole);
     }
 
     public function testDeletingAnAssociationKeepsTheAccounts(): void
