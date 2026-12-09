@@ -122,6 +122,7 @@
                     </tbody>
                 </table>
             </div>
+            {{ include('components/pagination.html.twig', {page: page, pageCount: pageCount, total: resultCount, route: 'adoption-request_received', params: filter.toQuery(), label: 'Pagination des demandes'}) }}
         {% else %}
             <div class="aaf-empty">
                 <div class="aaf-empty__icon">{{ ui.icon('inbox', 26) }}</div>

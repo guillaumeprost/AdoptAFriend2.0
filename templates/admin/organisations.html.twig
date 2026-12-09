@@ -32,5 +32,5 @@
             </tbody>
         </table>
     </div>
-    {{ include('admin/_pagination.html.twig', {route: 'admin_organisations', params: q ? {q: q} : {}}) }}
+    {{ include('components/pagination.html.twig', {route: 'admin_organisations', params: q ? {q: q} : {}}) }}
 {% endblock %}

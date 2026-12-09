@@ -33,5 +33,5 @@
             </tbody>
         </table>
     </div>
-    {{ include('admin/_pagination.html.twig', {route: 'admin_adoption_requests', params: status ? {status: status.value} : {}}) }}
+    {{ include('components/pagination.html.twig', {route: 'admin_adoption_requests', params: status ? {status: status.value} : {}}) }}
 {% endblock %}

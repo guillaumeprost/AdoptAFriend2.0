@@ -6,6 +6,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Repository\MembershipRequestRepository;
 use App\Entity\Organisation;
+use App\Repository\Animal\AnimalRepository;
 use App\Entity\OrganisationRole;
 use App\Entity\User;
 use App\Form\Type\OrganisationType;
@@ -26,11 +27,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/organisation', name: 'organisation_')]
 class OrganisationController extends AbstractController
 {
+    /** Animals per page of the association's dashboard (#106). */
+    public const int DASHBOARD_ANIMALS_PAGE_SIZE = 12;
+
     public function __construct(private readonly ManagerRegistry $doctrine, private readonly FileService $fileService)
     {
     }
     #[Route('/dashboard', name: 'dashboard')]
-    public function dashboard(#[CurrentUser] User $user, AdoptionRequestRepository $requests, MembershipRequestRepository $membershipRequests): Response
+    public function dashboard(Request $request, #[CurrentUser] User $user, AdoptionRequestRepository $requests, MembershipRequestRepository $membershipRequests): Response
     {
         $organisation = $user->getOrganisation();
 
@@ -38,12 +42,20 @@ class OrganisationController extends AbstractController
             return $this->redirectToRoute('organisation_create');
         }
 
-        $openReceived = $requests->findReceivedBy($user);
+        // The five latest requests, and the animals one page at a time (#106).
+        $animalsPage = max(1, $request->query->getInt('page', 1));
+        $animalRepository = $this->doctrine->getRepository(\App\Entity\Animal\Animal::class);
+        \assert($animalRepository instanceof AnimalRepository);
+        $animals = $animalRepository->paginateActiveOf($organisation, $animalsPage, self::DASHBOARD_ANIMALS_PAGE_SIZE);
 
         return $this->render('organisation/dashboard.html.twig', [
             'organisation' => $organisation,
-            'openReceived' => array_slice($openReceived, 0, 5),
-            'openReceivedCount' => count($openReceived),
+            'openReceived' => $requests->findReceivedBy($user, limit: 5),
+            'openReceivedCount' => $requests->countOpenReceivedBy($user),
+            'animals' => $animals,
+            'animalsCount' => count($animals),
+            'animalsPage' => $animalsPage,
+            'animalsPageCount' => (int) ceil(count($animals) / self::DASHBOARD_ANIMALS_PAGE_SIZE),
             'counts' => $requests->countReceivedByStatus($user),
             'pendingJoinRequests' => $membershipRequests->countPendingFor($organisation),
         ]);
