@@ -50,6 +50,18 @@ final class NotificationTest extends DatabaseWebTestCase
         self::assertMatchesRegularExpression('#href="http://localhost/adoption-request/\d+"#', (string) $email->getHtmlBody());
     }
 
+    public function testAMemberWhoLeftIsNoLongerNotified(): void
+    {
+        $this->shelter->removeUser($this->member); // published Rex, then left the association (#11)
+        $this->em->flush();
+
+        $this->submit($this->adopter);
+
+        self::assertSame([], $this->titlesFor($this->member));
+        self::assertSame(['Nouvelle demande d\'adoption pour Rex'], $this->titlesFor($this->colleague));
+        self::assertEmailCount(1);
+    }
+
     public function testEachStepIsToldToTheAdopterButNotToTheMemberWhoMadeIt(): void
     {
         $request = $this->submit($this->adopter);

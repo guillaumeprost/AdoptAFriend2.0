@@ -183,6 +183,10 @@ final class AdoptionWorkflow
             $managers[] = $member;
         }
 
-        return array_values(array_filter($managers, fn ($user) => $user instanceof User));
+        // Same rule as the voter (#11): an association's animal is followed by its
+        // current members only, not by a member who published it and has left.
+        $managers = array_filter($managers, fn ($user) => $user instanceof User && AnimalVoter::canManage($user, $animal));
+
+        return array_values(array_unique($managers, SORT_REGULAR));
     }
 }
