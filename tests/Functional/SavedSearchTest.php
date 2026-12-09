@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use App\Entity\Alert\AlertFrequency;
 use App\Entity\Alert\SavedSearch;
 use App\Entity\Animal\Animal;
@@ -63,7 +64,9 @@ final class SavedSearchTest extends DatabaseWebTestCase
         $form = $crawler->filter('button[aria-label="Enregistrer l\'alerte Chiens"]')->form();
         $form['name'] = 'Mes toutous';
         $form['frequency'] = 'immediate';
-        $form['enabled']->untick();
+        $enabled = $form['enabled'];
+        self::assertInstanceOf(ChoiceFormField::class, $enabled);
+        $enabled->untick();
         $this->client->submit($form);
         self::assertResponseRedirects('/alerts');
 
