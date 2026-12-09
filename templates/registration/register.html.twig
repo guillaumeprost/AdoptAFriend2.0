@@ -42,26 +42,30 @@
                             <div class="row g-3 mt-0">
                                 <div class="col-sm-6">{{ form_row(registrationForm.plainPassword.first, {
                                     label: 'Mot de passe',
-                                    attr: { placeholder: '••••••••', autocomplete: 'new-password' }
+                                    help: '8 caractères minimum',
+                                    attr: { autocomplete: 'new-password' }
                                 }) }}</div>
                                 <div class="col-sm-6">{{ form_row(registrationForm.plainPassword.second, {
                                     label: 'Confirmer le mot de passe',
-                                    attr: { placeholder: '••••••••', autocomplete: 'new-password' }
+                                    attr: { autocomplete: 'new-password' }
                                 }) }}</div>
                             </div>
                         {% elseif registrationForm.plainPassword is defined %}
                             <div class="mt-3">
                                 {{ form_row(registrationForm.plainPassword, {
                                     label: 'Mot de passe',
-                                    attr: { placeholder: '••••••••', autocomplete: 'new-password' }
+                                    help: '8 caractères minimum',
+                                    attr: { autocomplete: 'new-password' }
                                 }) }}
                             </div>
                         {% endif %}
 
                         {% if registrationForm.agreeTerms is defined %}
                             <div class="mt-3">
+                                {# The terms open in a new tab, so the form keeps what was typed (#104). #}
                                 {{ form_row(registrationForm.agreeTerms, {
-                                    label: "J'accepte les conditions d'utilisation"
+                                    label: "J'accepte les <a href=\"" ~ path('page_legal') ~ "#conditions\" target=\"_blank\" rel=\"noopener\">conditions d'utilisation</a>",
+                                    label_html: true
                                 }) }}
                             </div>
                         {% endif %}

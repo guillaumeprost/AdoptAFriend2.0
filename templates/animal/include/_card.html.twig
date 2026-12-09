@@ -1,6 +1,6 @@
 {# Carte animal — mappe l'entité Animal sur le composant PetCard du design system. #}
 {% set discriminator = constant('DISCRIMINATOR', animal) %}
-{# sex: null when unknown, so the card shows no chip (#103). #}
+{# sex and affinities: null when unknown, so the card shows nothing for them (#103, #104). #}
 {% set pet = {
     name: animal.name,
     species: discriminator in ['dog', 'cat'] ? discriminator : 'other',
@@ -10,9 +10,9 @@
     photo: animal_photo(animal),
     status: (animal.forAdoption ? ['adoption'] : [])|merge(animal.forFoster ? ['foster'] : []),
     flag: animal.status == 'adopted' ? 'adopted' : null,
-    ok_dogs: animal.dogsAffinities is null ? null : (animal.dogsAffinities.value == 'Bonne'),
-    ok_cats: animal.catsAffinities is null ? null : (animal.catsAffinities.value == 'Bonne'),
-    ok_kids: animal.childAffinities is null ? null : (animal.childAffinities.value == 'Bonne'),
+    ok_dogs: animal.dogsAffinities.value|default('Inconnue') == 'Inconnue' ? null : (animal.dogsAffinities.value == 'Bonne'),
+    ok_cats: animal.catsAffinities.value|default('Inconnue') == 'Inconnue' ? null : (animal.catsAffinities.value == 'Bonne'),
+    ok_kids: animal.childAffinities.value|default('Inconnue') == 'Inconnue' ? null : (animal.childAffinities.value == 'Bonne'),
     vaccinated: animal.vaccination,
     sterilized: animal.sterilized,
 } %}

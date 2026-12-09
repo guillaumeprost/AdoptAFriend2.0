@@ -241,8 +241,15 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   &__actions { margin-left: auto; display: flex; gap: 10px; }
-  // On the dark bottom of the banner, the plain buttons ("Signaler") must stay readable.
-  &__actions .aaf-btn--ghost { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.6); }
+  // On the photo, the plain buttons ("Signaler") get their own dark backing:
+  // white on it stays readable whatever the picture (#104).
+  &__actions .aaf-btn--ghost {
+    color: #fff;
+    background: rgba(17, 22, 19, 0.62);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    &:hover, &:focus-visible { color: #fff; background: rgba(17, 22, 19, 0.8); }
+  }
 }
 @media (max-width: 575.98px) {
   .aaf-orgbanner__actions { margin-left: 0; }
