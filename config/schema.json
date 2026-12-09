@@ -9688,6 +9688,11 @@
                         "default": null,
                         "description": "The Sass binary to use"
                     },
+                    "search_for_binary": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": true,
+                        "description": "Whether to search for the Sass binary in the system PATH"
+                    },
                     "sass_options": {
                         "$ref": "#/$defs/types/object_null",
                         "properties": {
