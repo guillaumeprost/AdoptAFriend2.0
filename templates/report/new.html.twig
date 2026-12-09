@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Signaler « {{ targetName }} » • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="aaf-page-head">
+                    <div>
+                        <span class="aaf-eyebrow">{{ report.animal ? 'Annonce' : 'Association' }}</span>
+                        <h1 class="aaf-page-head__title">Signaler « {{ targetName }} »</h1>
+                        <p class="aaf-page-head__sub">Ton signalement est lu par l'équipe de modération ; la personne qui a publié {{ report.animal ? 'l\'annonce' : 'la fiche' }} ne voit pas qui l'a signalé{{ report.animal ? 'e' }}. En cas d'urgence pour un animal, contacte la police ou la gendarmerie (17).</p>
+                    </div>
+                </div>
+                <div class="aaf-panel aaf-form">
+                    {{ form_start(form) }}
+                    {{ form_row(form.reason) }}
+                    {{ form_row(form.message) }}
+                    {% if form.contactEmail is defined %}{{ form_row(form.contactEmail) }}{% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--pill">Envoyer le signalement</button>
+                        <a class="aaf-btn aaf-btn--ghost" href="{{ backUrl }}">Annuler</a>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

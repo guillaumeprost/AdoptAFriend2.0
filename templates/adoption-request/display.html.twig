@@ -67,15 +67,28 @@
                         <h2 class="aaf-panel__title">{{ ui.icon('users', 18) }} Contact</h2>
                         <div class="aaf-meta">
                             <span class="aaf-meta__row">{{ ui.icon('mail', 18) }} <a href="mailto:{{ adopter.email }}">{{ adopter.email }}</a></span>
-                            {% if adoptionRequest.questionnaire.phone %}
-                                <span class="aaf-meta__row">{{ ui.icon('phone', 18) }} <a href="tel:{{ adoptionRequest.questionnaire.phone }}">{{ adoptionRequest.questionnaire.phone }}</a></span>
+                            {% if adoptionRequest.phone %}
+                                <span class="aaf-meta__row">{{ ui.icon('phone', 18) }} <a href="tel:{{ adoptionRequest.phone }}">{{ adoptionRequest.phone }}</a></span>
                             {% endif %}
                         </div>
                     </div>
                 {% endif %}
 
                 {% set q = adoptionRequest.questionnaire %}
-                {% if q.filled %}
+                {% if adoptionRequest.answers is not null %}
+                    <div class="aaf-panel">
+                        <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Questionnaire</h2>
+                        <dl class="mb-0">
+                            {% for answer in adoptionRequest.answers %}
+                                <dt>{{ answer.label }}</dt>
+                                <dd>
+                                    {% if answer.value is iterable %}{{ answer.value is empty ? '—' : answer.value|join(', ') }}
+                                    {% else %}{{ answer.value is null ? '—' : answer.value|nl2br }}{% endif %}
+                                </dd>
+                            {% endfor %}
+                        </dl>
+                    </div>
+                {% elseif q.filled %}
                     <div class="aaf-panel">
                         <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} Questionnaire</h2>
                         <dl class="mb-0">

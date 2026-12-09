@@ -24,6 +24,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     use IdTrait;
     use TimestampableEntity;
 
+    public const ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
+
     #[ORM\Column(length: 180, unique: true)]
     public private(set) string $email;
 
@@ -42,9 +44,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     public private(set) bool $isVerified = false;
 
+    /** A disabled account cannot log in (super administration, #49). */
+    #[ORM\Column(options: ['default' => true])]
+    public private(set) bool $enabled = true;
+
+    /** Also receive the notifications by email (#15). */
+    #[ORM\Column(options: ['default' => true])]
+    public bool $emailNotifications = true;
+
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'users')]
-    #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true)]
+    #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Organisation $organisation = null;
+
+    /** Role in the organisation (#32), null without one. */
+    #[ORM\Column(nullable: true, enumType: OrganisationRole::class)]
+    public private(set) ?OrganisationRole $organisationRole = null;
 
     #[ORM\OneToMany(mappedBy: 'manager', targetEntity: Animal::class)]
     private Collection $animals;
@@ -116,6 +130,27 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function setEnabled(bool $enabled): static
+    {
+        $this->enabled = $enabled;
+        return $this;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return in_array(self::ROLE_SUPER_ADMIN, $this->roles, true);
+    }
+
+    public function setSuperAdmin(bool $superAdmin): static
+    {
+        $roles = array_values(array_diff($this->roles, [self::ROLE_SUPER_ADMIN]));
+        if ($superAdmin) {
+            $roles[] = self::ROLE_SUPER_ADMIN;
+        }
+        $this->roles = $roles;
+        return $this;
+    }
+
     public function eraseCredentials(): void {}
 
     public function getOrganisation(): ?Organisation
@@ -123,10 +158,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->organisation;
     }
 
-    public function setOrganisation(?Organisation $organisation): static
+    /** Joining makes a volunteer unless said otherwise; leaving drops the role. */
+    public function setOrganisation(?Organisation $organisation, OrganisationRole $role = OrganisationRole::Volunteer): static
     {
         $this->organisation = $organisation;
+        $this->organisationRole = $organisation === null ? null : $role;
+
         return $this;
+    }
+
+    public function setOrganisationRole(OrganisationRole $role): static
+    {
+        if ($this->organisation === null) {
+            throw new \LogicException('No role without an organisation.');
+        }
+        $this->organisationRole = $role;
+
+        return $this;
+    }
+
+    public function isAdminOf(?Organisation $organisation): bool
+    {
+        return $organisation !== null && $this->organisation === $organisation && $this->organisationRole === OrganisationRole::Admin;
     }
 
     public function getAnimals(): Collection
@@ -145,7 +198,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $animals = $this->animals;
 
         return $animals->matching(
-            Criteria::create(true)->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+            Criteria::create(true)
+                ->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+                // #11: personal animals, and those published for the current association;
+                // not those left behind in an association the user has left.
+                ->andWhere($this->organisation === null
+                    ? Criteria::expr()->isNull('organisation')
+                    : Criteria::expr()->orX(Criteria::expr()->isNull('organisation'), Criteria::expr()->eq('organisation', $this->organisation)))
         );
     }
 

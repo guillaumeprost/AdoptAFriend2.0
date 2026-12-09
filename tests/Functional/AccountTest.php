@@ -34,4 +34,16 @@ final class AccountTest extends DatabaseWebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-success', 'Content de te revoir');
     }
+
+    public function testAFailedLoginShowsAMessageButNoTechnicalDetails(): void
+    {
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Se connecter', ['_username' => 'nobody@example.com', '_password' => 'wrong']);
+        $this->client->followRedirect();
+
+        self::assertSelectorExists('.alert-danger');
+        // The authentication exception used to be printed under both fields, stack trace included.
+        self::assertSelectorNotExists('.aaf-field__error');
+        self::assertStringNotContainsString('Symfony\\Component\\Security', (string) $this->client->getResponse()->getContent());
+    }
 }

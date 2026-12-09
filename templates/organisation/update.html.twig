@@ -15,7 +15,17 @@
         <div class="row justify-content-center">
             <div class="col-lg-8">
                 <div class="aaf-panel aaf-form">
-                    {{ form(form) }}
+                    {{ form_start(form) }}
+                    {% if organisation.logo %}
+                        <div class="mb-2">
+                            <span class="form-label fw-bold d-block">Logo actuel</span>
+                            <img src="{{ asset('/upload/organisation/logo/' ~ organisation.logo) }}" alt="Logo actuel de {{ organisation.name }}"
+                                 class="rounded-3" style="width: 96px; height: 96px; object-fit: cover;">
+                        </div>
+                    {% endif %}
+                    {{ include('includes/_current-photos.html.twig', {field: form.removeImages ?? null, dir: 'organisation/images'}) }}
+                    {{ form_rest(form) }}
+                    {{ form_end(form) }}
                 </div>
             </div>
         </div>

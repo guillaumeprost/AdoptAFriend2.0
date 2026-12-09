@@ -2,6 +2,9 @@
 
 namespace App\Controller;
 
+use App\Entity\AdoptionForm\FormKind;
+use App\Form\Type\AdoptionRequest\CustomDemandType;
+use App\Repository\AdoptionFormRepository;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
@@ -37,7 +40,7 @@ class AdoptionRequestController extends AbstractController
     }
 
     #[Route('/create/{id}', name: 'create')]
-    public function create(Request $request, Animal $animal): Response
+    public function create(Request $request, Animal $animal, AdoptionFormRepository $forms): Response
     {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -69,9 +72,19 @@ class AdoptionRequestController extends AbstractController
         }
 
         $adoptionRequest = (new AdoptionRequest())->setKind($kind);
-        $form = $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest, ['kind' => $kind]);
+        // The association's own questions for this kind of request if it wrote some (#35), else the standard questionnaire.
+        $customForm = $forms->findActive($animal->getOrganisation(), $kind === RequestKind::Foster ? FormKind::Foster : FormKind::Adoption);
+        $form = $customForm !== null
+            ? $this->createForm(CustomDemandType::class, null, ['adoption_form' => $customForm])
+            : $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest, ['kind' => $kind]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($customForm !== null) {
+                /** @var array<string, mixed> $data */
+                $data = $form->getData();
+                $adoptionRequest->setDescription((string) $data['description']);
+                $adoptionRequest->answerForm($customForm, CustomDemandType::snapshot($customForm, $data));
+            }
             $this->workflow->submit($adoptionRequest, $user, $animal);
 
             $this->addFlash('success', 'Ta demande a été envoyée. Tu peux suivre son avancement ici.');
@@ -82,6 +95,7 @@ class AdoptionRequestController extends AbstractController
             'animal' => $animal,
             'kind' => $kind,
             'form' => $form,
+            'customForm' => $customForm,
         ]);
     }
 
@@ -132,6 +146,7 @@ class AdoptionRequestController extends AbstractController
             $comment->internal = $isManager && $comment->internal;
             $adoptionRequest->addComment($comment);
             $this->em->persist($comment);
+            $this->workflow->notifyMessage($adoptionRequest, (string) $comment->content, $user, $comment->internal);
             $this->em->flush();
 
             $this->addFlash('success', $comment->internal ? 'Ta note interne a été ajoutée.' : 'Ton message a été envoyé.');

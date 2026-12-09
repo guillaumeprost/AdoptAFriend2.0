@@ -32,6 +32,16 @@
         {% block header %}{% endblock %}
         
         <main class="flex-grow-1">
+            {% if app.user and not app.user.isVerified %}
+                <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0 rounded-0" role="status" aria-label="Adresse e-mail à confirmer">
+                    <i class="fas fa-envelope me-1"></i>
+                    <span>Confirme ton adresse e-mail grâce au lien envoyé à <strong>{{ app.user.email }}</strong>.</span>
+                    <form method="post" action="{{ path('verify_email_resend') }}" class="d-inline m-0">
+                        <input type="hidden" name="_token" value="{{ csrf_token('verify-email-resend') }}">
+                        <button type="submit" class="btn btn-link alert-link p-0 align-baseline">Renvoyer le lien</button>
+                    </form>
+                </div>
+            {% endif %}
             {% for label, messages in app.flashes %}
                 {% for message in messages %}
                     <div class="alert alert-{{ label }} alert-dismissible fade show bounce-in" role="alert">

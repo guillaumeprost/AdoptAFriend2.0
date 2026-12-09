@@ -1,0 +1,9 @@
+{% extends 'emails/_layout.html.twig' %}
+
+{% block body %}
+    <p>Bonjour {{ user.firstName }},</p>
+    <p style="font-size:17px;font-weight:bold;">{{ title }}</p>
+    {% if body %}<p style="white-space:pre-line;">{{ body }}</p>{% endif %}
+    {{ include('emails/_button.html.twig', {url: url, label: 'Voir sur Adopt a Friend'}) }}
+    <p style="font-size:12px;color:#777;">Tu ne veux plus recevoir ces e-mails ? Décoche « Recevoir les notifications par e-mail » dans <a href="{{ url('user_update') }}" style="color:#4e7259;">ton profil</a>.</p>
+{% endblock %}
