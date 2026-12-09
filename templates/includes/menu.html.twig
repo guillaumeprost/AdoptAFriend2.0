@@ -36,6 +36,16 @@
 
             <ul class="navbar-nav">
                 {% if app.user %}
+                    {% set unread = unread_notifications() %}
+                    <li class="nav-item">
+                        <a class="nav-link position-relative {{ currentRoute == 'notification_list' ? 'active' : '' }}" href="{{ path('notification_list') }}"
+                           aria-label="Notifications{{ unread ? ', ' ~ unread ~ ' non lue' ~ (unread > 1 ? 's') }}">
+                            <i class="fas fa-bell" aria-hidden="true"></i>
+                            {% if unread %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" aria-hidden="true">{{ unread > 9 ? '9+' : unread }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link user-menu dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <div class="user-avatar me-2">
@@ -60,6 +70,9 @@
                             </a></li>
                             <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'user_favorites' ? 'active' : '' }}" href="{{ path('user_favorites') }}">
                                 <i class="fas fa-heart me-2"></i>Mes favoris
+                            </a></li>
+                            <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'alert_list' ? 'active' : '' }}" href="{{ path('alert_list') }}">
+                                <i class="fas fa-bell me-2"></i>Mes alertes
                             </a></li>
                             <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_list' ? 'active' : '' }}" href="{{ path('adoption-request_list') }}">
                                 <i class="fas fa-paper-plane me-2"></i>Mes demandes

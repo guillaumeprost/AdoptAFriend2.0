@@ -9,23 +9,29 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * An organisation can be edited by its members only.
+ * Roles in an organisation (#32): its members (any role) see its team;
+ * only its administrators edit its page, decide on join requests and manage the team.
+ * Animals and adoption requests are open to every member (AnimalVoter).
  *
  * @extends Voter<string, Organisation>
  */
 final class OrganisationVoter extends Voter
 {
     public const EDIT = 'ORGANISATION_EDIT';
+    public const MEMBER = 'ORGANISATION_MEMBER';
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return $attribute === self::EDIT && $subject instanceof Organisation;
+        return in_array($attribute, [self::EDIT, self::MEMBER], true) && $subject instanceof Organisation;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
+        if (!$user instanceof User || $user->getOrganisation() !== $subject) {
+            return false;
+        }
 
-        return $user instanceof User && $subject->getUsers()->contains($user);
+        return $attribute === self::MEMBER || $user->isAdminOf($subject);
     }
 }

@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Notifications • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <span class="aaf-eyebrow">Mon compte</span>
+                <h1 class="aaf-page-head__title">Notifications</h1>
+                <p class="aaf-page-head__sub">{{ unread ? unread ~ ' non lue' ~ (unread > 1 ? 's') : 'Tout est lu.' }}</p>
+            </div>
+            {% if unread %}
+                <form method="post" action="{{ path('notification_read_all') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notifications-read-all') }}">
+                    <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--pill">Tout marquer comme lu</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="aaf-panel">
+            {% for notification in notifications %}
+                <a href="{{ path('notification_open', {id: notification.id}) }}"
+                   class="d-block text-decoration-none text-reset py-3 {{ not loop.last ? 'border-bottom' }} {{ notification.read ? 'opacity-75' }}">
+                    <div class="d-flex gap-3 align-items-start">
+                        <span class="mt-2 rounded-circle flex-shrink-0 {{ notification.read ? '' : 'bg-primary' }}" style="width:10px;height:10px;" {% if not notification.read %}title="Non lue"{% endif %}></span>
+                        <div>
+                            <div class="{{ notification.read ? '' : 'fw-bold' }}">
+                                {% if not notification.read %}<span class="visually-hidden">Non lue : </span>{% endif %}{{ notification.title }}
+                            </div>
+                            {% if notification.body %}<div class="text-muted small" style="white-space:pre-line;">{{ notification.body }}</div>{% endif %}
+                            <div class="text-muted small">{{ notification.createdAt|date('d/m/Y à H:i') }}</div>
+                        </div>
+                    </div>
+                </a>
+            {% else %}
+                <p class="text-muted text-center my-4">Aucune notification pour l'instant. Tu seras prévenu ici des nouvelles de tes demandes d'adoption.</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

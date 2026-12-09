@@ -42,7 +42,7 @@ final class E2eFixtures extends Fixture implements FixtureGroupInterface
         $manager->persist($shelter);
 
         $member = $this->user('membre@e2e.test', 'Martin', 'Camille');
-        $shelter->addUser($member);
+        $shelter->addUser($member, \App\Entity\OrganisationRole::Admin);
         $adopter = $this->user('adoptant@e2e.test', 'Durand', 'Alex');
         $otherAdopter = $this->user('adoptant2@e2e.test', 'Petit', 'Sam');
         $manager->persist($member);

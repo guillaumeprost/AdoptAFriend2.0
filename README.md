@@ -32,8 +32,49 @@ Built so that associations can handle their requests in one place.
 
 ### Organisations (associations)
 - Create an organisation (name, logo, colour, description, signature, address, photos); its creator becomes a member.
-- Other users can join an organisation. A user belongs to at most one.
+- **Joining:** a user asks to join from the organisation's page, with an optional message. A member accepts or refuses it on the **Équipe** page (`/organisation/team`); until then the user has no access. Accepting drops the user's other pending requests. A user belongs to at most one organisation.
+- **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
+
+### Notifications
+- A bell in the menu shows the unread count; `/notifications` lists them. Opening one marks it read; "Tout marquer comme lu" clears the badge.
+- Sent for the adoption requests (`src/Service/AdoptionWorkflow.php`), never to the person who acted:
+  - new request → the animal's manager and the organisation's members;
+  - every step (en étude, rencontre, acceptée, adoptée, refusée) → the adopter;
+  - cancelled by the adopter → the members;
+  - animal adopted through another request → the other candidates;
+  - message on a request → the other side (internal notes notify nobody).
+- Each notification is also emailed, unless the user unticks "Recevoir les notifications par e-mail" in their profile.
+
+### Map view
+- On the search page, "Liste / Carte" (`view=map`) shows the results on an OpenStreetMap map (Leaflet, clustered markers); a click on a marker opens a small card linking to the animal's page.
+- The map keeps the active filters and centers on the searched place, with the radius drawn; it is fed by `/animal/search.geojson` (same criteria as the page, at most 500 animals).
+
+### Saved searches and email alerts
+- On the results page, "Enregistrer cette recherche" saves the active filters (logged-in users) with a frequency: as soon as an animal matches, or a daily digest. "Mes alertes" (account menu, `/alerts`): rename, change the frequency, turn off, delete.
+- Emails are sent by `php bin/console app:alerts:send --frequency=immediate|daily`; schedule it, e.g.:
+  ```
+  */10 * * * *  php bin/console app:alerts:send --frequency=immediate
+  0 8 * * *     php bin/console app:alerts:send --frequency=daily
+  ```
+- Each email lists the new matching animals (up to 10) and has a signed unsubscribe link that works without logging in.
+- Sender: `MAILER_FROM` (default `Adopt a Friend <no-reply@adoptafriend.local>`).
+
+### Species
+- Species are declared once, in `App\Animal\Species` (enum): label, icon, entity class, form type, and the discriminator map Doctrine reads. **Adding a species**: an entity class extending `Animal`, a form type extending `AnimalType`, a case and a line in `Species::DISCRIMINATOR_MAP`, plus a migration if it has its own fields.
+- `/animal/create/{dog|cat}` opens the form of that species only; the other species are links above it.
+- Dogs: size. Cats: mode de vie (intérieur / extérieur / les deux), testé FIV / FeLV. Shown on the animal page; the search filters "Taille (chiens)" and "Mode de vie (chats)".
+
+### Who offers an animal
+- An animal belongs **either to an association or to a private person**. A member of an association chooses when publishing: "Publier au nom de [association] / moi-même" (the association by default); someone without an association publishes in their own name.
+- An association's animal is managed by its **current members only**: the member who published it loses access when they leave the association.
+- Cards and animal pages show "Association X" or "Particulier"; the search has a "Proposé par" filter (`provider=organisation|individual`).
+- A member can **entrust** one of their personal animals to their association ("Confier à …" on the animal page); its requests follow.
+
+### Roles in an association
+- **Administrateur**: everything a volunteer does, plus the association's page, its team (change roles, remove a member) and join requests. The creator of an association administers it; members who existed before roles became administrators.
+- **Bénévole**: publishes and manages the association's animals and handles its adoption requests; sees the team. Accepted candidates become volunteers.
+- An association always keeps at least one administrator (the last one can't step down or leave). Deleting an association never deletes its members' accounts.
 
 ### Accounts
 - Registration and login with email and password.
@@ -61,6 +102,9 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 | Move an adoption request to another step, write internal notes | Whoever manages the animal |
 | Cancel an adoption request | Its adopter, while it is open |
 | Edit an organisation | Its members, super admins |
+
+| Edit an organisation, accept or refuse join requests | Its members |
+| Ask to join an organisation | Any logged-in user without an organisation |
 | Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
 
