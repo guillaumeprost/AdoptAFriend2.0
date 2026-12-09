@@ -15,7 +15,6 @@ use Doctrine\ORM\Mapping\OneToMany;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 use App\Traits\Entity as EntityTraits;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 #[ORM\Entity(repositoryClass: OrganisationRepository::class)]
 class Organisation
@@ -78,7 +77,7 @@ class Organisation
         return $this->logo;
     }
 
-    public function setLogo(string|UploadedFile $logo): self
+    public function setLogo(?string $logo): self
     {
         $this->logo = $logo;
         return $this;
