@@ -2,6 +2,8 @@
 
 namespace App\Entity\Animal;
 
+use App\Animal\Species;
+
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\Organisation;
 use App\Entity\User;
@@ -19,13 +21,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: AnimalRepository::class)]
 #[ORM\InheritanceType('SINGLE_TABLE')]
 #[ORM\DiscriminatorColumn(name: 'species', type: 'string')]
-#[ORM\DiscriminatorMap([
-    Dog::DISCRIMINATOR => Dog::class,
-    Cat::DISCRIMINATOR => Cat::class
-])]
+#[ORM\DiscriminatorMap(Species::DISCRIMINATOR_MAP)]
 abstract class Animal
 {
-    const DISCRIMINATOR = 'animal';
 
     use EntityTraits\IdTrait;
     use EntityTraits\DescriptionTrait;
@@ -37,17 +35,7 @@ abstract class Animal
     const STATUS_ADOPTED = 'adopted';
     const STATUS_DELETED = 'deleted';
 
-    const DISCRIMINATORS = [
-        'Chien' => Dog::DISCRIMINATOR,
-        'Chat' => Cat::DISCRIMINATOR,
-        'Animal' => Animal::DISCRIMINATOR
-    ];
 
-    public const DISCRIMINATOR_MAP = [
-        Dog::DISCRIMINATOR => Dog::class,
-        Cat::DISCRIMINATOR => Cat::class,
-        Animal::DISCRIMINATOR => Animal::class,
-    ];
 
     /** Looking for an adoptive family. */
     #[ORM\Column(options: ['default' => true])]
@@ -98,8 +86,6 @@ abstract class Animal
     #[ORM\Embedded(class: GeoPoint::class, columnPrefix: 'geo_')]
     private GeoPoint $location;
 
-    #[ORM\Column(type:'string', nullable:true, columnDefinition:'GEOGRAPHY(POINT,4326)')]
-    private ?string $geo = null;
 
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'animals')]
     #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id')]
@@ -319,15 +305,7 @@ abstract class Animal
         $this->location = $location;
     }
 
-    public function getGeo(): ?string
-    {
-        return $this->geo;
-    }
 
-    public function setGeo(?string $geo): void
-    {
-        $this->geo = $geo;
-    }
 
     public function getOrganisation(): ?Organisation
     {

@@ -3,6 +3,7 @@
 namespace App\Form\Type\Animal;
 
 use App\Entity\Animal\Animal;
+use App\Form\ImageFields;
 use App\Utils\Animal\Affinities;
 use App\Utils\Animal\Color;
 use App\Utils\Animal\Fur;
@@ -11,7 +12,6 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
-use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
@@ -54,13 +54,6 @@ abstract class AnimalType extends AbstractType
                     'rows' => 10,
                     'placeholder' => 'Âge, caractère, entente, habitudes…',
                 ],
-            ])
-            ->add('images', FileType::class, [
-                'label' => 'Images',
-                'multiple' => true,
-                'required' => false,
-                'help' => 'JPG/PNG/WebP conseillés. Ajoute plusieurs photos nettes (portrait + entier).',
-                'help_attr' => ['class' => 'form-text text-muted']
             ])
             ->add('birthDate', DateType::class, [
                 'widget' => 'choice',
@@ -176,6 +169,13 @@ abstract class AnimalType extends AbstractType
                 'required' => false,
             ])
         ;
+
+        ImageFields::addImages(
+            $builder,
+            'Photos',
+            fn (Animal $animal) => $animal->getImages(),
+            'Ajoute plusieurs photos nettes (portrait + entier). JPG, PNG ou WebP, 8 Mo maximum.',
+        );
     }
 
     public function configureOptions(OptionsResolver $resolver): void

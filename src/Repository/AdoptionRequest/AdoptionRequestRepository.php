@@ -136,10 +136,10 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder($alias)->join("$alias.animal", $animalAlias);
 
         if ($user->getOrganisation() !== null) {
-            $qb->where("$animalAlias.manager = :receiver OR $animalAlias.organisation = :receiverOrganisation")
+            $qb->where("($animalAlias.manager = :receiver AND $animalAlias.organisation IS NULL) OR $animalAlias.organisation = :receiverOrganisation")
                 ->setParameter('receiverOrganisation', $user->getOrganisation());
         } else {
-            $qb->where("$animalAlias.manager = :receiver");
+            $qb->where("$animalAlias.manager = :receiver AND $animalAlias.organisation IS NULL");
         }
 
         return $qb->setParameter('receiver', $user);
