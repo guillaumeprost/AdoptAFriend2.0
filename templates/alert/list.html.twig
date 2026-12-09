@@ -1,14 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mes alertes • Adopt a Friend{% endblock %}
+{% block title %}Mes recherches sauvegardées • Adopt a Friend{% endblock %}
 
 {% block content %}
     {% set token = csrf_token(constant('App\\Controller\\SavedSearchController::CSRF_ID')) %}
     <div class="container aaf-page">
         <div class="aaf-page-head">
             <div>
-                <h1 class="aaf-page-head__title">Mes alertes</h1>
-                <p class="aaf-page-head__sub">Tes recherches enregistrées : on t'écrit quand un nouvel animal y correspond. Pour en créer une, fais une recherche puis « Enregistrer cette recherche ».</p>
+                <h1 class="aaf-page-head__title">Mes recherches sauvegardées</h1>
+                <p class="aaf-page-head__sub">Tes recherches et leurs alertes : on t'écrit quand un nouvel animal y correspond. Pour en créer une, fais une recherche puis « Enregistrer cette recherche ».</p>
             </div>
             <div class="aaf-page-head__actions">
                 <a class="aaf-btn aaf-btn--primary aaf-btn--pill" href="{{ path('animal_search') }}">Chercher un animal</a>
@@ -17,6 +17,14 @@
 
         {% for search in searches %}
             <section class="aaf-panel mb-3" aria-label="Alerte {{ search.name }}">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Critères">
+                    {% for criterion in summaries[loop.index0] %}
+                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal px-3 py-2">{{ criterion }}</span>
+                    {% endfor %}
+                    <a class="aaf-btn aaf-btn--soft aaf-btn--sm ms-auto" href="{{ path('animal_search', search.criteria|filter((v, k) => k not in ['_lat', '_lng'])|merge({alert: search.id})) }}">
+                        <i class="fas fa-sliders-h me-1"></i>Modifier les critères
+                    </a>
+                </div>
                 <form method="post" action="{{ path('alert_update', {id: search.id}) }}" class="row g-3 align-items-end">
                     <input type="hidden" name="_token" value="{{ token }}">
                     <div class="col-md-5">
@@ -52,7 +60,7 @@
                 </form>
             </section>
         {% else %}
-            <div class="aaf-panel text-muted">Aucune alerte pour l'instant.</div>
+            <div class="aaf-panel text-muted">Aucune recherche sauvegardée pour l'instant.</div>
         {% endfor %}
     </div>
 {% endblock %}

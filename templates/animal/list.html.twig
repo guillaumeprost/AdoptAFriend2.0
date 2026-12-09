@@ -35,7 +35,14 @@
                             <i class="fas fa-paw me-2"></i>{{ totalAnimals }} trouvé{{ totalAnimals > 1 ? 's' }}{% if search.hasCoordinates %} à moins de {{ search.radiusKm }} km de {{ search.place }}{% endif %}
                         </span>
                         {# Saved search and email alert (#37) #}
-                        {% if app.user %}
+                        {% if editedAlert %}
+                            <form method="post" action="{{ path('alert_criteria', {id: editedAlert.id}) }}" class="d-flex flex-wrap align-items-center gap-2">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\SavedSearchController::CSRF_ID')) }}">
+                                <input type="hidden" name="criteria" value="{{ app.request.queryString }}">
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save me-1"></i>Mettre à jour « {{ editedAlert.name }} »</button>
+                                <a class="btn btn-link btn-sm" href="{{ path('alert_list') }}">Annuler</a>
+                            </form>
+                        {% elseif app.user %}
                             <details class="position-relative">
                                 <summary class="btn btn-outline-primary btn-sm"><i class="fas fa-bell me-1"></i>Enregistrer cette recherche</summary>
                                 <form method="post" action="{{ path('alert_create') }}" class="card card-body shadow position-absolute end-0 mt-2" style="z-index:10;min-width:18rem">
@@ -58,6 +65,12 @@
                     </div>
                 </div>
             </div>
+
+            {% if editedAlert %}
+                <div class="alert alert-info" role="status">
+                    Tu modifies la recherche « {{ editedAlert.name }} » : change les filtres, puis « Mettre à jour ».
+                </div>
+            {% endif %}
 
             {% if placeNotFound %}
                 <div class="alert alert-warning" role="alert">Lieu « {{ search.place }} » introuvable : les résultats ne sont pas filtrés par distance. Essaie avec un code postal ou une ville.</div>

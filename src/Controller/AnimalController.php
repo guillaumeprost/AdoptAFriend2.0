@@ -10,6 +10,7 @@ use App\Entity\Organisation;
 use App\Entity\User;
 use App\Form\Type\Search\AnimalType;
 use App\Model\SearchAnimal;
+use App\Repository\SavedSearchRepository;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Security\Voter\AnimalVoter;
 use App\Service\FileService;
@@ -138,8 +139,14 @@ class AnimalController extends AbstractController
     }
 
     #[Route('/search/{page}', name: 'search', requirements: ['page' => '\d+'])]
-    public function search(Request $request, int $page = 1): Response
+    public function search(Request $request, SavedSearchRepository $savedSearches, int $page = 1): Response
     {
+        // "Modifier les critères" of a saved search: ?alert=<id> on the user's own one.
+        $editedAlert = $request->query->has('alert') ? $savedSearches->find($request->query->getInt('alert')) : null;
+        if ($editedAlert !== null && $editedAlert->user !== $this->getUser()) {
+            $editedAlert = null;
+        }
+
         $pageSize = max(1, $request->query->getInt('pageSize', 20));
         [$form, $searchAnimal, $placeNotFound] = $this->searchFrom($request);
 
@@ -159,6 +166,7 @@ class AnimalController extends AbstractController
             'listing' => $searchAnimal->listing,
             // List or map (#38): the map loads the same search as GeoJSON.
             'view' => $request->query->getString('view') === 'map' ? 'map' : 'list',
+            'editedAlert' => $editedAlert,
         ]);
     }
 
