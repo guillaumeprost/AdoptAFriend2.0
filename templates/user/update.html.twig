@@ -1,12 +1,21 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Mon profil • Adopt a Friend{% endblock %}
+
 {% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div class="d-flex align-items-center gap-3">
+                {% include 'components/avatar.html.twig' with { name: user.firstName ~ ' ' ~ user.name, src: user_avatar(user), size: 'xl', ring: true } only %}
+                <div>
+                    <span class="aaf-eyebrow">Mon profil</span>
+                    <h1 class="aaf-page-head__title">Modifier {{ user.firstName }} {{ user.name }}</h1>
+                </div>
+            </div>
+        </div>
 
-    <div class="container">
-        <h1 class="mt-5">Modifier {{ user.firstName }} {{ user.name }}</h1>
-
-
-        {{ form(userForm) }}
+        <div class="aaf-panel">
+            {{ form(userForm) }}
+        </div>
     </div>
-
 {% endblock %}

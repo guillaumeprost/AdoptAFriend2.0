@@ -11,7 +11,7 @@
     <div class="container aaf-page">
         <div class="aaf-page-head">
             <div class="d-flex align-items-center gap-3">
-                {% include 'components/avatar.html.twig' with { name: app.user.firstName ~ ' ' ~ app.user.name, size: 'xl', ring: true } only %}
+                {% include 'components/avatar.html.twig' with { name: app.user.firstName ~ ' ' ~ app.user.name, src: user_avatar(app.user), size: 'xl', ring: true } only %}
                 <div>
                     <span class="aaf-eyebrow">Ton espace</span>
                     <h1 class="aaf-page-head__title">Bonjour {{ app.user.firstName }}</h1>

@@ -22,7 +22,7 @@
                         <tr>
                             <td>
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    {% include 'components/avatar.html.twig' with { name: user.firstName ~ ' ' ~ user.name, size: 'sm' } only %}
+                                    {% include 'components/avatar.html.twig' with { name: user.firstName ~ ' ' ~ user.name, src: user_avatar(user), size: 'sm' } only %}
                                     <strong>{{ user.firstName }} {{ user.name }}</strong>
                                 </span>
                             </td>

@@ -48,6 +48,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(options: ['default' => true])]
     public private(set) bool $enabled = true;
 
+    /** Profile photo: file name under public/upload/user/avatar/, null for the initials. */
+    #[ORM\Column(length: 255, nullable: true)]
+    public ?string $avatar = null;
+
     /** Also receive the notifications by email (#15). */
     #[ORM\Column(options: ['default' => true])]
     public bool $emailNotifications = true;

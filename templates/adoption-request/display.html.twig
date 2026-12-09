@@ -19,6 +19,7 @@
             <div>
                 <span class="aaf-eyebrow">Demande pour {{ animal.name }}</span>
                 <div class="d-flex flex-wrap align-items-center gap-2">
+                    {% if isManager %}{% include 'components/avatar.html.twig' with { name: adopter.firstName ~ ' ' ~ adopter.name, src: user_avatar(adopter), size: 'lg' } only %}{% endif %}
                     <h1 class="aaf-page-head__title mb-0">
                         {{ isManager ? adopter.firstName ~ ' ' ~ adopter.name : (adoptionRequest.foster ? 'Ta proposition d\'accueil' : 'Ta demande d\'adoption') }}
                     </h1>
@@ -185,7 +186,7 @@
                                 <li class="aaf-feed__message{{ event.internal ? ' aaf-feed__message--internal' }}">
                                     <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                                         <span class="d-inline-flex align-items-center gap-2">
-                                            {% include 'components/avatar.html.twig' with { name: event.author.firstName ~ ' ' ~ event.author.name, size: 'sm' } only %}
+                                            {% include 'components/avatar.html.twig' with { name: event.author.firstName ~ ' ' ~ event.author.name, src: user_avatar(event.author), size: 'sm' } only %}
                                             <strong>{{ event.author.firstName }} {{ event.author.name }}</strong>
                                             {% if event.internal %}{% include 'components/badge.html.twig' with { label: 'Note interne', tone: 'warning', size: 'sm' } only %}{% endif %}
                                         </span>

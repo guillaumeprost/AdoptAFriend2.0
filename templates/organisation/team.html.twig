@@ -59,7 +59,7 @@
                 {% for member in organisation.users %}
                     {% set fullName = member.firstName ~ ' ' ~ member.name %}
                     <li class="d-flex flex-wrap align-items-center gap-2" aria-label="{{ fullName }}">
-                        {% include 'components/avatar.html.twig' with { name: fullName, size: 'sm' } only %}
+                        {% include 'components/avatar.html.twig' with { name: fullName, src: user_avatar(member), size: 'sm' } only %}
                         <span><strong>{{ fullName }}</strong> <span class="text-muted small">{{ member.email }}</span></span>
                         <span class="badge {{ member.organisationRole and member.organisationRole.value == 'admin' ? 'bg-primary' : 'bg-secondary' }}">{{ member.organisationRole ? member.organisationRole.label : '' }}</span>
                         {% if member == app.user %}<span class="aaf-badge aaf-badge--sm aaf-badge--available">Toi</span>{% endif %}
