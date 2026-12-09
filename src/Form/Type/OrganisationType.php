@@ -4,6 +4,10 @@ namespace App\Form\Type;
 
 use App\Entity\Organisation;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use App\Form\ImageFields;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -71,17 +75,28 @@ class OrganisationType extends AbstractType
                 'empty_data' => 'FR',
                 'attr' => ['placeholder' => 'FR']
             ])
-            ->add('logo', FileType::class, [
+            ->add('logoFile', FileType::class, [
                 'label' => 'Logo',
-                'multiple' => false,
-                'required' => false
-            ])
-            ->add('images', FileType::class, [
-                'label' => 'Images',
-                'multiple' => true,
-                'required' => false
+                'mapped' => false,
+                'required' => false,
+                'help' => 'Carré de préférence. JPG, PNG ou WebP, 8 Mo maximum.',
+                'attr' => ['accept' => 'image/*'],
+                'constraints' => [ImageFields::image()],
             ])
             ;
+
+        ImageFields::addImages($builder, 'Photos', fn (Organisation $organisation) => $organisation->getImages());
+
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
+            $organisation = $event->getData();
+            if ($organisation instanceof Organisation && $organisation->getLogo() !== null) {
+                $event->getForm()->add('removeLogo', CheckboxType::class, [
+                    'label' => 'Retirer le logo actuel',
+                    'mapped' => false,
+                    'required' => false,
+                ]);
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

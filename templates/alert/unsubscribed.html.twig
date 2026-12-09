@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Alerte désactivée • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-panel text-center">
+            <h1 class="aaf-page-head__title">Alerte désactivée</h1>
+            <p>Tu ne recevras plus d'emails pour « {{ search.name }} ».</p>
+            <p class="text-muted small">Tu peux la réactiver ou la supprimer depuis « Mes alertes ».</p>
+            <a class="aaf-btn aaf-btn--primary aaf-btn--pill" href="{{ path('alert_list') }}">Mes alertes</a>
+        </div>
+    </div>
+{% endblock %}

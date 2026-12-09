@@ -47,8 +47,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public bool $emailNotifications = true;
 
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'users')]
-    #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true)]
+    #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Organisation $organisation = null;
+
+    /** Role in the organisation (#32), null without one. */
+    #[ORM\Column(nullable: true, enumType: OrganisationRole::class)]
+    public private(set) ?OrganisationRole $organisationRole = null;
 
     #[ORM\OneToMany(mappedBy: 'manager', targetEntity: Animal::class)]
     private Collection $animals;
@@ -127,10 +131,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->organisation;
     }
 
-    public function setOrganisation(?Organisation $organisation): static
+    /** Joining makes a volunteer unless said otherwise; leaving drops the role. */
+    public function setOrganisation(?Organisation $organisation, OrganisationRole $role = OrganisationRole::Volunteer): static
     {
         $this->organisation = $organisation;
+        $this->organisationRole = $organisation === null ? null : $role;
+
         return $this;
+    }
+
+    public function setOrganisationRole(OrganisationRole $role): static
+    {
+        if ($this->organisation === null) {
+            throw new \LogicException('No role without an organisation.');
+        }
+        $this->organisationRole = $role;
+
+        return $this;
+    }
+
+    public function isAdminOf(?Organisation $organisation): bool
+    {
+        return $organisation !== null && $this->organisation === $organisation && $this->organisationRole === OrganisationRole::Admin;
     }
 
     public function getAnimals(): Collection
@@ -149,7 +171,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $animals = $this->animals;
 
         return $animals->matching(
-            Criteria::create(true)->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+            Criteria::create(true)
+                ->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
+                // #11: personal animals, and those published for the current association;
+                // not those left behind in an association the user has left.
+                ->andWhere($this->organisation === null
+                    ? Criteria::expr()->isNull('organisation')
+                    : Criteria::expr()->orX(Criteria::expr()->isNull('organisation'), Criteria::expr()->eq('organisation', $this->organisation)))
         );
     }
 
