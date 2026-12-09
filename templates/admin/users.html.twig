@@ -24,22 +24,32 @@
                     </td>
                     <td class="text-nowrap">
                         {% set who = user.firstName ~ ' ' ~ user.name %}
-                        {% if user != app.user %}
-                            {% if user.enabled %}
-                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'disable'}), label: 'Désactiver', style: 'outline-danger', confirm: 'Désactiver le compte de ' ~ who ~ ' ? Il ne pourra plus se connecter.', hidden: {q: q}}) }}
-                            {% else %}
-                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'enable'}), label: 'Réactiver', style: 'outline-success', hidden: {q: q}}) }}
+                        {% set items %}
+                            {% if is_granted(constant('App\\Security\\Voter\\ImpersonationVoter::SWITCH'), user) %}
+                                {% set switch = impersonation_form(user.email) %}
+                                <li>
+                                    <form method="post" action="{{ switch.action }}" class="m-0">
+                                        {% for name, value in switch.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                                        <button type="submit" class="dropdown-item modern-dropdown-item" aria-label="Se connecter en tant que {{ who }}">Se connecter en tant que</button>
+                                    </form>
+                                </li>
                             {% endif %}
-                            {% if user.superAdmin %}
-                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'demote'}), label: 'Retirer super admin', confirm: 'Retirer le rôle super administrateur à ' ~ who ~ ' ?', hidden: {q: q}}) }}
-                            {% else %}
-                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'promote'}), label: 'Rendre super admin', confirm: 'Donner à ' ~ who ~ ' un accès complet au back-office ?', hidden: {q: q}}) }}
+                            <li>{{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'reset-password'}), label: 'Envoyer un lien de mot de passe', hidden: {q: q}, item: true}) }}</li>
+                            {% if user != app.user %}
+                                {% if user.superAdmin %}
+                                    <li>{{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'demote'}), label: 'Retirer super admin', confirm: 'Retirer le rôle super administrateur à ' ~ who ~ ' ?', hidden: {q: q}, item: true}) }}</li>
+                                {% else %}
+                                    <li>{{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'promote'}), label: 'Rendre super admin', confirm: 'Donner à ' ~ who ~ ' un accès complet au back-office ?', hidden: {q: q}, item: true}) }}</li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                {% if user.enabled %}
+                                    <li>{{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'disable'}), label: 'Désactiver', style: 'outline-danger', confirm: 'Désactiver le compte de ' ~ who ~ ' ? Il ne pourra plus se connecter.', hidden: {q: q}, item: true}) }}</li>
+                                {% else %}
+                                    <li>{{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'enable'}), label: 'Réactiver', style: 'outline-success', hidden: {q: q}, item: true}) }}</li>
+                                {% endif %}
                             {% endif %}
-                        {% endif %}
-                        {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'reset-password'}), label: 'Envoyer un lien de mot de passe', hidden: {q: q}}) }}
-                        {% if is_granted(constant('App\\Security\\Voter\\ImpersonationVoter::SWITCH'), user) %}
-                            {{ impersonation_button('Se connecter en tant que', user.email, null, {class: 'btn btn-sm btn-outline-primary', 'aria-label': 'Se connecter en tant que ' ~ who}, {class: 'd-inline'}) }}
-                        {% endif %}
+                        {% endset %}
+                        {{ include('admin/_actions_menu.html.twig', {label: who, items: items}) }}
                     </td>
                 </tr>
             {% else %}

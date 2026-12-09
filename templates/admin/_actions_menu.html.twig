@@ -1,0 +1,11 @@
+{# "Actions ▾" of a row of the back-office. Params: label (who or what the actions are about), items (the menu's HTML: <li> entries).
+   The menu is positioned "fixed" so that the table's rounded wrapper (overflow: hidden) does not clip it. #}
+<div class="dropdown">
+    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"
+            data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Actions pour {{ label }}">
+        Actions
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end modern-dropdown">
+        {{ items|raw }}
+    </ul>
+</div>

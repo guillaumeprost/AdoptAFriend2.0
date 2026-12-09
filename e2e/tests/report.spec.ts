@@ -25,6 +25,7 @@ test("un signalement arrive en modération, qui masque l'annonce", async ({ brow
   await expect(row).toContainText('Fraude');
   await expect(row).toContainText(ADOPTER.email);
   admin.once('dialog', (dialog) => dialog.accept());
+  await row.getByRole('button', { name: /^Actions pour/ }).click();
   await row.getByRole('button', { name: "Masquer l'annonce" }).click();
   await expect(admin.getByText(`L'annonce de ${dog} est masquée`)).toBeVisible();
 

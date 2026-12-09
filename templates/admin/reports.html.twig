@@ -36,17 +36,21 @@
                     <td>{{ report.status.label }}{% if report.handledBy %}<div class="small text-muted">par {{ report.handledBy.firstName }}, le {{ report.handledAt|date('d/m/Y') }}</div>{% endif %}</td>
                     <td class="text-nowrap">
                         {% set keep = {status: statusValue} %}
-                        {% if report.status.value == 'new' %}
-                            {% if animal and not animal.deleted %}
-                                {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'hide'}), label: "Masquer l'annonce", style: 'outline-danger', confirm: "Masquer l'annonce de " ~ animal.name ~ ' ? Elle disparaîtra du site, ses demandes sont conservées.', hidden: keep}) }}
+                        {% set items %}
+                            {% if report.status.value == 'new' %}
+                                <li>{{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'handled'}), label: 'Marquer traité', style: 'outline-success', hidden: keep, item: true}) }}</li>
+                                <li>{{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'rejected'}), label: 'Rejeter', hidden: keep, item: true}) }}</li>
+                                {% set publisherEmail = animal ? (animal.organisation ? animal.organisation.email|default(null) : (animal.manager ? animal.manager.email)) : report.organisation.email|default(null) %}
+                                {% if publisherEmail %}<li><a class="dropdown-item modern-dropdown-item" href="mailto:{{ publisherEmail }}?subject={{ ('Votre ' ~ (animal ? 'annonce « ' ~ animal.name ~ ' »' : 'fiche association') ~ ' sur Adopt a Friend')|url_encode }}">Contacter</a></li>{% endif %}
+                                {% if animal and not animal.deleted %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>{{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'hide'}), label: "Masquer l'annonce", style: 'outline-danger', confirm: "Masquer l'annonce de " ~ animal.name ~ ' ? Elle disparaîtra du site, ses demandes sont conservées.', hidden: keep, item: true}) }}</li>
+                                {% endif %}
+                            {% else %}
+                                <li>{{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'reopen'}), label: 'Rouvrir', hidden: keep, item: true}) }}</li>
                             {% endif %}
-                            {% set publisherEmail = animal ? (animal.organisation ? animal.organisation.email|default(null) : (animal.manager ? animal.manager.email)) : report.organisation.email|default(null) %}
-                            {% if publisherEmail %}<a class="btn btn-sm btn-outline-secondary" href="mailto:{{ publisherEmail }}?subject={{ ('Votre ' ~ (animal ? 'annonce « ' ~ animal.name ~ ' »' : 'fiche association') ~ ' sur Adopt a Friend')|url_encode }}">Contacter</a>{% endif %}
-                            {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'handled'}), label: 'Marquer traité', style: 'outline-success', hidden: keep}) }}
-                            {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'rejected'}), label: 'Rejeter', hidden: keep}) }}
-                        {% else %}
-                            {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'reopen'}), label: 'Rouvrir', hidden: keep}) }}
-                        {% endif %}
+                        {% endset %}
+                        {{ include('admin/_actions_menu.html.twig', {label: 'le signalement du ' ~ report.createdAt|date('d/m/Y H:i'), items: items}) }}
                     </td>
                 </tr>
             {% else %}
