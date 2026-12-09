@@ -178,6 +178,9 @@ docker run -d --name aaf-db -p 5433:5432 \
   -e POSTGRES_USER=user -e POSTGRES_PASSWORD=pass -e POSTGRES_DB=adopt \
   postgis/postgis:17-3.4
 
+# Mailpit catches the emails the site sends (inbox: http://localhost:8025)
+docker run -d --name aaf-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit
+
 # Point the app at it (git-ignored)
 echo 'DATABASE_URL="postgresql://user:pass@127.0.0.1:5433/adopt?charset=utf8"' > .env.local
 
@@ -191,6 +194,8 @@ symfony serve                               # or: php -S localhost:8000 -t publi
 Fixture accounts: `test@test.com` / `testtest` (member of *Association 1*, which has requests at every step) and `bruce@wayne.com` / `batmanroxx` (an adopter).
 
 Uploaded photos go to `public/upload/` (git-ignored).
+
+Emails (address confirmation, forgotten password, notifications, search alerts) are sent to Mailpit: open http://localhost:8025 to read them. Search alerts go out when `php bin/console app:send-search-alerts` runs.
 
 ## Tests
 
