@@ -5,13 +5,15 @@
         <div class="container-fluid">
 
             {% set listingParams = listing ? {listing: listing} : {} %}
+            {# Current criteria, kept by the tabs and the pagination (empty ones dropped). #}
+            {% set criteria = app.request.query.all|filter((value, key) => key != 'page' and value is not same as('') and value is not same as(null)) %}
 
             <!-- Onglets : tous / adoption / famille d'accueil -->
             <ul class="nav aaf-tabs mb-4" aria-label="Type d'annonce">
                 {% for key, label in {'': 'Tous', 'adoption': "À l'adoption", 'foster': "Famille d'accueil"} %}
                     <li class="nav-item">
                         <a class="nav-link{{ (listing ?? '') == key ? ' active' }}"
-                           href="{{ path('animal_search', key ? {listing: key} : {}) }}"
+                           href="{{ path('animal_search', criteria|filter((v, k) => k != 'listing')|merge(key ? {listing: key} : {})) }}"
                            {% if (listing ?? '') == key %}aria-current="page"{% endif %}>{{ label }}</a>
                     </li>
                 {% endfor %}
@@ -29,12 +31,16 @@
                         <p class="text-muted mb-0">Parcourez nos compagnons et trouvez votre match parfait</p>
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <span class="badge bg-primary-subtle text-primary-emphasis px-3 py-2">
-                            <i class="fas fa-paw me-2"></i>{{ totalAnimals }} trouvés
+                        <span class="badge bg-primary-subtle text-primary-emphasis px-3 py-2" role="status">
+                            <i class="fas fa-paw me-2"></i>{{ totalAnimals }} trouvé{{ totalAnimals > 1 ? 's' }}{% if search.hasCoordinates %} à moins de {{ search.radiusKm }} km de {{ search.place }}{% endif %}
                         </span>
                     </div>
                 </div>
             </div>
+
+            {% if placeNotFound %}
+                <div class="alert alert-warning" role="alert">Lieu « {{ search.place }} » introuvable : les résultats ne sont pas filtrés par distance. Essaie avec un code postal ou une ville.</div>
+            {% endif %}
 
             <!-- Barre de filtres -->
             <div class="animals-hero mb-4 p-4 rounded-4 shadow-sm">
@@ -67,7 +73,7 @@
                 {% if pageCount > 1 %}
                 <ul class="pagination pagination-lg justify-content-center animals-pagination">
                     <li class="page-item {% if page <= 1 %}disabled{% endif %}">
-                        <a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': page > 1 ? page-1 : 1})) }}" aria-label="Précédent" tabindex="{% if page <= 1 %}-1{% else %}0{% endif %}">
+                        <a class="page-link" href="{{ path('animal_search', criteria|merge({'page': page > 1 ? page-1 : 1})) }}" aria-label="Précédent" tabindex="{% if page <= 1 %}-1{% else %}0{% endif %}">
                             <span aria-hidden="true">&laquo;</span>
                         </a>
                     </li>
@@ -86,7 +92,7 @@
                     {% endif %}
 
                     {% if start > 1 %}
-                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': 1})) }}">1</a></li>
+                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', criteria|merge({'page': 1})) }}">1</a></li>
                         {% if start > 2 %}
                             <li class="page-item disabled"><span class="page-link">…</span></li>
                         {% endif %}
@@ -94,7 +100,7 @@
 
                     {% for pageNumber in start..end %}
                         <li class="page-item {% if page == pageNumber %}active{% endif %}">
-                            <a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': pageNumber})) }}">{{ pageNumber }}</a>
+                            <a class="page-link" href="{{ path('animal_search', criteria|merge({'page': pageNumber})) }}">{{ pageNumber }}</a>
                         </li>
                     {% endfor %}
 
@@ -102,11 +108,11 @@
                         {% if end < pageCount - 1 %}
                             <li class="page-item disabled"><span class="page-link">…</span></li>
                         {% endif %}
-                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': pageCount})) }}">{{ pageCount }}</a></li>
+                        <li class="page-item"><a class="page-link" href="{{ path('animal_search', criteria|merge({'page': pageCount})) }}">{{ pageCount }}</a></li>
                     {% endif %}
 
                     <li class="page-item {% if page >= pageCount %}disabled{% endif %}">
-                        <a class="page-link" href="{{ path('animal_search', listingParams|merge({'page': page < pageCount ? page+1 : pageCount})) }}" aria-label="Suivant">
+                        <a class="page-link" href="{{ path('animal_search', criteria|merge({'page': page < pageCount ? page+1 : pageCount})) }}" aria-label="Suivant">
                             <span aria-hidden="true">&raquo;</span>
                         </a>
                     </li>

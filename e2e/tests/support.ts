@@ -94,3 +94,11 @@ export async function lastEmailTo(address: string, subject?: string): Promise<Se
   }
   throw new Error(`No email sent to ${address}${subject ? ` with subject "${subject}"` : ''}`);
 }
+
+/** Creates an account through the sign-up form and logs in with it. */
+export async function signUpAndLogIn(page: Page, firstName: string, name: string): Promise<string> {
+  const email = `${firstName.toLowerCase()}-${unique()}@e2e.test`;
+  await signUp(page, firstName, name, email);
+  await logIn(page, email);
+  return email;
+}
