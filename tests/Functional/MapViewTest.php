@@ -81,7 +81,11 @@ final class MapViewTest extends DatabaseWebTestCase
         return json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
-    /** @param array<string, mixed> $data @return list<string> */
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
     private function names(array $data): array
     {
         $names = array_map(fn (array $f) => $f['properties']['name'], $data['features']);
