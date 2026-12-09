@@ -36,6 +36,11 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Roles in an association
+- **Administrateur**: everything a volunteer does, plus the association's page, its team (change roles, remove a member) and join requests. The creator of an association administers it; members who existed before roles became administrators.
+- **Bénévole**: publishes and manages the association's animals and handles its adoption requests; sees the team. Accepted candidates become volunteers.
+- An association always keeps at least one administrator (the last one can't step down or leave). Deleting an association never deletes its members' accounts.
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.

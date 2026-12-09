@@ -32,7 +32,7 @@ class OrganisationFixtures extends Fixture implements OrderedFixtureInterface
 
             // test@test.com runs the first association, to try the association side.
             if ($i === 1) {
-                $organisation->addUser($this->getReference(UserFixtures::USER_REFERENCE . '2', User::class));
+                $organisation->addUser($this->getReference(UserFixtures::USER_REFERENCE . '2', User::class), \App\Entity\OrganisationRole::Admin);
             }
 
             $manager->persist($organisation);

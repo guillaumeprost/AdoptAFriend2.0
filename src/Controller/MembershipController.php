@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Membership\MembershipRequest;
 use App\Entity\Organisation;
+use App\Entity\OrganisationRole;
 use App\Entity\User;
 use App\Repository\MembershipRequestRepository;
 use App\Security\Voter\OrganisationVoter;
@@ -60,9 +61,10 @@ class MembershipController extends AbstractController
         if ($organisation === null) {
             return $this->redirectToRoute('organisation_search');
         }
-        $this->denyAccessUnlessGranted(OrganisationVoter::EDIT, $organisation);
+        $this->denyAccessUnlessGranted(OrganisationVoter::MEMBER, $organisation);
 
         return $this->render('organisation/team.html.twig', [
+            'roles' => OrganisationRole::cases(),
             'organisation' => $organisation,
             'pending' => $requests->findPendingFor($organisation),
         ]);
@@ -87,6 +89,44 @@ class MembershipController extends AbstractController
         }
 
         return $this->redirectToRoute('organisation_team');
+    }
+
+    #[Route('/member/{id}/role', name: 'member_role', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function changeRole(User $member, Request $request, #[CurrentUser] User $user): Response
+    {
+        $this->assertCsrf($request);
+        $role = OrganisationRole::tryFrom($request->getPayload()->getString('role'))
+            ?? throw $this->createNotFoundException('Rôle inconnu.');
+        $this->denyAccessUnlessAdminOf($member);
+        try {
+            $this->membership->changeRole($member, $role, $user);
+            $this->addFlash('success', sprintf('%s %s est maintenant %s.', $member->firstName, $member->name, mb_strtolower($role->label())));
+        } catch (\DomainException $e) {
+            $this->addFlash('warning', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('organisation_team');
+    }
+
+    #[Route('/member/{id}/remove', name: 'member_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function removeMember(User $member, Request $request, #[CurrentUser] User $user): Response
+    {
+        $this->assertCsrf($request);
+        $this->denyAccessUnlessAdminOf($member);
+        try {
+            $organisation = $this->membership->remove($member, $user);
+            $this->addFlash('success', sprintf('%s %s ne fait plus partie de %s.', $member->firstName, $member->name, $organisation->getName()));
+        } catch (\DomainException $e) {
+            $this->addFlash('warning', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('organisation_team');
+    }
+
+    private function denyAccessUnlessAdminOf(User $member): void
+    {
+        $organisation = $member->getOrganisation() ?? throw $this->createAccessDeniedException();
+        $this->denyAccessUnlessGranted(OrganisationVoter::EDIT, $organisation);
     }
 
     #[Route('/leave', name: 'leave', methods: ['POST'])]

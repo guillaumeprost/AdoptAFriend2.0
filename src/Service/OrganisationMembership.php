@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Membership\MembershipRequest;
 use App\Entity\Membership\MembershipRequestStatus;
 use App\Entity\Organisation;
+use App\Entity\OrganisationRole;
 use App\Entity\User;
 use App\Repository\MembershipRequestRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -77,23 +78,66 @@ final class OrganisationMembership
         $this->em->flush();
     }
 
-    /** The organisation's animals stay with it. The last member cannot leave. */
+    /** The organisation's animals stay with it. The last member, or the last administrator, cannot leave. */
     public function leave(User $user): Organisation
     {
         $organisation = $user->getOrganisation() ?? throw new \DomainException('Tu ne fais partie d\'aucune association.');
         if ($organisation->getUsers()->count() <= 1) {
             throw new \DomainException('Tu es le dernier membre : l\'association ne peut pas rester sans membre.');
         }
+        $this->assertNotLastAdmin($user, 'Tu es le dernier administrateur : nomme un autre administrateur avant de partir.');
         $organisation->removeUser($user);
         $this->em->flush();
 
         return $organisation;
     }
 
+    /** An administrator changes a member's role (#32). */
+    public function changeRole(User $member, OrganisationRole $role, User $admin): void
+    {
+        $this->assertAdminOfMember($admin, $member);
+        if ($role !== OrganisationRole::Admin) {
+            $this->assertNotLastAdmin($member, 'Il faut au moins un administrateur : nomme quelqu\'un d\'autre avant.');
+        }
+        $member->setOrganisationRole($role);
+        $this->em->flush();
+    }
+
+    /** An administrator removes a member from the team (#32); the animals stay with the association. */
+    public function remove(User $member, User $admin): Organisation
+    {
+        $this->assertAdminOfMember($admin, $member);
+        if ($member === $admin) {
+            throw new \DomainException('Pour partir toi-même, utilise « Quitter l\'association ».');
+        }
+        $organisation = $member->getOrganisation();
+        \assert($organisation !== null);
+        $organisation->removeUser($member);
+        $this->em->flush();
+
+        return $organisation;
+    }
+
+    private function assertAdminOfMember(User $admin, User $member): void
+    {
+        $organisation = $member->getOrganisation();
+        if ($organisation === null || !$admin->isAdminOf($organisation)) {
+            throw new \DomainException('Seuls les administrateurs de l\'association peuvent gérer son équipe.');
+        }
+    }
+
+    private function assertNotLastAdmin(User $member, string $message): void
+    {
+        $organisation = $member->getOrganisation();
+        if ($organisation !== null && $member->isAdminOf($organisation) && count($organisation->getAdmins()) <= 1) {
+            throw new \DomainException($message);
+        }
+    }
+
     private function assertCanDecide(MembershipRequest $request, User $member): void
     {
-        if ($member->getOrganisation() !== $request->organisation) {
-            throw new \DomainException('Seuls les membres de l\'association peuvent traiter cette demande.');
+        if (!$member->isAdminOf($request->organisation)) {
+            throw new \DomainException('Seuls les administrateurs de l\'association peuvent traiter cette demande.');
         }
     }
 }

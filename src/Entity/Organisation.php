@@ -42,7 +42,7 @@ class Organisation
     #[OneToMany(mappedBy: 'organisation', targetEntity: Animal::class)]
     private Collection $animals;
 
-    #[OneToMany(mappedBy: 'organisation', targetEntity: User::class, cascade: ['persist', 'remove'])]
+    #[OneToMany(mappedBy: 'organisation', targetEntity: User::class, cascade: ['persist'])] // never 'remove': deleting an association keeps its members' accounts (#32)
     private Collection $users;
 
     #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
@@ -176,11 +176,17 @@ class Organisation
         return $this;
     }
 
-    public function addUser(User $user): self
+    public function addUser(User $user, OrganisationRole $role = OrganisationRole::Volunteer): self
     {
         $this->users->add($user);
-        $user->setOrganisation($this);
+        $user->setOrganisation($this, $role);
         return $this;
+    }
+
+    /** @return list<User> */
+    public function getAdmins(): array
+    {
+        return array_values($this->users->filter(fn (User $user) => $user->isAdminOf($this))->toArray());
     }
 
     public function removeUser(User $user): self
