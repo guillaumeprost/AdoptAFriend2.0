@@ -35,6 +35,10 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Reports and moderation
+- "Signaler cette annonce" on an animal's page and "Signaler" on an association's page, for everyone (visitors may leave an email): reason (fraud, suspected abuse, duplicate, inappropriate, other) and message.
+- Super admins handle them in **Administration → Signalements** (`/admin/reports`): new / handled / rejected; hide the listing (the existing soft delete), contact the publisher (mail), mark handled, reject, reopen. Every action is in the admin log.
+
 ### Accounts
 - Registration and login with email and password.
 - **Email confirmation**: a signed link is emailed at sign-up (it works logged out). Until it is followed, a banner reminds the user and offers to resend it (once a minute). Not required for any action yet.

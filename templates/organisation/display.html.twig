@@ -31,6 +31,8 @@
                         <a href="{{ path('organisation_update', {id: organisation.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--pill">
                             Modifier
                         </a>
+                    {% else %}
+                        <a href="{{ path('report_organisation', {id: organisation.id}) }}" class="aaf-btn aaf-btn--ghost aaf-btn--sm">Signaler</a>
                     {% endif %}
                 </div>
             </div>

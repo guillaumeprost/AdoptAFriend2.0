@@ -1,0 +1,58 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block admin_title %}Signalements{% endblock %}
+
+{% block admin_content %}
+    {% set statusValue = status ? status.value : 'all' %}
+    <ul class="nav aaf-tabs mb-3" aria-label="État">
+        {% for tab in statuses|map(s => {key: s.value, label: s.label})|merge([{key: 'all', label: 'Tous'}]) %}
+            <li class="nav-item">
+                <a class="nav-link {{ statusValue == tab.key ? 'active' }}" href="{{ path('admin_reports', {status: tab.key}) }}" {% if statusValue == tab.key %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+    <div class="aaf-table-wrap">
+        <table class="aaf-table">
+            <thead><tr><th>Date</th><th>Cible</th><th>Motif</th><th>Message</th><th>Signalé par</th><th>État</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for report in reports %}
+                {% set animal = report.animal %}
+                <tr>
+                    <td class="text-nowrap">{{ report.createdAt|date('d/m/Y H:i') }}</td>
+                    <td>
+                        {% if animal %}
+                            {% if animal.deleted %}{{ report.targetLabel }} <span class="badge bg-secondary">masquée</span>
+                            {% else %}<a href="{{ path('animal_display', {id: animal.id}) }}">{{ report.targetLabel }}</a>{% endif %}
+                            <div class="small text-muted">{{ animal.organisation ? animal.organisation.name : (animal.manager ? animal.manager.email) }}</div>
+                        {% elseif report.organisation %}
+                            <a href="{{ path('organisation_display', {id: report.organisation.id}) }}">{{ report.targetLabel }}</a>
+                        {% endif %}
+                    </td>
+                    <td>{{ report.reason.shortLabel }}</td>
+                    <td style="max-width: 24rem">{{ report.message|nl2br }}</td>
+                    <td class="small">
+                        {% if report.reporter %}{{ report.reporter.email }}{% elseif report.contactEmail %}{{ report.contactEmail }} <span class="text-muted">(visiteur)</span>{% else %}<span class="text-muted">Visiteur anonyme</span>{% endif %}
+                    </td>
+                    <td>{{ report.status.label }}{% if report.handledBy %}<div class="small text-muted">par {{ report.handledBy.firstName }}, le {{ report.handledAt|date('d/m/Y') }}</div>{% endif %}</td>
+                    <td class="text-nowrap">
+                        {% set keep = {status: statusValue} %}
+                        {% if report.status.value == 'new' %}
+                            {% if animal and not animal.deleted %}
+                                {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'hide'}), label: "Masquer l'annonce", style: 'outline-danger', confirm: "Masquer l'annonce de " ~ animal.name ~ ' ? Elle disparaîtra du site, ses demandes sont conservées.', hidden: keep}) }}
+                            {% endif %}
+                            {% set publisherEmail = animal ? (animal.organisation ? animal.organisation.email|default(null) : (animal.manager ? animal.manager.email)) : report.organisation.email|default(null) %}
+                            {% if publisherEmail %}<a class="btn btn-sm btn-outline-secondary" href="mailto:{{ publisherEmail }}?subject={{ ('Votre ' ~ (animal ? 'annonce « ' ~ animal.name ~ ' »' : 'fiche association') ~ ' sur Adopt a Friend')|url_encode }}">Contacter</a>{% endif %}
+                            {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'handled'}), label: 'Marquer traité', style: 'outline-success', hidden: keep}) }}
+                            {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'rejected'}), label: 'Rejeter', hidden: keep}) }}
+                        {% else %}
+                            {{ include('admin/_action.html.twig', {url: path('admin_report_action', {id: report.id, action: 'reopen'}), label: 'Rouvrir', hidden: keep}) }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-muted">Aucun signalement.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
