@@ -9,6 +9,9 @@ use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use App\Form\ImageFields;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
+use Symfony\Component\Form\Extension\Core\Type\CountryType;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -24,19 +27,33 @@ class OrganisationType extends AbstractType
         $builder
             ->add('name', TextType::class, [
                 'label' => 'Nom',
-                'required' => true
+                'required' => true,
+                // Emptied: "" rather than null, which the entity's string name refuses (500).
+                'empty_data' => '',
+                'attr' => ['placeholder' => 'Ex. Refuge des Collines', 'maxlength' => 255],
+                'constraints' => [
+                    new NotBlank(message: 'Donne un nom à ton association.'),
+                    new Length(max: 255),
+                ],
             ])
             ->add('description', TextareaType::class, [
                 'label' => 'Description',
-                'required' => false
+                'required' => false,
+                'help' => 'Présente ton association : son histoire, les animaux que vous accueillez, comment se passe une adoption.',
+                'attr' => ['rows' => 7, 'maxlength' => 5000],
+                'constraints' => [new Length(max: 5000)],
             ])
             ->add('color', ColorType::class, [
                 'label' => 'Couleur',
-                'required' => false
+                'required' => false,
+                'help' => 'La couleur principale de ton association, celle de ton logo par exemple.',
             ])
             ->add('signature', TextareaType::class, [
-                'label' => 'Signature',
-                'required' => false
+                'label' => 'Signature des contrats',
+                'required' => false,
+                'help' => 'Ajoutée au bas des contrats d\'adoption en PDF : nom de la personne qui signe, fonction, numéro RNA ou SIRET…',
+                'attr' => ['rows' => 3, 'placeholder' => "Ex. Marie Dupont, présidente\nAssociation loi 1901 – RNA W691234567", 'maxlength' => 1000],
+                'constraints' => [new Length(max: 1000)],
             ])
             ->add('addressLine1', TextType::class, [
                 'label' => 'Adresse',
@@ -68,12 +85,14 @@ class OrganisationType extends AbstractType
                 'required' => false,
                 'attr' => ['placeholder' => 'Ex. Lyon']
             ])
-            ->add('country', TextType::class, [
+            ->add('country', CountryType::class, [
                 'label' => 'Pays',
                 'property_path' => 'address.country',
                 'required' => false,
+                'placeholder' => false,
                 'empty_data' => 'FR',
-                'attr' => ['placeholder' => 'FR']
+                'preferred_choices' => ['FR', 'BE', 'CH', 'LU'],
+                'choice_translation_locale' => 'fr',
             ])
             ->add('logoFile', FileType::class, [
                 'label' => 'Logo',
@@ -85,7 +104,12 @@ class OrganisationType extends AbstractType
             ])
             ;
 
-        ImageFields::addImages($builder, 'Photos', fn (Organisation $organisation) => $organisation->getImages());
+        ImageFields::addImages(
+            $builder,
+            'Ajouter des photos',
+            fn (Organisation $organisation) => $organisation->getImages(),
+            'La première photo sert de bannière à ta fiche. JPG, PNG ou WebP, 8 Mo maximum par photo.',
+        );
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
             $organisation = $event->getData();
