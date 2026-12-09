@@ -1,0 +1,49 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block admin_title %}Utilisateurs{% endblock %}
+
+{% block admin_content %}
+    <form method="get" class="d-flex gap-2 mb-3" role="search">
+        <label class="visually-hidden" for="q">Rechercher un utilisateur</label>
+        <input type="search" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Nom, prénom ou e-mail">
+        <button type="submit" class="btn btn-primary">Rechercher</button>
+    </form>
+    <div class="aaf-table-wrap">
+        <table class="aaf-table">
+            <thead><tr><th>Nom</th><th>E-mail</th><th>Association</th><th>État</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for user in items %}
+                <tr>
+                    <td>{{ user.firstName }} {{ user.name }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.organisation ? user.organisation.name : '—' }}</td>
+                    <td>
+                        {% if not user.enabled %}<span class="badge bg-danger">Désactivé</span>{% endif %}
+                        {% if user.superAdmin %}<span class="badge bg-dark">Super admin</span>{% endif %}
+                        {% if not user.isVerified %}<span class="badge bg-warning text-dark">E-mail non confirmé</span>{% endif %}
+                    </td>
+                    <td class="text-nowrap">
+                        {% set who = user.firstName ~ ' ' ~ user.name %}
+                        {% if user != app.user %}
+                            {% if user.enabled %}
+                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'disable'}), label: 'Désactiver', style: 'outline-danger', confirm: 'Désactiver le compte de ' ~ who ~ ' ? Il ne pourra plus se connecter.', hidden: {q: q}}) }}
+                            {% else %}
+                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'enable'}), label: 'Réactiver', style: 'outline-success', hidden: {q: q}}) }}
+                            {% endif %}
+                            {% if user.superAdmin %}
+                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'demote'}), label: 'Retirer super admin', confirm: 'Retirer le rôle super administrateur à ' ~ who ~ ' ?', hidden: {q: q}}) }}
+                            {% else %}
+                                {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'promote'}), label: 'Rendre super admin', confirm: 'Donner à ' ~ who ~ ' un accès complet au back-office ?', hidden: {q: q}}) }}
+                            {% endif %}
+                        {% endif %}
+                        {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'reset-password'}), label: 'Envoyer un lien de mot de passe', hidden: {q: q}}) }}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-muted">Aucun utilisateur trouvé.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ include('admin/_pagination.html.twig', {route: 'admin_users', params: q ? {q: q} : {}}) }}
+{% endblock %}

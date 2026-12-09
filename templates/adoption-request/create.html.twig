@@ -4,12 +4,11 @@
 {% block title %}Demande d'adoption • {{ animal.name }}{% endblock %}
 
 {% block content %}
-    {% set q = form.questionnaire %}
     <div class="container aaf-page">
         <div class="aaf-page-head">
             <div>
-                <span class="aaf-eyebrow">Adoption</span>
-                <h1 class="aaf-page-head__title">Envoie ta demande pour {{ animal.name }}</h1>
+                <span class="aaf-eyebrow">{{ kind.value == 'foster' ? 'Famille d\'accueil' : 'Adoption' }}</span>
+                <h1 class="aaf-page-head__title">{{ kind.value == 'foster' ? 'Propose d\'accueillir ' ~ animal.name : 'Envoie ta demande pour ' ~ animal.name }}</h1>
                 <p class="aaf-page-head__sub">Quelques questions pour aider l'association à te connaître. Tu suivras ensuite chaque étape depuis ton espace.</p>
             </div>
         </div>
@@ -22,6 +21,20 @@
                 {{ form_start(form) }}
                 {{ form_errors(form) }}
                 <div class="d-flex flex-column gap-4">
+                    {% if customForm %}
+                        <div class="aaf-panel aaf-form">
+                            <h2 class="aaf-panel__title">{{ ui.icon('clipboard-list', 18) }} {{ customForm.title }}</h2>
+                            <p class="text-muted small">Les questions de {{ animal.organisation.name }}.</p>
+                            {% for field in customForm.fields %}
+                                {{ form_row(form['f' ~ field.id]) }}
+                            {% endfor %}
+                        </div>
+                        <div class="aaf-panel aaf-form">
+                            <h2 class="aaf-panel__title">{{ ui.icon('heart', 18) }} Toi et {{ animal.name }}</h2>
+                            {{ form_row(form.description) }}
+                        </div>
+                    {% else %}
+                    {% set q = form.questionnaire %}
                     <div class="aaf-panel aaf-form">
                         <h2 class="aaf-panel__title">{{ ui.icon('home', 18) }} Ton foyer</h2>
                         {{ form_row(q.housing) }}
@@ -39,11 +52,23 @@
                         {{ form_row(form.description) }}
                     </div>
 
+                    {% if q.fosterDuration is defined %}
+                        <div class="aaf-panel aaf-form">
+                            <h2 class="aaf-panel__title">{{ ui.icon('home', 18) }} L'accueil</h2>
+                            {{ form_row(q.fosterDuration) }}
+                            {{ form_row(q.fosterFrom) }}
+                            {{ form_row(q.canTravel) }}
+                            {{ form_row(q.fosterExperience) }}
+                        </div>
+                    {% endif %}
+
                     <div class="aaf-panel aaf-form">
                         <h2 class="aaf-panel__title">{{ ui.icon('calendar', 18) }} Pour se rencontrer</h2>
                         {{ form_row(q.availability) }}
                         {{ form_row(q.phone) }}
                     </div>
+
+                    {% endif %}
 
                     {{ form_rest(form) }}
                     <div>

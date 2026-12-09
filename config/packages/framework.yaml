@@ -21,3 +21,9 @@ when@e2e:
         http_client:
             # No real calls to Nominatim during end-to-end tests.
             mock_response_factory: App\Tests\E2e\FakeNominatim
+
+when@test:
+    framework:
+        http_client:
+            # No real calls to Nominatim during PHPUnit tests either.
+            mock_response_factory: App\Tests\E2e\FakeNominatim

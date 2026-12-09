@@ -27,6 +27,10 @@ class AdoptionRequest
     #[ORM\Column(enumType: AdoptionRequestStatus::class)]
     public private(set) AdoptionRequestStatus $status = AdoptionRequestStatus::New;
 
+    /** Adoption or foster (#33); set once, when the request is sent. */
+    #[ORM\Column(length: 20, enumType: RequestKind::class, options: ['default' => 'adoption'])]
+    public private(set) RequestKind $kind = RequestKind::Adoption;
+
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'adoptionRequests')]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
     private User $adopter;
@@ -39,6 +43,19 @@ class AdoptionRequest
     #[Assert\Valid]
     public Questionnaire $questionnaire;
 
+    /** The association's form used for this request (#35), null for the standard questionnaire. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public private(set) ?\App\Entity\AdoptionForm\AdoptionForm $form = null;
+
+    /**
+     * Answers to that form, with the questions as they were when answered.
+     *
+     * @var list<array{label: string, type: string, value: string|list<string>|null}>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    public private(set) ?array $answers = null;
+
     /** @var Collection<int, Comment> */
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: Comment::class, orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
@@ -48,6 +65,28 @@ class AdoptionRequest
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: StatusChange::class, cascade: ['persist'])]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $statusChanges;
+
+    /** @param list<array{label: string, type: string, value: string|list<string>|null}> $answers */
+    public function answerForm(\App\Entity\AdoptionForm\AdoptionForm $form, array $answers): void
+    {
+        $this->form = $form;
+        $this->answers = $answers;
+    }
+
+    /** Phone to reach the adopter: from the standard questionnaire or the association's form. */
+    public function phone(): ?string
+    {
+        if ($this->questionnaire->phone) {
+            return $this->questionnaire->phone;
+        }
+        foreach ($this->answers ?? [] as $answer) {
+            if ($answer['type'] === 'phone' && is_string($answer['value']) && $answer['value'] !== '') {
+                return $answer['value'];
+            }
+        }
+
+        return null;
+    }
 
     public function __construct()
     {
@@ -75,17 +114,44 @@ class AdoptionRequest
      */
     public function progressIndex(): int
     {
-        $index = array_search($this->status, AdoptionRequestStatus::MAIN_PATH, true);
+        $path = $this->mainPath();
+        $index = array_search($this->status, $path, true);
         if ($index !== false) {
             return $index;
         }
 
         $furthest = 0;
         foreach ($this->statusChanges as $change) {
-            $furthest = max($furthest, (int) array_search($change->to, AdoptionRequestStatus::MAIN_PATH, true));
+            $furthest = max($furthest, (int) array_search($change->to, $path, true));
         }
 
         return $furthest;
+    }
+
+    /** @return list<AdoptionRequestStatus> the steps of the progress bar */
+    public function mainPath(): array
+    {
+        // A foster family that adopts: the foster path, ending on "Adopté !".
+        if ($this->kind === RequestKind::Foster && $this->status === AdoptionRequestStatus::Adopted) {
+            return [...array_slice(AdoptionRequestStatus::FOSTER_PATH, 0, 4), AdoptionRequestStatus::Adopted];
+        }
+
+        return AdoptionRequestStatus::mainPath($this->kind);
+    }
+
+    public function setKind(RequestKind $kind): static
+    {
+        if (!$this->statusChanges->isEmpty()) {
+            throw new \LogicException('The kind of a request is set before it is sent.');
+        }
+        $this->kind = $kind;
+
+        return $this;
+    }
+
+    public function isFoster(): bool
+    {
+        return $this->kind === RequestKind::Foster;
     }
 
     public function isOpen(): bool

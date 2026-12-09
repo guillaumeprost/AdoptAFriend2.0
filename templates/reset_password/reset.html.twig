@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau mot de passe • Adopt a Friend{% endblock %}
+
+{% block content %}
+    {% embed 'reset_password/_card.html.twig' %}
+        {% block heading %}Nouveau mot de passe{% endblock %}
+        {% block sub %}Choisis le mot de passe que tu utiliseras pour te connecter.{% endblock %}
+        {% block card %}
+            {{ form_start(resetForm, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_row(resetForm.plainPassword.first) }}
+                {{ form_row(resetForm.plainPassword.second) }}
+                <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">Enregistrer le mot de passe</button>
+            {{ form_end(resetForm) }}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

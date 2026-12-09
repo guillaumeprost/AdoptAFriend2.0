@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { ADOPTER, AdoptionWorkflowMessage, MEMBER, OTHER_ADOPTER, cardNames, openAccountMenu, publishDog, unique } from './support';
+import { ADOPTER, AdoptionWorkflowMessage, MEMBER, OTHER_ADOPTER, cardNames, lastEmailTo, openAccountMenu, publishDog, unique } from './support';
 
 /**
  * The whole life of an adoption request, from the association publishing an
@@ -70,6 +70,16 @@ test.describe.serial("Demande d'adoption, de la publication à l'adoption", () =
     await expect(otherAdopter.getByText('Ta demande a été envoyée')).toBeVisible();
   });
 
+  test("l'association est prévenue sous la cloche et par e-mail (#15)", async () => {
+    await member.goto('/');
+    await member.getByRole('link', { name: /^Notifications, \d+ non lues?$/ }).click();
+    await member.getByRole('link', { name: new RegExp(`Non lue : Nouvelle demande d'adoption pour ${dog}`) }).first().click();
+    await expect(member).toHaveURL(/\/adoption-request\/\d+$/);
+
+    const mail = await lastEmailTo(MEMBER.email, `Nouvelle demande d'adoption pour ${dog}`);
+    expect(mail.html).toMatch(/souhaite adopter/);
+  });
+
   test("l'association voit les deux demandes à traiter, avec le profil des adoptants", async () => {
     await openAccountMenu(member, MEMBER.firstName, 'Demandes reçues');
     await expect(member.getByRole('heading', { level: 1, name: 'Demandes reçues' })).toBeVisible();
@@ -108,6 +118,13 @@ test.describe.serial("Demande d'adoption, de la publication à l'adoption", () =
 
     await expect(member.getByText(/Félicitations, .* a trouvé une famille/)).toBeVisible();
     await expect(member.getByRole('heading', { level: 1 })).toContainText(`${ADOPTER.firstName} ${ADOPTER.name}`);
+
+    // #44: the pre-filled adoption contract.
+    const [download] = await Promise.all([
+      member.waitForEvent('download'),
+      member.getByRole('link', { name: "Contrat d'adoption (PDF)" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^contrat-adoption-.+\.pdf$/);
   });
 
   test("l'adoptant voit l'adoption et les messages, mais pas la note interne", async () => {
@@ -124,6 +141,14 @@ test.describe.serial("Demande d'adoption, de la publication à l'adoption", () =
     await expect(otherAdopter.getByRole('row', { name: new RegExp(dog) })).toContainText('Refusée');
     await otherAdopter.getByRole('row', { name: new RegExp(dog) }).getByRole('link', { name: 'Voir' }).click();
     await expect(otherAdopter.getByText(AdoptionWorkflowMessage.closedBecauseAdopted)).toBeVisible();
+  });
+
+  test("chaque adoptant reçoit la nouvelle sous la cloche (#15)", async () => {
+    await adopter.goto('/notifications');
+    await expect(adopter.getByRole('link', { name: new RegExp(`Félicitations, ${dog} fait maintenant partie de ta famille`) })).toBeVisible();
+    await otherAdopter.goto('/notifications');
+    await expect(otherAdopter.getByRole('link', { name: new RegExp(`${dog} a été adopté`) })).toBeVisible();
+    expect((await lastEmailTo(OTHER_ADOPTER.email, `${dog} a été adopté`)).html).toContain(AdoptionWorkflowMessage.closedBecauseAdopted.replace("'", '&#039;'));
   });
 
   test("l'animal adopté disparaît de la recherche", async () => {

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes alertes • Adopt a Friend{% endblock %}
+
+{% block content %}
+    {% set token = csrf_token(constant('App\\Controller\\SavedSearchController::CSRF_ID')) %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <h1 class="aaf-page-head__title">Mes alertes</h1>
+                <p class="aaf-page-head__sub">Tes recherches enregistrées : on t'écrit quand un nouvel animal y correspond. Pour en créer une, fais une recherche puis « Enregistrer cette recherche ».</p>
+            </div>
+            <div class="aaf-page-head__actions">
+                <a class="aaf-btn aaf-btn--primary aaf-btn--pill" href="{{ path('animal_search') }}">Chercher un animal</a>
+            </div>
+        </div>
+
+        {% for search in searches %}
+            <section class="aaf-panel mb-3" aria-label="Alerte {{ search.name }}">
+                <form method="post" action="{{ path('alert_update', {id: search.id}) }}" class="row g-3 align-items-end">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <div class="col-md-5">
+                        <label class="form-label" for="name-{{ search.id }}">Nom</label>
+                        <input id="name-{{ search.id }}" name="name" class="form-control" value="{{ search.name }}" maxlength="120" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="frequency-{{ search.id }}">Me prévenir</label>
+                        <select id="frequency-{{ search.id }}" name="frequency" class="form-select">
+                            {% for frequency in frequencies %}
+                                <option value="{{ frequency.value }}"{{ frequency == search.frequency ? ' selected' }}>{{ frequency.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" role="switch" id="enabled-{{ search.id }}" name="enabled" value="1"{{ search.enabled ? ' checked' }}>
+                            <label class="form-check-label" for="enabled-{{ search.id }}">Alerte active</label>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+                        <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--sm" aria-label="Enregistrer l'alerte {{ search.name }}">Enregistrer</button>
+                        <a class="aaf-btn aaf-btn--soft aaf-btn--sm" href="{{ path('animal_search', search.criteria|filter((v, k) => k not in ['_lat', '_lng'])) }}">Voir les résultats</a>
+                        <span class="text-muted small ms-auto">
+                            Créée le {{ search.createdAt|date('d/m/Y') }}{% if search.lastSentAt %} · dernier email le {{ search.lastSentAt|date('d/m/Y à H:i') }}{% endif %}
+                        </span>
+                    </div>
+                </form>
+                <form method="post" action="{{ path('alert_delete', {id: search.id}) }}" class="mt-2"
+                      onsubmit="return confirm('Supprimer l\'alerte « {{ search.name|e('js') }} » ?');">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit" class="btn btn-link text-danger p-0" aria-label="Supprimer l'alerte {{ search.name }}">Supprimer</button>
+                </form>
+            </section>
+        {% else %}
+            <div class="aaf-panel text-muted">Aucune alerte pour l'instant.</div>
+        {% endfor %}
+    </div>
+{% endblock %}
