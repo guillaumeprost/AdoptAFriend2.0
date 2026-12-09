@@ -118,6 +118,13 @@ test.describe.serial("Demande d'adoption, de la publication à l'adoption", () =
 
     await expect(member.getByText(/Félicitations, .* a trouvé une famille/)).toBeVisible();
     await expect(member.getByRole('heading', { level: 1 })).toContainText(`${ADOPTER.firstName} ${ADOPTER.name}`);
+
+    // #44: the pre-filled adoption contract.
+    const [download] = await Promise.all([
+      member.waitForEvent('download'),
+      member.getByRole('link', { name: "Contrat d'adoption (PDF)" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^contrat-adoption-.+\.pdf$/);
   });
 
   test("l'adoptant voit l'adoption et les messages, mais pas la note interne", async () => {

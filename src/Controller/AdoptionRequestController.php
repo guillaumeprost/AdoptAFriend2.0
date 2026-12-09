@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Contract\AdoptionContract;
 use App\Entity\AdoptionForm\FormKind;
 use App\Form\Type\AdoptionRequest\CustomDemandType;
 use App\Repository\AdoptionFormRepository;
@@ -23,6 +24,7 @@ use App\Service\AdoptionWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -130,6 +132,22 @@ class AdoptionRequestController extends AbstractController
     public function listAnimal(Animal $animal): Response
     {
         return $this->redirectToRoute('adoption-request_received', ['animal' => $animal->getId(), 'step' => ReceivedRequestsFilter::ALL]);
+    }
+
+    /** The pre-filled adoption contract (#44), for the association and the adopter once the request is accepted. */
+    #[Route('/{id}/contract', name: 'contract', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
+    public function contract(AdoptionRequest $adoptionRequest, AdoptionContract $contract): Response
+    {
+        if (!AdoptionContract::isAvailable($adoptionRequest)) {
+            throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée.');
+        }
+
+        return new Response($contract->pdf($adoptionRequest), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, AdoptionContract::filename($adoptionRequest)),
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]

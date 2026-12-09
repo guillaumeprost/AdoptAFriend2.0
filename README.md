@@ -36,6 +36,10 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Adoption contract
+- Once a request is accepted (or the animal adopted), "Contrat d'adoption (PDF)" on the request page gives the association and the adopter a pre-filled contract: the giver (association, or private owner), the adopter, the animal, the fees, the commitments of both sides, the association's signature text, and spaces to sign.
+- Generated on the fly with dompdf from `templates/adoption-request/contract.pdf.twig`.
+
 ### Foster families
 - On a listing looking for a foster family, "Proposer un accueil" sends a **foster request** (on a listing that offers both, the visitor chooses; a foster-only listing only gets foster requests).
 - Its questionnaire adds: how long, available from, vet / meeting trips, foster experience.
