@@ -61,7 +61,7 @@ abstract class DatabaseWebTestCase extends WebTestCase
             ->setPassword('not-used')
             ->setIsVerified(true);
 
-        $organisation?->addUser($user);
+        $organisation?->addUser($user, \App\Entity\OrganisationRole::Admin);
         $this->em->persist($user);
 
         return $user;

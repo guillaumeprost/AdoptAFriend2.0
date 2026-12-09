@@ -6,6 +6,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Repository\MembershipRequestRepository;
 use App\Entity\Organisation;
+use App\Entity\OrganisationRole;
 use App\Entity\User;
 use App\Form\Type\OrganisationType;
 use App\Model\SearchOrganisation;
@@ -123,8 +124,8 @@ class OrganisationController extends AbstractController
 
             $this->storeUploads($form, $organisation);
 
-            $organisation->addUser($user);
-            $user->setOrganisation($organisation);
+            // Its creator administers it (#32).
+            $organisation->addUser($user, OrganisationRole::Admin);
 
 
             $this->doctrine->getManager()->persist($organisation);

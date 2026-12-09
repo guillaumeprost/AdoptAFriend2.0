@@ -34,6 +34,17 @@ test("rejoindre une association : la demande est validée par un membre", async 
   await expect(candidate.getByRole('heading', { level: 1, name: 'Demandes reçues' })).toBeVisible();
   await candidate.goto('/organisation/team');
   await expect(candidate.getByRole('heading', { level: 1, name: 'Équipe' })).toBeVisible();
+  // #32: a new member is a volunteer: no team management, no association editing.
+  await expect(candidate.getByRole('listitem', { name: /^Lou / })).toContainText('Bénévole');
+  await expect(candidate.getByRole('combobox', { name: /^Rôle de/ })).toHaveCount(0);
+
+  // An administrator promotes them.
+  await member.goto('/organisation/team');
+  await member.getByRole('combobox', { name: /^Rôle de Lou/ }).selectOption({ label: 'Administrateur' });
+  await member.getByRole('button', { name: /^Changer le rôle de Lou/ }).click();
+  await expect(member.getByText(/Lou .* est maintenant administrateur\./)).toBeVisible();
+  await candidate.reload();
+  await expect(candidate.getByRole('combobox', { name: /^Rôle de/ }).first()).toBeVisible();
 
   await candidate.context().close();
   await member.context().close();
