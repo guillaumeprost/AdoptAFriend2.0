@@ -67,6 +67,12 @@ class AnimalType extends AbstractType
             ->add('vaccination', ChoiceType::class, ['label' => 'Vacciné', 'required' => false, 'placeholder' => self::ANY, 'choices' => $yesNo])
             ->add('sterilized', ChoiceType::class, ['label' => 'Stérilisé', 'required' => false, 'placeholder' => self::ANY, 'choices' => $yesNo])
             ->add('dewormed', ChoiceType::class, ['label' => 'Vermifugé', 'required' => false, 'placeholder' => self::ANY, 'choices' => $yesNo])
+            ->add('provider', ChoiceType::class, [
+                'label' => 'Proposé par',
+                'required' => false,
+                'placeholder' => self::ANY,
+                'choices' => ['Une association' => SearchAnimal::PROVIDER_ORGANISATION, 'Un particulier' => SearchAnimal::PROVIDER_INDIVIDUAL],
+            ])
             ->add('goodWith', ChoiceType::class, [
                 'label' => "S'entend avec",
                 'required' => false,

@@ -18,6 +18,7 @@ use App\Service\GeocoderService;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -55,6 +56,16 @@ class AnimalController extends AbstractController
             assert($animal instanceof Animal);
 
             $form = $this->createForm($this->mapTypes[$type], $animal);
+            if ($user->getOrganisation() instanceof Organisation) {
+                $form->add('publishAs', ChoiceType::class, [
+                    'label' => 'Publier au nom de',
+                    'mapped' => false,
+                    'expanded' => true,
+                    'choices' => [$user->getOrganisation()->getName() => 'organisation', 'Moi-même (particulier)' => 'self'],
+                    'data' => 'organisation',
+                    'help' => 'Une annonce de l\'association reste la sienne si tu la quittes.',
+                ]);
+            }
             $form->add('save', SubmitType::class, [
                 'label' => 'Ajouter à l\'adoption ',
                 'attr' => ['class' => 'btn btn-primary'],
@@ -64,8 +75,8 @@ class AnimalController extends AbstractController
                 $this->storePhotos($form, $animal);
                 $animal->setManager($this->getUser());
 
-                if ($this->getUser()->getOrganisation() instanceof Organisation) {
-                    $animal->setOrganisation($this->getUser()->getOrganisation());
+                if ($user->getOrganisation() instanceof Organisation && $form->get('publishAs')->getData() !== 'self') {
+                    $animal->setOrganisation($user->getOrganisation());
                 }
 
                 // Si coords manquantes -> géocoder côté serveur
@@ -197,6 +208,29 @@ class AnimalController extends AbstractController
             'myOpenRequest' => $user instanceof User ? $adoptionRequests->findOpenFor($user, $animal) : null,
             'otherAnimals' => $this->doctrine->getRepository(Animal::class)->findOthersFromOrganisation($animal),
         ]);
+    }
+
+    /** A private person who joined an association hands one of their animals over to it (#11). */
+    #[Route('/entrust/{id}', name: 'entrust', methods: ['POST'])]
+    #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
+    public function entrust(Request $request, Animal $animal): Response
+    {
+        $this->denyIfDeleted($animal);
+        $user = $this->getUser();
+        assert($user instanceof User);
+        $organisation = $user->getOrganisation();
+        if ($organisation === null || $animal->getOrganisation() !== null) {
+            throw $this->createAccessDeniedException('Seul un animal personnel peut être confié à ton association.');
+        }
+        if (!$this->isCsrfTokenValid('entrust-animal-' . $animal->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide');
+        }
+
+        $animal->setOrganisation($organisation);
+        $this->doctrine->getManager()->flush();
+        $this->addFlash('success', sprintf('%s est maintenant une annonce de %s.', $animal->getName(), $organisation->getName()));
+
+        return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
     }
 
     #[Route('/delete/{id}', name: 'delete', methods: ['POST'])]
