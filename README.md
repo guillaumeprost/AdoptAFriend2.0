@@ -35,6 +35,10 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Adoption contract
+- Once a request is accepted (or the animal adopted), "Contrat d'adoption (PDF)" on the request page gives the association and the adopter a pre-filled contract: the giver (association, or private owner), the adopter, the animal, the fees, the commitments of both sides, the association's signature text, and spaces to sign.
+- Generated on the fly with dompdf from `templates/adoption-request/contract.pdf.twig`.
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.

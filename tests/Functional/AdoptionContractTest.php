@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Contract\AdoptionContract;
+use App\Entity\AdoptionRequest\AdoptionRequest;
+use App\Entity\AdoptionRequest\AdoptionRequestStatus as Step;
+use App\Entity\Animal\Dog;
+use App\Entity\Organisation;
+use App\Entity\User;
+
+/**
+ * #44: the pre-filled adoption contract, as a PDF.
+ */
+final class AdoptionContractTest extends DatabaseWebTestCase
+{
+    private Organisation $shelter;
+    private User $member;
+    private User $adopter;
+    private Dog $rex;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->shelter = $this->createOrganisation('Refuge des Collines');
+        $this->shelter->setSignature('Merci pour Rex ! L\'équipe du refuge.');
+        $this->member = $this->createUser('member', $this->shelter);
+        $this->adopter = $this->createUser('adopter');
+        $this->rex = $this->createDog('Rex', $this->member, $this->shelter);
+        $this->rex->setPrice(150.0);
+        $this->em->flush();
+    }
+
+    public function testTheContractIsPreFilled(): void
+    {
+        $request = $this->request([Step::Reviewing, Step::Accepted]);
+        $request->questionnaire->phone = '06 12 34 56 78';
+
+        $html = static::getContainer()->get(AdoptionContract::class)->html($request, new \DateTimeImmutable('2026-12-09'));
+
+        foreach (['Contrat d\'adoption', 'Refuge des Collines', 'Adopter adopter', $this->adopter->email, '06 12 34 56 78',
+            'Rex', 'Chien', 'Mâle', '150,00 €', 'L&#039;équipe du refuge', 'demande n° ' . $request->getId(), '09/12/2026'] as $expected) {
+            self::assertStringContainsString($expected, $html);
+        }
+    }
+
+    public function testTheAssociationAndTheAdopterDownloadIt(): void
+    {
+        $request = $this->request([Step::Reviewing, Step::Accepted]);
+
+        foreach ([$this->member, $this->adopter] as $user) {
+            $this->client->loginUser($user);
+            $crawler = $this->client->request('GET', '/adoption-request/' . $request->getId());
+            $this->client->click($crawler->selectLink('Contrat d\'adoption (PDF)')->link());
+            self::assertResponseIsSuccessful();
+            self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+            self::assertStringContainsString('attachment; filename=contrat-adoption-rex-' . $request->getId() . '.pdf', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+            self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
+        }
+    }
+
+    public function testOnlyOnceAcceptedAndOnlyForThoseInvolved(): void
+    {
+        $open = $this->request([Step::Reviewing]);
+        $accepted = $this->request([Step::Reviewing, Step::Accepted]);
+        $stranger = $this->createUser('stranger');
+        $this->em->flush();
+        $this->client->loginUser($this->member);
+        $crawler = $this->client->request('GET', '/adoption-request/' . $open->getId());
+        self::assertCount(0, $crawler->selectLink('Contrat d\'adoption (PDF)'));
+        $this->client->request('GET', '/adoption-request/' . $open->getId() . '/contract');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->loginUser($stranger);
+        $this->client->request('GET', '/adoption-request/' . $accepted->getId() . '/contract');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAPrivateOwnerIsTheGiver(): void
+    {
+        $owner = $this->createUser('owner');
+        $dog = $this->createDog('Médor', $owner);
+        $this->em->flush();
+        $request = $this->request([Step::Reviewing, Step::Accepted], $dog);
+
+        $html = static::getContainer()->get(AdoptionContract::class)->html($request);
+        self::assertStringContainsString('Particulier', $html);
+        self::assertStringContainsString('Owner owner', $html);
+        self::assertSame('contrat-adoption-medor-' . $request->getId() . '.pdf', AdoptionContract::filename($request));
+    }
+
+    /** @param list<Step> $steps */
+    private function request(array $steps, ?Dog $dog = null): AdoptionRequest
+    {
+        $dog ??= $this->rex;
+        $request = (new AdoptionRequest())->setAdopter($this->adopter);
+        $request->setDescription('Bonjour');
+        $dog->addAdoptionRequest($request);
+        $request->moveTo(Step::New, $this->adopter);
+        foreach ($steps as $step) {
+            $request->moveTo($step, $this->member);
+        }
+        $this->em->persist($request);
+        $this->em->flush();
+
+        return $request;
+    }
+}
