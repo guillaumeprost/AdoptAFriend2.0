@@ -36,6 +36,10 @@
                             Modifier
                         </a>
                     {% endif %}
+                    {# Members (volunteers included, #32) don't report their own association. #}
+                    {% if not is_granted('ORGANISATION_MEMBER', organisation) %}
+                        <a href="{{ path('report_organisation', {id: organisation.id}) }}" class="aaf-btn aaf-btn--ghost aaf-btn--sm">Signaler</a>
+                    {% endif %}
                 </div>
             </div>
         </div>

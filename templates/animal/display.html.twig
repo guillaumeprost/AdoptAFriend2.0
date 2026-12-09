@@ -91,6 +91,9 @@
                             {{ ui.icon('heart', 18) }} Connecte-toi pour l'ajouter à tes favoris
                         </a>
                     {% endif %}
+                    {% if not isManager %}
+                        <a href="{{ path('report_animal', {id: animal.id}) }}" class="text-muted small text-center mt-1">Signaler cette annonce</a>
+                    {% endif %}
                 </div>
             </div>
 

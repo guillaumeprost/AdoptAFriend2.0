@@ -36,6 +36,10 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Reports and moderation
+- "Signaler cette annonce" on an animal's page and "Signaler" on an association's page, for everyone (visitors may leave an email): reason (fraud, suspected abuse, duplicate, inappropriate, other) and message.
+- Super admins handle them in **Administration → Signalements** (`/admin/reports`): new / handled / rejected; hide the listing (the existing soft delete), contact the publisher (mail), mark handled, reject, reopen. Every action is in the admin log.
+
 ### Notifications
 - A bell in the menu shows the unread count; `/notifications` lists them. Opening one marks it read; "Tout marquer comme lu" clears the badge.
 - Sent for the adoption requests (`src/Service/AdoptionWorkflow.php`), never to the person who acted:

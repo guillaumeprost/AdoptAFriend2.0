@@ -7,6 +7,9 @@ use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\Animal\Animal;
 use App\Entity\Organisation;
+use App\Entity\Report\Report;
+use App\Entity\Report\ReportStatus;
+use App\Repository\ReportRepository;
 use App\Entity\User;
 use App\Repository\AdminLogRepository;
 use App\Security\PasswordResetMailer;
@@ -54,6 +57,7 @@ final class AdminController extends AbstractController
                 'Annonces masquées' => $count('SELECT COUNT(a) FROM ' . Animal::class . ' a WHERE a.status = :s', ['s' => Animal::STATUS_DELETED]),
                 'Demandes en cours' => $count('SELECT COUNT(r) FROM ' . AdoptionRequest::class . ' r WHERE r.status IN (:open)', ['open' => [AdoptionRequestStatus::New, AdoptionRequestStatus::Reviewing, AdoptionRequestStatus::Meeting, AdoptionRequestStatus::Accepted]]),
                 'Demandes au total' => $count('SELECT COUNT(r) FROM ' . AdoptionRequest::class . ' r'),
+                'Signalements à traiter' => $count('SELECT COUNT(r) FROM ' . Report::class . ' r WHERE r.status = :new', ['new' => ReportStatus::New]),
             ],
             'logs' => $logs->latest(10),
         ]);
@@ -186,6 +190,53 @@ final class AdminController extends AbstractController
             'q' => $request->getPayload()->getString('q'),
             'status' => $request->getPayload()->getString('status'),
         ]));
+    }
+
+    // --- Reports (#43) ------------------------------------------------------
+
+    #[Route('/reports', name: 'reports', methods: ['GET'])]
+    public function reports(Request $request, ReportRepository $reports): Response
+    {
+        $status = $request->query->getString('status', ReportStatus::New->value);
+        $status = $status === 'all' ? null : (ReportStatus::tryFrom($status) ?? ReportStatus::New);
+
+        return $this->render('admin/reports.html.twig', [
+            'reports' => $reports->findByStatus($status),
+            'status' => $status,
+            'statuses' => ReportStatus::cases(),
+        ]);
+    }
+
+    #[Route('/reports/{id}/{action}', name: 'report_action', requirements: ['id' => '\d+', 'action' => 'hide|handled|rejected|reopen'], methods: ['POST'])]
+    public function reportAction(Report $report, string $action, Request $request, #[CurrentUser] User $admin): Response
+    {
+        $this->checkToken($request);
+
+        if ($action === 'hide') {
+            // Hiding = the existing soft delete; the report is then handled.
+            $animal = $report->animal;
+            if ($animal === null) {
+                throw $this->createNotFoundException('Seule une annonce peut être masquée.');
+            }
+            if (!$animal->isDeleted()) {
+                $animal->softDelete();
+                $this->audit->log($admin, 'animal.hide', sprintf('Animal %s (#%d), signalement #%d', $animal->getName(), $animal->getId(), $report->id));
+            }
+            $report->close(ReportStatus::Handled, $admin);
+            $this->addFlash('success', sprintf('L\'annonce de %s est masquée, le signalement est traité.', $animal->getName()));
+        } else {
+            $status = match ($action) {
+                'handled' => ReportStatus::Handled,
+                'rejected' => ReportStatus::Rejected,
+                default => ReportStatus::New,
+            };
+            $report->close($status, $admin);
+            $this->addFlash('success', sprintf('Signalement #%d : %s.', $report->id, mb_strtolower($status->label())));
+        }
+        $this->audit->log($admin, 'report.' . $action, sprintf('Signalement #%d (%s)', $report->id, $report->targetLabel()));
+        $this->em->flush();
+
+        return $this->redirectToRoute('admin_reports', array_filter(['status' => $request->getPayload()->getString('status')]));
     }
 
     // --- Adoption requests -------------------------------------------------
