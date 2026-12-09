@@ -1,5 +1,6 @@
 {{ form_start(form, {attr: {role: 'search', 'aria-label': 'Rechercher un animal'}}) }}
 {% if view|default('list') == 'map' %}<input type="hidden" name="view" value="map">{% endif %}
+{% if editedAlert|default(null) %}<input type="hidden" name="alert" value="{{ editedAlert.id }}">{% endif %}
 {{ form_row(form.listing) }}
 
 <div class="row g-3">

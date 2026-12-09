@@ -99,6 +99,50 @@ final class SavedSearchMatcher
     }
 
     /**
+     * Every criterion of the search, readable: ["Espèce : Chats", "Lieu : Lyon (20 km)"].
+     *
+     * @param array<string, string|list<string>> $criteria
+     *
+     * @return list<string>
+     */
+    public function summary(array $criteria): array
+    {
+        $form = $this->forms->create(AnimalType::class);
+        $form->submit(array_diff_key($criteria, array_flip([self::LAT, self::LNG, ...self::IGNORED])), false);
+        $view = $form->createView();
+
+        $summary = [];
+        if (($criteria['listing'] ?? null) === SearchAnimal::LISTING_FOSTER) {
+            $summary[] = 'Famille d\'accueil';
+        } elseif (($criteria['listing'] ?? null) === SearchAnimal::LISTING_ADOPTION) {
+            $summary[] = 'Adoption';
+        }
+        foreach ($criteria as $key => $value) {
+            if (in_array($key, ['listing', 'radiusKm', self::LAT, self::LNG], true) || !isset($view[$key])) {
+                continue;
+            }
+            $field = $view[$key];
+            $values = (array) $value;
+            if ($key === 'place') {
+                $values = [sprintf('%s (%s km)', $value, is_string($criteria['radiusKm'] ?? null) ? $criteria['radiusKm'] : '50')];
+            } elseif (isset($field->vars['choices'])) {
+                $labels = [];
+                foreach ($field->vars['choices'] as $choice) {
+                    if ($choice instanceof \Symfony\Component\Form\ChoiceList\View\ChoiceView && in_array($choice->value, $values, true)) {
+                        $labels[] = (string) $choice->label;
+                    }
+                }
+                $values = $labels;
+            }
+            if ($values !== []) {
+                $summary[] = sprintf('%s : %s', $key === 'place' ? 'Lieu' : $field->vars['label'], implode(', ', $values));
+            }
+        }
+
+        return $summary === [] ? ['Tous les animaux'] : $summary;
+    }
+
+    /**
      * A short name for the alert, from its criteria: "Chiens · Lyon (50 km)".
      *
      * @param array<string, string|list<string>> $criteria

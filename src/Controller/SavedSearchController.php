@@ -34,8 +34,11 @@ final class SavedSearchController extends AbstractController
     #[Route('', name: 'list', methods: ['GET'])]
     public function list(#[CurrentUser] User $user): Response
     {
+        $searches = $this->searches->findFor($user);
+
         return $this->render('alert/list.html.twig', [
-            'searches' => $this->searches->findFor($user),
+            'searches' => $searches,
+            'summaries' => array_map(fn (SavedSearch $search) => $this->matcher->summary($search->criteria), $searches),
             'frequencies' => AlertFrequency::cases(),
         ]);
     }
@@ -88,6 +91,25 @@ final class SavedSearchController extends AbstractController
         $search->setEnabled($payload->getBoolean('enabled'));
         $this->em->flush();
         $this->addFlash('success', sprintf('Alerte « %s » enregistrée%s.', $search->name, $search->enabled ? '' : ' (désactivée)'));
+
+        return $this->redirectToRoute('alert_list');
+    }
+
+    /** "Mettre à jour la recherche" on the results page, opened from "Modifier les critères". */
+    #[Route('/{id}/criteria', name: 'criteria', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function criteria(SavedSearch $search, Request $request, #[CurrentUser] User $user): Response
+    {
+        $this->assertOwnedAndCsrf($search, $user, $request);
+        parse_str($request->getPayload()->getString('criteria'), $query);
+        $criteria = $this->matcher->criteriaFrom($query);
+        if ($criteria === null) {
+            $this->addFlash('warning', 'Ces critères de recherche ne sont pas valides.');
+
+            return $this->redirectToRoute('animal_search', ['alert' => $search->id]);
+        }
+        $search->changeCriteria($criteria);
+        $this->em->flush();
+        $this->addFlash('success', sprintf('Critères de « %s » mis à jour.', $search->name));
 
         return $this->redirectToRoute('alert_list');
     }

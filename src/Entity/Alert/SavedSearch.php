@@ -63,6 +63,18 @@ class SavedSearch
         $this->enabled = $enabled;
     }
 
+    /**
+     * New criteria: the alert starts again from now, it doesn't send the animals
+     * already published that match them.
+     *
+     * @param array<string, string|list<string>> $criteria
+     */
+    public function changeCriteria(array $criteria): void
+    {
+        $this->criteria = $criteria;
+        $this->checkedUntil = new \DateTimeImmutable(date('Y-m-d H:i:s'));
+    }
+
     public function checked(\DateTimeImmutable $until, bool $sent): void
     {
         $this->checkedUntil = $until;
