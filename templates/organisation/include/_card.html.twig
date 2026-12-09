@@ -22,7 +22,7 @@
         </div>
     </div>
 </a>
-{% if manage|default(false) == true %}
+{% if manage|default(false) == true and is_granted('ORGANISATION_EDIT', organisation) %}
     <div class="aaf-orgcard-manage">
         <a class="aaf-btn aaf-btn--soft aaf-btn--sm" href="{{ path('organisation_update', { id: organisation.id }) }}">Modifier</a>
     </div>

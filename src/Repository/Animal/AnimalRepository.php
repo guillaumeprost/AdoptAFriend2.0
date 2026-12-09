@@ -2,8 +2,13 @@
 
 namespace App\Repository\Animal;
 
+use App\Animal\Species;
+use App\Entity\Animal\Cat;
+
 use App\Entity\Animal\Animal;
+use App\Entity\Animal\Dog;
 use App\Model\SearchAnimal;
+use App\Utils\Animal\Affinities;
 use Doctrine\Common\Collections\Order;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -26,63 +31,69 @@ class AnimalRepository extends EntityRepository
         return new Paginator($query);
     }
 
+    /** @return Paginator<Animal> */
     public function findBySearch(
         SearchAnimal $searchAnimal,
         int $page = 1,
         int $pageSize = 20
     ): Paginator {
-        $queryBuilder = $this->createQueryBuilder('animal');
+        $queryBuilder = $this->createQueryBuilder('animal')
+            ->andWhere('animal.status NOT IN (:hidden)')
+            ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
 
-        $hasCoords = isset($searchAnimal->geoLat, $searchAnimal->geoLng)
-            && $searchAnimal->geoLat !== null && $searchAnimal->geoLng !== null;
-
-        if (isset($searchAnimal->type)) {
-            $type = $searchAnimal->type; // 'dog' ou 'cat'
-            if (isset(Animal::DISCRIMINATOR_MAP[$type])) {
-                // INSTANCE OF attend un FQCN directement dans le DQL
-                $queryBuilder->andWhere('animal INSTANCE OF ' . Animal::DISCRIMINATOR_MAP[$type]);
+        if ($searchAnimal->createdAfter !== null) {
+            $queryBuilder->andWhere('animal.createdAt >= :createdAfter')
+                ->setParameter('createdAfter', \DateTime::createFromImmutable($searchAnimal->createdAfter));
+        }
+        if ($searchAnimal->createdBefore !== null) {
+            $queryBuilder->andWhere('animal.createdAt < :createdBefore')
+                ->setParameter('createdBefore', \DateTime::createFromImmutable($searchAnimal->createdBefore));
+        }
+        if ($searchAnimal->type !== null && ($species = Species::tryFrom($searchAnimal->type)) !== null) {
+            $queryBuilder->andWhere('animal INSTANCE OF ' . $species->entityClass());
+        }
+        if ($searchAnimal->name !== null && trim($searchAnimal->name) !== '') {
+            $queryBuilder->andWhere('LOWER(animal.name) LIKE :name')
+                ->setParameter('name', '%' . mb_strtolower(addcslashes(trim($searchAnimal->name), '%_')) . '%');
+        }
+        foreach (['sex', 'fur', 'color'] as $field) {
+            if ($searchAnimal->$field !== null && $searchAnimal->$field !== '') {
+                $queryBuilder->andWhere("animal.$field = :$field")->setParameter($field, $searchAnimal->$field);
             }
         }
+        if ($searchAnimal->size !== null && $searchAnimal->size !== '') {
+            // A Dog field: not reachable from the root alias in single-table inheritance.
+            $queryBuilder->andWhere('animal.id IN (SELECT dog.id FROM ' . Dog::class . ' dog WHERE dog.size = :size)')
+                ->setParameter('size', $searchAnimal->size);
+        }
+        if ($searchAnimal->lifestyle !== null) {
+            $queryBuilder->andWhere('animal.id IN (SELECT cat.id FROM ' . Cat::class . ' cat WHERE cat.lifestyle = :lifestyle)')
+                ->setParameter('lifestyle', $searchAnimal->lifestyle);
+        }
+        foreach (['vaccination', 'sterilized', 'dewormed'] as $field) {
+            if (in_array($searchAnimal->$field, [SearchAnimal::YES, SearchAnimal::NO], true)) {
+                $queryBuilder->andWhere("animal.$field = :$field")
+                    ->setParameter($field, $searchAnimal->$field === SearchAnimal::YES);
+            }
+        }
+        $affinityFields = [
+            SearchAnimal::GOOD_WITH_CHILDREN => 'childAffinities',
+            SearchAnimal::GOOD_WITH_CATS => 'catsAffinities',
+            SearchAnimal::GOOD_WITH_DOGS => 'dogsAffinities',
+        ];
+        if ($searchAnimal->provider === SearchAnimal::PROVIDER_ORGANISATION) {
+            $queryBuilder->andWhere('animal.organisation IS NOT NULL');
+        } elseif ($searchAnimal->provider === SearchAnimal::PROVIDER_INDIVIDUAL) {
+            $queryBuilder->andWhere('animal.organisation IS NULL');
+        }
 
-        if (isset($searchAnimal->name)) {
-            $queryBuilder->andWhere('animal.name LIKE :name')
-                ->setParameter('name', '%' . $searchAnimal->name . '%');
+        foreach ($searchAnimal->goodWith as $with) {
+            if (isset($affinityFields[$with])) {
+                $queryBuilder->andWhere(sprintf('animal.%s = :good', $affinityFields[$with]));
+            }
         }
-        if (isset($searchAnimal->sex)) {
-            $queryBuilder->andWhere('animal.sex = :sex')
-                ->setParameter('sex', $searchAnimal->sex);
-        }
-        if (isset($searchAnimal->fur)) {
-            $queryBuilder->andWhere('animal.fur = :fur')
-                ->setParameter('fur', $searchAnimal->fur);
-        }
-        if (isset($searchAnimal->color)) {
-            $queryBuilder->andWhere('animal.color = :color')
-                ->setParameter('color', $searchAnimal->color);
-        }
-        if (isset($searchAnimal->vaccination)) {
-            $queryBuilder->andWhere('animal.vaccination = :vaccination')
-                ->setParameter('vaccination', $searchAnimal->vaccination);
-        }
-        if (isset($searchAnimal->sterilized)) {
-            $queryBuilder->andWhere('animal.sterilized = :sterilized')
-                ->setParameter('sterilized', $searchAnimal->sterilized);
-        }
-        if (isset($searchAnimal->dewormed)) {
-            $queryBuilder->andWhere('animal.dewormed = :dewormed')
-                ->setParameter('dewormed', $searchAnimal->dewormed);
-        }
-        if (isset($searchAnimal->dogsAffinities)) {
-            $queryBuilder->andWhere('animal.dogsAffinities = :dogsAffinities')
-                ->setParameter('dogsAffinities', $searchAnimal->dogsAffinities);
-        }
-        if (isset($searchAnimal->catsAffinities)) {
-            $queryBuilder->andWhere('animal.catsAffinities = :catsAffinities')
-                ->setParameter('catsAffinities', $searchAnimal->catsAffinities);
-        }
-        if (isset($searchAnimal->childAffinities)) {
-            $queryBuilder->andWhere('animal.childAffinities = :childAffinities')
-                ->setParameter('childAffinities', $searchAnimal->childAffinities);
+        if (array_intersect($searchAnimal->goodWith, array_keys($affinityFields)) !== []) {
+            $queryBuilder->setParameter('good', Affinities::Good);
         }
 
         if ($searchAnimal->listing === SearchAnimal::LISTING_ADOPTION) {
@@ -91,26 +102,20 @@ class AnimalRepository extends EntityRepository
             $queryBuilder->andWhere('animal.forFoster = true');
         }
 
-        $queryBuilder
-            ->andWhere('animal.status NOT IN (:hidden)')
-            ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
-
-        if ($hasCoords) {
-            $meters = (int) (($searchAnimal->radiusKm ?? 25) * 1000);
-            $wkt = sprintf('SRID=4326;POINT(%F %F)', $searchAnimal->geoLng, $searchAnimal->geoLat);
-
+        if ($searchAnimal->hasCoordinates()) {
+            $point = "ST_GeogFromText(CONCAT('SRID=4326;POINT(', animal.location.lng, ' ', animal.location.lat, ')'))";
             $queryBuilder
                 ->andWhere('animal.location.lat IS NOT NULL AND animal.location.lng IS NOT NULL')
-                ->addSelect("ST_Distance(ST_GeogFromText(CONCAT('SRID=4326;POINT(', animal.location.lng, ' ', animal.location.lat, ')')), ST_GeogFromText(:wkt)) AS HIDDEN dist")
-                ->andWhere("ST_DWithin(ST_GeogFromText(CONCAT('SRID=4326;POINT(', animal.location.lng, ' ', animal.location.lat, ')')), ST_GeogFromText(:wkt), :meters) = true")
-                ->setParameter('wkt', $wkt)
-                ->setParameter('meters', $meters)
+                ->addSelect("ST_Distance($point, ST_GeogFromText(:wkt)) AS HIDDEN dist")
+                ->andWhere("ST_DWithin($point, ST_GeogFromText(:wkt), :meters) = true")
+                ->setParameter('wkt', sprintf('SRID=4326;POINT(%F %F)', $searchAnimal->geoLng, $searchAnimal->geoLat))
+                ->setParameter('meters', $searchAnimal->radiusKm * 1000)
                 ->addOrderBy('dist', 'ASC');
         }
+        // Newest first; the id keeps the order stable between pages.
+        $queryBuilder->addOrderBy('animal.createdAt', 'DESC')->addOrderBy('animal.id', 'DESC');
 
-        $query = $queryBuilder->getQuery();
-
-        $query
+        $query = $queryBuilder->getQuery()
             ->setFirstResult($pageSize * ($page - 1))
             ->setMaxResults($pageSize);
 

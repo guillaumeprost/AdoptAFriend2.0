@@ -139,6 +139,24 @@ final class AdoptionFormTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testVolunteersDontManageTheForms(): void
+    {
+        $volunteer = $this->createUser('volunteer');
+        $this->shelter->addUser($volunteer); // volunteer by default (#32)
+        $this->em->flush();
+
+        $this->client->loginUser($volunteer);
+        $crawler = $this->client->request('GET', '/organisation/dashboard');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->selectLink('Formulaires de demande'));
+        $this->client->request('GET', '/organisation/forms');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser($this->member);
+        $crawler = $this->client->request('GET', '/organisation/dashboard');
+        self::assertCount(1, $crawler->selectLink('Formulaires de demande'));
+    }
+
     // --- The adopter side ----------------------------------------------------
 
     public function testTheAdopterAnswersTheAssociationsQuestions(): void

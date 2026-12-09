@@ -35,4 +35,26 @@ return [
         'version' => '5.3.8',
         'type' => 'css',
     ],
+    'leaflet' => [
+        'version' => '1.9.4',
+    ],
+    'leaflet/dist/leaflet.min.css' => [
+        'version' => '1.9.4',
+        'type' => 'css',
+    ],
+    'leaflet.markercluster' => [
+        'version' => '1.5.3',
+    ],
+    'leaflet.markercluster/dist/MarkerCluster.css' => [
+        'version' => '1.5.3',
+        'type' => 'css',
+    ],
+    'leaflet.markercluster/dist/MarkerCluster.Default.css' => [
+        'version' => '1.5.3',
+        'type' => 'css',
+    ],
+    'leaflet.markercluster/dist/MarkerCluster.min.css' => [
+        'version' => '1.5.3',
+        'type' => 'css',
+    ],
 ];
