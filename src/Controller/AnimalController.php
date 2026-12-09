@@ -132,31 +132,39 @@ class AnimalController extends AbstractController
         $pageSize = max(1, $request->query->getInt('pageSize', 20));
 
         $searchAnimal = new SearchAnimal();
-        $listing = $request->query->getString('listing');
-        $searchAnimal->listing = in_array($listing, SearchAnimal::LISTINGS, true) ? $listing : null;
-
         $form = $this->createForm(AnimalType::class, $searchAnimal);
-        $form->add('search', SubmitType::class, [
-            'attr' => ['class' => 'btn btn-primary'],
-            'label' => 'Rechercher'
-        ]);
         $form->handleRequest($request);
 
-        // Criteria from the form are only applied when it was submitted and valid;
-        // the listing tab (adoption / foster) always applies.
+        // Invalid criteria (a hand-edited URL) are dropped, the listing tab is kept.
         if ($form->isSubmitted() && !$form->isValid()) {
             $listing = $searchAnimal->listing;
             $searchAnimal = new SearchAnimal();
             $searchAnimal->listing = $listing;
         }
+        if (!in_array($searchAnimal->listing, SearchAnimal::LISTINGS, true)) {
+            $searchAnimal->listing = null;
+        }
 
-        /** @var Paginator $animalsPaginator */
+        $placeNotFound = false;
+        if ($searchAnimal->hasPlace()) {
+            $point = $this->geocoder->geocode($searchAnimal->place . ', France');
+            if ($point !== null) {
+                $searchAnimal->geoLat = $point['lat'];
+                $searchAnimal->geoLng = $point['lng'];
+            } else {
+                $placeNotFound = true;
+            }
+        }
+
+        /** @var Paginator<Animal> $animalsPaginator */
         $animalsPaginator = $this->doctrine
             ->getRepository(Animal::class)
             ->findBySearch($searchAnimal, $page, $pageSize);
 
         return $this->render('animal/list.html.twig', [
             'form' => $form->createView(),
+            'search' => $searchAnimal,
+            'placeNotFound' => $placeNotFound,
             'animals' => $animalsPaginator,
             'totalAnimals' => count($animalsPaginator),
             'pageCount' => intval(ceil(count($animalsPaginator) / $pageSize)),

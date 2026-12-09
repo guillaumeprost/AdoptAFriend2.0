@@ -38,3 +38,7 @@ when@e2e:
         App\Tests\E2e\E2eFixtures:
             autowire: true
             tags: ['doctrine.fixture.orm']
+
+when@test:
+    services:
+        App\Tests\E2e\FakeNominatim: ~
