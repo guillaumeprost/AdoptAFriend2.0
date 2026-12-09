@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
+use App\Repository\MembershipRequestRepository;
 use App\Entity\Organisation;
 use App\Entity\User;
 use App\Form\Type\OrganisationType;
@@ -27,7 +28,7 @@ class OrganisationController extends AbstractController
     {
     }
     #[Route('/dashboard', name: 'dashboard')]
-    public function dashboard(#[CurrentUser] User $user, AdoptionRequestRepository $requests): Response
+    public function dashboard(#[CurrentUser] User $user, AdoptionRequestRepository $requests, MembershipRequestRepository $membershipRequests): Response
     {
         $organisation = $user->getOrganisation();
 
@@ -42,6 +43,7 @@ class OrganisationController extends AbstractController
             'openReceived' => array_slice($openReceived, 0, 5),
             'openReceivedCount' => count($openReceived),
             'counts' => $requests->countReceivedByStatus($user),
+            'pendingJoinRequests' => $membershipRequests->countPendingFor($organisation),
         ]);
     }
 
@@ -179,28 +181,15 @@ class OrganisationController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'display')]
-    public function display(Organisation $organisation): Response
-    {
-        return $this->render('organisation/display.html.twig', [
-            'organisation' => $organisation,
-        ]);
-    }
-
-
-    #[Route('/join/{id}', name: 'join')]
-    public function join(Organisation $organisation): Response
+    #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]
+    public function display(Organisation $organisation, MembershipRequestRepository $membershipRequests): Response
     {
         $user = $this->getUser();
-        assert($user instanceof User);
 
-        if ($user->getOrganisation() instanceof Organisation) {
-            throw new \Exception('You already have an organisation');
-        }
-
-        $organisation->addUser($this->getUser());
-        $this->doctrine->getManager()->flush();
-
-        return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
+        return $this->render('organisation/display.html.twig', [
+            'organisation' => $organisation,
+            // The visitor's pending request to join, if any.
+            'myJoinRequest' => $user instanceof User ? $membershipRequests->findPendingOf($user, $organisation) : null,
+        ]);
     }
 }

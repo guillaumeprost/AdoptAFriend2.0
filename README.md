@@ -32,7 +32,8 @@ Built so that associations can handle their requests in one place.
 
 ### Organisations (associations)
 - Create an organisation (name, logo, colour, description, signature, address, photos); its creator becomes a member.
-- Other users can join an organisation. A user belongs to at most one.
+- **Joining:** a user asks to join from the organisation's page, with an optional message. A member accepts or refuses it on the **Équipe** page (`/organisation/team`); until then the user has no access. Accepting drops the user's other pending requests. A user belongs to at most one organisation.
+- **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
 ### Accounts
@@ -48,7 +49,8 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 | Read and comment on an adoption request | The adopter, and whoever manages the animal |
 | Move an adoption request to another step, write internal notes | Whoever manages the animal |
 | Cancel an adoption request | Its adopter, while it is open |
-| Edit an organisation | Its members |
+| Edit an organisation, accept or refuse join requests | Its members |
+| Ask to join an organisation | Any logged-in user without an organisation |
 | Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
 
