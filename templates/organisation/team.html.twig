@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Équipe • {{ organisation.name }}{% endblock %}
+
+{% block content %}
+    {% set token = csrf_token(constant('App\\Controller\\MembershipController::CSRF_ID')) %}
+    {% set isAdmin = is_granted('ORGANISATION_EDIT', organisation) %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">{{ organisation.name }}</span>
+                <h1 class="aaf-page-head__title">Équipe</h1>
+                <p class="aaf-page-head__sub">Les <strong>bénévoles</strong> gèrent les animaux de l'association et ses demandes d'adoption. Les <strong>administrateurs</strong> aussi, et en plus la fiche de l'association, son équipe et les demandes d'adhésion.</p>
+            </div>
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('organisation_dashboard') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('arrow-left', 16) }} Tableau de bord</a>
+            </div>
+        </div>
+
+        <section class="aaf-panel mb-4" aria-labelledby="pending-title">
+            <h2 id="pending-title" class="aaf-panel__title">{{ ui.icon('inbox', 18) }} Demandes d'adhésion ({{ pending|length }})</h2>
+            {% if pending is not empty %}
+                <ul class="list-unstyled d-flex flex-column gap-3 mb-0">
+                    {% for joinRequest in pending %}
+                        {% set candidate = joinRequest.user %}
+                        <li class="aaf-feed__message">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                                <div>
+                                    <strong>{{ candidate.firstName }} {{ candidate.name }}</strong>
+                                    <span class="text-muted small">· {{ candidate.email }} · le {{ joinRequest.createdAt|date('d/m/Y') }}</span>
+                                    {% if joinRequest.message %}<p class="mb-0 mt-2">{{ joinRequest.message|nl2br }}</p>{% endif %}
+                                </div>
+                                {% if isAdmin %}
+                                <div class="d-flex gap-2">
+                                    <form method="post" action="{{ path('organisation_join_decide', {id: joinRequest.id, decision: 'accept'}) }}">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--sm" aria-label="Accepter {{ candidate.firstName }} {{ candidate.name }}">{{ ui.icon('check', 16) }} Accepter</button>
+                                    </form>
+                                    <form method="post" action="{{ path('organisation_join_decide', {id: joinRequest.id, decision: 'refuse'}) }}"
+                                          onsubmit="return confirm('Refuser la demande de {{ candidate.firstName|e('js') }} ?');">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm" aria-label="Refuser {{ candidate.firstName }} {{ candidate.name }}">{{ ui.icon('x', 16) }} Refuser</button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0">Aucune demande en attente.</p>
+            {% endif %}
+        </section>
+
+        <section class="aaf-panel mb-4" aria-labelledby="members-title">
+            <h2 id="members-title" class="aaf-panel__title">{{ ui.icon('users', 18) }} Membres ({{ organisation.users|length }})</h2>
+            <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                {% for member in organisation.users %}
+                    {% set fullName = member.firstName ~ ' ' ~ member.name %}
+                    <li class="d-flex flex-wrap align-items-center gap-2" aria-label="{{ fullName }}">
+                        {% include 'components/avatar.html.twig' with { name: fullName, size: 'sm' } only %}
+                        <span><strong>{{ fullName }}</strong> <span class="text-muted small">{{ member.email }}</span></span>
+                        <span class="badge {{ member.organisationRole and member.organisationRole.value == 'admin' ? 'bg-primary' : 'bg-secondary' }}">{{ member.organisationRole ? member.organisationRole.label : '' }}</span>
+                        {% if member == app.user %}<span class="aaf-badge aaf-badge--sm aaf-badge--available">Toi</span>{% endif %}
+                        {% if isAdmin %}
+                            <span class="ms-auto d-flex gap-2">
+                                <form method="post" action="{{ path('organisation_member_role', {id: member.id}) }}" class="d-flex gap-1">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <label class="visually-hidden" for="role-{{ member.id }}">Rôle de {{ fullName }}</label>
+                                    <select id="role-{{ member.id }}" name="role" class="form-select form-select-sm w-auto">
+                                        {% for role in roles %}<option value="{{ role.value }}" {{ role == member.organisationRole ? 'selected' }}>{{ role.label }}</option>{% endfor %}
+                                    </select>
+                                    <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm" aria-label="Changer le rôle de {{ fullName }}">Changer</button>
+                                </form>
+                                {% if member != app.user %}
+                                    <form method="post" action="{{ path('organisation_member_remove', {id: member.id}) }}"
+                                          onsubmit="return confirm('Retirer {{ fullName|e('js') }} de l\'équipe ? Les animaux de l\'association restent les siens.');">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm" aria-label="Retirer {{ fullName }} de l'équipe">{{ ui.icon('x', 16) }} Retirer</button>
+                                    </form>
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="aaf-panel aaf-panel--sunken" aria-labelledby="leave-title">
+            <h2 id="leave-title" class="aaf-panel__title">Quitter l'association</h2>
+            <p class="text-muted">Les animaux que tu as publiés pour l'association restent les siens.</p>
+            <form method="post" action="{{ path('organisation_leave') }}" onsubmit="return confirm('Quitter {{ organisation.name|e('js') }} ?');">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm">Quitter {{ organisation.name }}</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

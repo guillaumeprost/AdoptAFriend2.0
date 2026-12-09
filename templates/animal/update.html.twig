@@ -44,7 +44,10 @@
 
             <div class="col-lg-8">
                 <div class="aaf-panel aaf-form">
-                    {{ form(form) }}
+                    {{ form_start(form) }}
+                    {{ include('includes/_current-photos.html.twig', {field: form.removeImages ?? null, dir: 'animal/' ~ discriminator}) }}
+                    {{ form_rest(form) }}
+                    {{ form_end(form) }}
                 </div>
             </div>
         </div>
