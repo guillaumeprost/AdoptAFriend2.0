@@ -2,8 +2,6 @@
 
 namespace App\Service;
 
-use App\Entity\Animal\Animal;
-use App\Entity\Organisation;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\String\Slugger\SluggerInterface;
@@ -15,7 +13,7 @@ class FileService
 
     public function __construct(
         private readonly SluggerInterface $slugger,
-        #[Autowire('%kernel.project_dir%/public/upload/')] string $baseDir,
+        #[Autowire('%app.upload_dir%')] string $baseDir,
     ) {
         $this->baseDir = $baseDir;
     }
@@ -35,30 +33,50 @@ class FileService
         return $newFilename;
     }
 
-    public function addAnimalImages(Animal $animal, string $type): Animal
+    /**
+     * New list of stored images: the current ones minus $remove, plus the uploads.
+     * Removed files are deleted from the disk.
+     *
+     * @param list<string>|null  $current
+     * @param list<string>       $remove
+     * @param list<UploadedFile> $uploads
+     *
+     * @return list<string>
+     */
+    public function updateImages(?array $current, array $remove, array $uploads, string $directory): array
     {
-        $images = [];
-
-        /** @var UploadedFile $image */
-        foreach ($animal->getImages() as $image) {
-            $newPath = $this->addNewFile($image, 'animal/' . $type);
-            $images[] = $newPath;
+        $kept = [];
+        foreach ($current ?? [] as $image) {
+            if (in_array($image, $remove, true)) {
+                $this->delete($image, $directory);
+            } else {
+                $kept[] = $image;
+            }
         }
-        $animal->setImages($images);
+        foreach ($uploads as $upload) {
+            $kept[] = $this->addNewFile($upload, $directory);
+        }
 
-        return $animal;
+        return $kept;
     }
 
-    public function addOrganisationImages(Organisation $organisation): Organisation
+    /** Stores $upload in place of $current (deleted), and returns the new name. */
+    public function replace(?string $current, UploadedFile $upload, string $directory): string
     {
-        $images = [];
-        /** @var UploadedFile $image */
-        foreach ($organisation->getImages() as $image) {
-            $newPath = $this->addNewFile($image, 'organisation/images');
-            $images[] = $newPath;
-        }
-        $organisation->setImages($images);
+        $this->delete($current, $directory);
 
-        return $organisation;
+        return $this->addNewFile($upload, $directory);
+    }
+
+    public function delete(?string $name, string $directory): void
+    {
+        // basename(): a stored name never contains a path, refuse anything else.
+        if ($name === null || $name === '' || basename($name) !== $name) {
+            return;
+        }
+        $path = $this->baseDir . $directory . '/' . $name;
+        if (is_file($path)) {
+            unlink($path);
+        }
     }
 }
