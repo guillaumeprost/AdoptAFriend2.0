@@ -1,0 +1,49 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block admin_title %}Animaux{% endblock %}
+
+{% block admin_content %}
+    {% set statuses = {
+        (constant('App\\Entity\\Animal\\Animal::STATUS_UP_FOR_ADOPTION')): 'En ligne',
+        (constant('App\\Entity\\Animal\\Animal::STATUS_ADOPTED')): 'Adopté',
+        (constant('App\\Entity\\Animal\\Animal::STATUS_DELETED')): 'Masqué',
+    } %}
+    <form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search">
+        <label class="visually-hidden" for="q">Nom de l'animal</label>
+        <input type="search" id="q" name="q" value="{{ q }}" class="form-control w-auto flex-grow-1" placeholder="Nom de l'animal">
+        <label class="visually-hidden" for="status">État</label>
+        <select id="status" name="status" class="form-select w-auto">
+            <option value="">Tous les états</option>
+            {% for value, label in statuses %}<option value="{{ value }}" {{ status == value ? 'selected' }}>{{ label }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filtrer</button>
+    </form>
+    <div class="aaf-table-wrap">
+        <table class="aaf-table">
+            <thead><tr><th>Nom</th><th>Espèce</th><th>Association / responsable</th><th>État</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for animal in items %}
+                <tr>
+                    <td>
+                        {% if animal.deleted %}{{ animal.name }}{% else %}<a href="{{ path('animal_display', {id: animal.id}) }}">{{ animal.name }}</a>{% endif %}
+                    </td>
+                    <td>{{ {dog: 'Chien', cat: 'Chat'}[animal.type]|default(animal.type) }}</td>
+                    <td>{{ animal.organisation ? animal.organisation.name : animal.manager.email }}</td>
+                    <td>{{ statuses[animal.status]|default(animal.status) }}</td>
+                    <td class="text-nowrap">
+                        {% if animal.deleted %}
+                            {{ include('admin/_action.html.twig', {url: path('admin_animal_action', {id: animal.id, action: 'restore'}), label: 'Rétablir', style: 'outline-success', hidden: {q: q, status: status}}) }}
+                        {% else %}
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ path('animal_update', {id: animal.id}) }}">Modifier</a>
+                            {{ include('admin/_action.html.twig', {url: path('admin_animal_action', {id: animal.id, action: 'hide'}), label: 'Masquer', style: 'outline-danger', confirm: "Masquer l'annonce de " ~ animal.name ~ ' ? Elle disparaîtra du site, ses demandes sont conservées.', hidden: {q: q, status: status}}) }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-muted">Aucun animal trouvé.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ include('admin/_pagination.html.twig', {route: 'admin_animals', params: {q: q, status: status}|filter(v => v)}) }}
+{% endblock %}

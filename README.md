@@ -42,6 +42,15 @@ Built so that associations can handle their requests in one place.
 - Emails are sent from `MAILER_FROM` through `MAILER_DSN`; a delivery failure is logged and never breaks the page. In the `test` and `e2e` environments nothing is sent (`null://null`); in e2e, `tests/E2e/MailCatcher.php` writes each email to `var/e2e-mail/` so Playwright can follow its links.
 - User dashboard: my animals, my organisation, my adoption requests.
 
+### Super administration (`/admin`)
+- For the platform team: `ROLE_SUPER_ADMIN`. Grant the first one with `php bin/console app:super-admin <email>` (`--revoke` to take it back); then from the back-office.
+- **Tableau de bord**: users, disabled accounts, organisations, animals (online, adopted, hidden), adoption requests.
+- **Utilisateurs**: search; disable / re-enable (a disabled account cannot log in and is logged out at once); grant / revoke super admin; email a password reset link. An admin cannot disable or demote themself.
+- **Associations**: list with members and animals; edit through the usual page.
+- **Animaux**: all of them, hidden ones included; hide / restore (soft delete, nothing is destroyed); edit through the usual page.
+- **Demandes d'adoption**: all of them, filter by step; read any request (moving it through its steps stays the association's business).
+- **Journal des actions**: every change made in the back-office or the console (who, when, what).
+
 ### Who can do what
 Ownership rules live in voters (`src/Security/Voter`), route-level rules in `config/packages/security.yaml`:
 
@@ -51,7 +60,7 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 | Read and comment on an adoption request | The adopter, and whoever manages the animal |
 | Move an adoption request to another step, write internal notes | Whoever manages the animal |
 | Cancel an adoption request | Its adopter, while it is open |
-| Edit an organisation | Its members |
+| Edit an organisation | Its members, super admins |
 | Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
 

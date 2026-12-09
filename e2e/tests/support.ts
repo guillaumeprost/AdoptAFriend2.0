@@ -7,6 +7,7 @@ export const PASSWORD = 'e2e-password';
 export const MEMBER = { email: 'membre@e2e.test', firstName: 'Camille', name: 'Martin', state: '.auth/member.json' };
 export const ADOPTER = { email: 'adoptant@e2e.test', firstName: 'Alex', name: 'Durand', state: '.auth/adopter.json' };
 export const OTHER_ADOPTER = { email: 'adoptant2@e2e.test', firstName: 'Sam', name: 'Petit', state: '.auth/other-adopter.json' };
+export const SUPER_ADMIN = { email: 'admin@e2e.test', firstName: 'Dominique', name: 'Admin' };
 export const SHELTER = 'Refuge des Collines';
 
 export async function logIn(page: Page, email: string, password = PASSWORD): Promise<void> {
