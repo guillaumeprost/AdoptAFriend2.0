@@ -34,6 +34,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/adoption-request', name: 'adoption-request_')]
 class AdoptionRequestController extends AbstractController
 {
+    /** Requests per page of the work view (#106). */
+    public const int RECEIVED_PAGE_SIZE = 20;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly AdoptionRequestRepository $requests,
@@ -116,10 +119,15 @@ class AdoptionRequestController extends AbstractController
     {
         $filter = ReceivedRequestsFilter::fromRequest($request);
         $counts = $this->requests->countReceivedByStatus($user, $filter->animalId);
+        $page = max(1, $request->query->getInt('page', 1));
+        $adoptionRequests = $this->requests->paginateReceivedBy($user, $filter, $page, self::RECEIVED_PAGE_SIZE);
 
         return $this->render('adoption-request/received.html.twig', [
             'filter' => $filter,
-            'adoptionRequests' => $this->requests->findReceivedBy($user, $filter),
+            'adoptionRequests' => $adoptionRequests,
+            'page' => $page,
+            'pageCount' => (int) ceil(count($adoptionRequests) / self::RECEIVED_PAGE_SIZE),
+            'resultCount' => count($adoptionRequests),
             'counts' => $counts,
             'openCount' => array_sum(array_map(fn ($status) => $counts[$status->value], AdoptionRequestStatus::open())),
             'animals' => $this->requests->findAnimalsWithRequestsReceivedBy($user),
