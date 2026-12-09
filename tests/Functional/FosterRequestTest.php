@@ -135,6 +135,14 @@ final class FosterRequestTest extends DatabaseWebTestCase
         $this->move($request, Step::FosterEnded);
         self::assertSame(Step::FosterEnded, $this->reload($request)->status);
         self::assertFalse($this->reload($request)->isOpen());
+
+        // #119: the foster family hears about the start and the end in their own words.
+        $titles = array_map(
+            fn ($notification) => $notification->title,
+            $this->em->getRepository(\App\Entity\Notification\Notification::class)->findBy(['recipient' => $this->fosterer->getId()]),
+        );
+        self::assertContains('C\'est parti : l\'accueil de Both démarre !', $titles);
+        self::assertContains('L\'accueil de Both est terminé : merci pour tout !', $titles);
     }
 
     public function testAnAdoptionEndsTheFosterInProgress(): void
