@@ -28,3 +28,16 @@ test('sur téléphone : menu, fiche d\'un animal et envoi d\'une demande', async
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+// #102: without a viewport tag, phones laid the page out 980px wide: 3 shrunken columns.
+test('sur téléphone : les cartes sont sur une colonne', async ({ page }) => {
+  for (const path of ['/', '/animal/search', '/organisation/search']) {
+    await page.goto(path);
+    const lefts = await page.locator('.row-cols-1').first().locator(':scope > *').evaluateAll(
+      (cards) => [...new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left)))],
+    );
+    expect(lefts, `${path}: one column`).toHaveLength(1);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${path}: nothing wider than the screen`).toBeLessThanOrEqual(0);
+  }
+});
