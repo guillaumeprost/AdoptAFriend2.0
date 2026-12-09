@@ -38,6 +38,14 @@ class AnimalRepository extends EntityRepository
             ->andWhere('animal.status NOT IN (:hidden)')
             ->setParameter('hidden', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
 
+        if ($searchAnimal->createdAfter !== null) {
+            $queryBuilder->andWhere('animal.createdAt >= :createdAfter')
+                ->setParameter('createdAfter', \DateTime::createFromImmutable($searchAnimal->createdAfter));
+        }
+        if ($searchAnimal->createdBefore !== null) {
+            $queryBuilder->andWhere('animal.createdAt < :createdBefore')
+                ->setParameter('createdBefore', \DateTime::createFromImmutable($searchAnimal->createdBefore));
+        }
         if ($searchAnimal->type !== null && isset(Animal::DISCRIMINATOR_MAP[$searchAnimal->type])) {
             $queryBuilder->andWhere('animal INSTANCE OF ' . Animal::DISCRIMINATOR_MAP[$searchAnimal->type]);
         }

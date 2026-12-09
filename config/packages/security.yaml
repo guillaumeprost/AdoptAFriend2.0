@@ -41,3 +41,6 @@ security:
         - { path: ^/adoption-request, roles: ROLE_USER }
         - { path: ^/organisation/(dashboard|create|update|join), roles: ROLE_USER }
         - { path: ^/favorite, roles: ROLE_USER }
+        # The emails' unsubscribe link works logged out (signed URL, #37).
+        - { path: ^/alerts/\d+/unsubscribe, roles: PUBLIC_ACCESS }
+        - { path: ^/alerts, roles: ROLE_USER }

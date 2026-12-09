@@ -4,6 +4,9 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
+    # Sender of the app's emails; MAILER_FROM in .env overrides it.
+    app.mailer_from: '%env(default:app.mailer_from_default:MAILER_FROM)%'
+    app.mailer_from_default: 'Adopt a Friend <no-reply@adoptafriend.local>'
 
 services:
     # default configuration for services in *this* file

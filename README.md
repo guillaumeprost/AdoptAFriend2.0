@@ -35,6 +35,16 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Saved searches and email alerts
+- On the results page, "Enregistrer cette recherche" saves the active filters (logged-in users) with a frequency: as soon as an animal matches, or a daily digest. "Mes alertes" (account menu, `/alerts`): rename, change the frequency, turn off, delete.
+- Emails are sent by `php bin/console app:alerts:send --frequency=immediate|daily`; schedule it, e.g.:
+  ```
+  */10 * * * *  php bin/console app:alerts:send --frequency=immediate
+  0 8 * * *     php bin/console app:alerts:send --frequency=daily
+  ```
+- Each email lists the new matching animals (up to 10) and has a signed unsubscribe link that works without logging in.
+- Sender: `MAILER_FROM` (default `Adopt a Friend <no-reply@adoptafriend.local>`).
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.
