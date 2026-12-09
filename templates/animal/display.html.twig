@@ -74,9 +74,16 @@
                             {% include 'components/badge.html.twig' with { label: myOpenRequest.status.label, tone: myOpenRequest.status.tone, size: 'sm' } only %}
                         </p>
                     {% elseif not isAdopted %}
-                        <a href="{{ path('adoption-request_create', {'id': animal.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
-                            {{ ui.icon('heart', 20) }} Envoyer ma demande
-                        </a>
+                        {% if animal.forAdoption %}
+                            <a href="{{ path('adoption-request_create', {'id': animal.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
+                                {{ ui.icon('heart', 20) }} Envoyer ma demande
+                            </a>
+                        {% endif %}
+                        {% if animal.forFoster and not animal.currentFoster %}
+                            <a href="{{ path('adoption-request_create', {'id': animal.id, kind: 'foster'}) }}" class="aaf-btn {{ animal.forAdoption ? 'aaf-btn--soft' : 'aaf-btn--primary' }} aaf-btn--lg aaf-btn--block aaf-btn--pill">
+                                {{ ui.icon('home', 20) }} Proposer un accueil
+                            </a>
+                        {% endif %}
                     {% endif %}
                     {% if app.user %}
                         {% set isFavorite = is_favorite(animal) %}
@@ -108,7 +115,10 @@
                             {% if animal.forAdoption %}
                                 {% include 'components/badge.html.twig' with { label: 'Cherche une famille adoptive', tone: 'brand' } only %}
                             {% endif %}
-                            {% if animal.forFoster %}
+                            {% set foster = animal.currentFoster %}
+                            {% if foster %}
+                                {% include 'components/badge.html.twig' with { label: "En famille d'accueil", tone: 'success' } only %}
+                            {% elseif animal.forFoster %}
                                 {% include 'components/badge.html.twig' with { label: "Cherche une famille d'accueil", tone: 'info' } only %}
                             {% endif %}
                         {% endif %}

@@ -36,6 +36,13 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Foster families
+- On a listing looking for a foster family, "Proposer un accueil" sends a **foster request** (on a listing that offers both, the visitor chooses; a foster-only listing only gets foster requests).
+- Its questionnaire adds: how long, available from, vet / meeting trips, foster experience.
+- Its steps: Nouvelle → En étude → Rencontre prévue → **Accueil en cours** → **Accueil terminé** (plus Refusée / Annulée). The foster family can't cancel a foster in progress; the association ends it.
+- In foster care, the animal shows "En famille d'accueil" and **stays adoptable**. Its adoption ends the foster in progress; the foster family itself can adopt it straight from its request ("Confirmer l'adoption").
+- "Demandes reçues" has a "Type de demande" filter (`kind=adoption|foster`).
+
 ### Request forms of an association
 - From its dashboard ("Formulaires de demande", `/organisation/forms`), an association writes its own questions: short / long text, yes-no, drop-down list, multiple choice, number, date, phone; each with a help text and "obligatoire"; reorder them (↑ / ↓).
 - One form per kind (adoption / famille d'accueil) can be **active**; the others are drafts. Duplicate, deactivate, delete.

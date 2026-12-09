@@ -52,6 +52,14 @@
                 </select>
             </div>
             <div>
+                <label for="filter-kind" class="form-label">Type de demande</label>
+                <select id="filter-kind" name="kind" class="form-select">
+                    <option value="">Adoption et accueil</option>
+                    <option value="adoption"{{ filter.kind and filter.kind.value == 'adoption' ? ' selected' }}>Adoption</option>
+                    <option value="foster"{{ filter.kind and filter.kind.value == 'foster' ? ' selected' }}>Accueil</option>
+                </select>
+            </div>
+            <div>
                 <label for="filter-sort" class="form-label">Ordre</label>
                 <select id="filter-sort" name="sort" class="form-select">
                     <option value="">Plus récentes d'abord</option>
@@ -59,7 +67,7 @@
                 </select>
             </div>
             <button type="submit" class="aaf-btn aaf-btn--primary">{{ ui.icon('filter', 16) }} Filtrer</button>
-            {% if filter.animalId or filter.oldestFirst %}
+            {% if filter.animalId or filter.oldestFirst or filter.kind %}
                 <a class="aaf-btn aaf-btn--ghost" href="{{ path('adoption-request_received', filter.step != 'open' ? {step: filter.step} : {}) }}">Réinitialiser</a>
             {% endif %}
         </form>

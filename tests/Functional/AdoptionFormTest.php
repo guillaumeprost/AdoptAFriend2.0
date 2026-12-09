@@ -217,6 +217,31 @@ final class AdoptionFormTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('tbody', 'Formulaire de l\'association, 7 réponses');
     }
 
+    public function testAFosterRequestUsesTheFosterForm(): void
+    {
+        // #33 + #35: each kind of request has its own form.
+        $this->rex->setForFoster(true);
+        $this->makeForm('Questions adoption', active: true);
+        $this->makeForm('Questions accueil', FormKind::Foster, active: true);
+        $this->client->loginUser($this->adopter);
+
+        $this->client->request('GET', '/adoption-request/create/' . $this->rex->getId());
+        self::assertSelectorTextContains('h2', 'Questions adoption');
+
+        $crawler = $this->client->request('GET', '/adoption-request/create/' . $this->rex->getId() . '?kind=foster');
+        self::assertSelectorTextContains('h1', 'Propose d\'accueillir Rex');
+        self::assertSelectorTextContains('h2', 'Questions accueil');
+        $form = $crawler->selectButton('Envoyer ma demande')->form();
+        $form[$this->field($form, 'Question 1')] = 'Disponible tout l\'été';
+        $form[$this->field($form, 'Votre message')] = 'Je peux l\'accueillir.';
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+
+        $request = $this->em->getRepository(AdoptionRequest::class)->findOneBy(['adopter' => $this->adopter]);
+        self::assertSame(\App\Entity\AdoptionRequest\RequestKind::Foster, $request?->kind);
+        self::assertSame('Questions accueil', $request->form?->title);
+    }
+
     public function testWithoutAnActiveFormTheStandardQuestionnaireIsUsed(): void
     {
         $this->makeForm('Brouillon'); // not active

@@ -40,6 +40,9 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         if ($filter->animalId !== null) {
             $qb->andWhere('animal.id = :animalId')->setParameter('animalId', $filter->animalId);
         }
+        if ($filter->kind !== null) {
+            $qb->andWhere('request.kind = :kind')->setParameter('kind', $filter->kind);
+        }
         if ($limit !== null) {
             $qb->setMaxResults($limit);
         }

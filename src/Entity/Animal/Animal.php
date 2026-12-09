@@ -335,4 +335,16 @@ abstract class Animal
         $adoptionRequest->setAnimal($this);
         return $this;
     }
+
+    /** The foster in progress, if the animal is in a foster family (#33). */
+    public function currentFoster(): ?\App\Entity\AdoptionRequest\AdoptionRequest
+    {
+        foreach ($this->adoptionRequests as $request) {
+            if ($request->status === \App\Entity\AdoptionRequest\AdoptionRequestStatus::Fostering) {
+                return $request;
+            }
+        }
+
+        return null;
+    }
 }

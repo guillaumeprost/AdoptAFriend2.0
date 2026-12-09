@@ -6,6 +6,7 @@ use App\Entity\AdoptionForm\FormKind;
 use App\Form\Type\AdoptionRequest\CustomDemandType;
 use App\Repository\AdoptionFormRepository;
 use App\Entity\AdoptionRequest\AdoptionRequest;
+use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\AdoptionRequest\Comment;
 use App\Entity\AdoptionRequest\StatusChange;
@@ -62,12 +63,20 @@ class AdoptionRequestController extends AbstractController
             return $this->redirectToRoute('adoption-request_display', ['id' => $existing->getId()]);
         }
 
-        $adoptionRequest = new AdoptionRequest();
-        // The association's own questions if it wrote some (#35), else the standard questionnaire.
-        $customForm = $forms->findActive($animal->getOrganisation(), FormKind::Adoption);
+        // Adoption or foster (#33): the visitor chooses when the listing offers both.
+        $kind = RequestKind::tryFrom($request->query->getString('kind')) ?? RequestKind::Adoption;
+        if ($kind === RequestKind::Adoption && !$animal->isForAdoption() && $animal->isForFoster()) {
+            $kind = RequestKind::Foster;
+        } elseif ($kind === RequestKind::Foster && !$animal->isForFoster()) {
+            $kind = RequestKind::Adoption;
+        }
+
+        $adoptionRequest = (new AdoptionRequest())->setKind($kind);
+        // The association's own questions for this kind of request if it wrote some (#35), else the standard questionnaire.
+        $customForm = $forms->findActive($animal->getOrganisation(), $kind === RequestKind::Foster ? FormKind::Foster : FormKind::Adoption);
         $form = $customForm !== null
             ? $this->createForm(CustomDemandType::class, null, ['adoption_form' => $customForm])
-            : $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest);
+            : $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest, ['kind' => $kind]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             if ($customForm !== null) {
@@ -84,6 +93,7 @@ class AdoptionRequestController extends AbstractController
 
         return $this->render('adoption-request/create.html.twig', [
             'animal' => $animal,
+            'kind' => $kind,
             'form' => $form,
             'customForm' => $customForm,
         ]);

@@ -3,6 +3,7 @@
 namespace App\Model;
 
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
+use App\Entity\AdoptionRequest\RequestKind;
 use Symfony\Component\HttpFoundation\Request;
 
 /** Filters of the "Demandes reçues" page, read from the query string. */
@@ -16,6 +17,8 @@ final class ReceivedRequestsFilter
         public readonly string $step = self::OPEN,
         public readonly ?int $animalId = null,
         public readonly bool $oldestFirst = false,
+        /** Only adoption or only foster requests (#33); null for both. */
+        public readonly ?RequestKind $kind = null,
     ) {
     }
 
@@ -27,7 +30,12 @@ final class ReceivedRequestsFilter
         }
         $animalId = $request->query->getInt('animal');
 
-        return new self($step, $animalId > 0 ? $animalId : null, $request->query->getString('sort') === 'oldest');
+        return new self(
+            $step,
+            $animalId > 0 ? $animalId : null,
+            $request->query->getString('sort') === 'oldest',
+            RequestKind::tryFrom($request->query->getString('kind')),
+        );
     }
 
     /** @return AdoptionRequestStatus[]|null null = no filter on the step */
@@ -47,6 +55,7 @@ final class ReceivedRequestsFilter
             'step' => $this->step === self::OPEN ? null : $this->step,
             'animal' => $this->animalId,
             'sort' => $this->oldestFirst ? 'oldest' : null,
+            'kind' => $this->kind?->value,
         ], fn ($value) => $value !== null);
     }
 }

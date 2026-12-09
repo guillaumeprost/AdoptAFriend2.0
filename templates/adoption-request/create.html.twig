@@ -7,8 +7,8 @@
     <div class="container aaf-page">
         <div class="aaf-page-head">
             <div>
-                <span class="aaf-eyebrow">Adoption</span>
-                <h1 class="aaf-page-head__title">Envoie ta demande pour {{ animal.name }}</h1>
+                <span class="aaf-eyebrow">{{ kind.value == 'foster' ? 'Famille d\'accueil' : 'Adoption' }}</span>
+                <h1 class="aaf-page-head__title">{{ kind.value == 'foster' ? 'Propose d\'accueillir ' ~ animal.name : 'Envoie ta demande pour ' ~ animal.name }}</h1>
                 <p class="aaf-page-head__sub">Quelques questions pour aider l'association à te connaître. Tu suivras ensuite chaque étape depuis ton espace.</p>
             </div>
         </div>
@@ -51,6 +51,16 @@
                         {{ form_row(q.experience) }}
                         {{ form_row(form.description) }}
                     </div>
+
+                    {% if q.fosterDuration is defined %}
+                        <div class="aaf-panel aaf-form">
+                            <h2 class="aaf-panel__title">{{ ui.icon('home', 18) }} L'accueil</h2>
+                            {{ form_row(q.fosterDuration) }}
+                            {{ form_row(q.fosterFrom) }}
+                            {{ form_row(q.canTravel) }}
+                            {{ form_row(q.fosterExperience) }}
+                        </div>
+                    {% endif %}
 
                     <div class="aaf-panel aaf-form">
                         <h2 class="aaf-panel__title">{{ ui.icon('calendar', 18) }} Pour se rencontrer</h2>

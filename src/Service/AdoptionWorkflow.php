@@ -18,6 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 final class AdoptionWorkflow
 {
     public const string CLOSED_BECAUSE_ADOPTED = 'L\'animal a été adopté par une autre famille. Merci pour ta demande !';
+    public const string FOSTER_ENDED_BECAUSE_ADOPTED = 'L\'animal a été adopté : l\'accueil se termine. Merci pour tout !';
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -56,16 +57,17 @@ final class AdoptionWorkflow
     public function availableSteps(AdoptionRequest $request, User $user): array
     {
         if (AnimalVoter::canManage($user, $request->getAnimal())) {
-            $steps = $request->status->nextSteps();
-            // Once the animal is adopted (through another request), only refusing makes sense.
+            $steps = $request->status->nextSteps($request->kind);
+            // Once the animal is adopted (through another request), only closing makes sense.
             if ($request->getAnimal()->status === Animal::STATUS_ADOPTED) {
-                $steps = array_values(array_filter($steps, fn ($step) => $step === AdoptionRequestStatus::Refused));
+                $steps = array_values(array_filter($steps, fn ($step) => in_array($step, [AdoptionRequestStatus::Refused, AdoptionRequestStatus::FosterEnded], true)));
             }
 
             return $steps;
         }
 
-        if ($request->getAdopter() === $user && $request->isOpen()) {
+        // A foster in progress is ended by the association, not cancelled.
+        if ($request->getAdopter() === $user && $request->isOpen() && $request->status !== AdoptionRequestStatus::Fostering) {
             return [AdoptionRequestStatus::Cancelled];
         }
 
@@ -102,16 +104,20 @@ final class AdoptionWorkflow
         $animal->setStatus(Animal::STATUS_ADOPTED);
 
         foreach ($this->requests->findOpenForAnimal($animal) as $other) {
-            if ($other !== $adopted) {
-                $other->moveTo(AdoptionRequestStatus::Refused, null, self::CLOSED_BECAUSE_ADOPTED);
-                $this->notifications->notify(
-                    [$other->getAdopter()],
-                    sprintf('%s a été adopté', $animal->getName()),
-                    'adoption-request_display',
-                    ['id' => $other->getId()],
-                    self::CLOSED_BECAUSE_ADOPTED,
-                );
+            if ($other === $adopted) {
+                continue;
             }
+            // Adoption ends the foster in progress (#33), and closes the other requests.
+            $fostering = $other->status === AdoptionRequestStatus::Fostering;
+            $note = $fostering ? self::FOSTER_ENDED_BECAUSE_ADOPTED : self::CLOSED_BECAUSE_ADOPTED;
+            $other->moveTo($fostering ? AdoptionRequestStatus::FosterEnded : AdoptionRequestStatus::Refused, null, $note);
+            $this->notifications->notify(
+                [$other->getAdopter()],
+                sprintf('%s a été adopté', $animal->getName()),
+                'adoption-request_display',
+                ['id' => $other->getId()],
+                $note,
+            );
         }
     }
 
