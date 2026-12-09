@@ -2,6 +2,9 @@
 
 namespace App\Controller;
 
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Asset\Packages;
+use Symfony\Component\Form\FormInterface;
 use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
 use App\Entity\Animal\Cat;
@@ -27,6 +30,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/animal', name: 'animal_')]
 class AnimalController extends AbstractController
 {
+    /** Most animals shown on the map at once. */
+    private const MAP_LIMIT = 500;
+
     public array $mapTypes = [
         Dog::DISCRIMINATOR => DogType::class,
         Cat::DISCRIMINATOR => CatType::class
@@ -130,7 +136,74 @@ class AnimalController extends AbstractController
     public function search(Request $request, int $page = 1): Response
     {
         $pageSize = max(1, $request->query->getInt('pageSize', 20));
+        [$form, $searchAnimal, $placeNotFound] = $this->searchFrom($request);
 
+        /** @var Paginator<Animal> $animalsPaginator */
+        $animalsPaginator = $this->doctrine
+            ->getRepository(Animal::class)
+            ->findBySearch($searchAnimal, $page, $pageSize);
+
+        return $this->render('animal/list.html.twig', [
+            'form' => $form->createView(),
+            'search' => $searchAnimal,
+            'placeNotFound' => $placeNotFound,
+            'animals' => $animalsPaginator,
+            'totalAnimals' => count($animalsPaginator),
+            'pageCount' => intval(ceil(count($animalsPaginator) / $pageSize)),
+            'page' => $page,
+            'listing' => $searchAnimal->listing,
+            // List or map (#38): the map loads the same search as GeoJSON.
+            'view' => $request->query->getString('view') === 'map' ? 'map' : 'list',
+        ]);
+    }
+
+    /** The animals of a search with a known location, for the map view (#38). */
+    #[Route('/search.geojson', name: 'search_geojson', methods: ['GET'])]
+    public function searchGeoJson(Request $request, Packages $assets): JsonResponse
+    {
+        [, $searchAnimal] = $this->searchFrom($request);
+        $repository = $this->doctrine->getRepository(Animal::class);
+        \assert($repository instanceof \App\Repository\Animal\AnimalRepository);
+        /** @var Paginator<Animal> $animals */
+        $animals = $repository->findBySearch($searchAnimal, 1, self::MAP_LIMIT);
+
+        $features = [];
+        foreach ($animals as $animal) {
+            $point = $animal->getLocation();
+            if ($point->lat === null || $point->lng === null) {
+                continue;
+            }
+            $images = $animal->getImages() ?? [];
+            $features[] = [
+                'type' => 'Feature',
+                'geometry' => ['type' => 'Point', 'coordinates' => [$point->lng, $point->lat]],
+                'properties' => [
+                    'id' => $animal->getId(),
+                    'name' => $animal->getName(),
+                    'species' => \constant($animal::class . '::LABEL'),
+                    'city' => $animal->getAddress()->city,
+                    'url' => $this->generateUrl('animal_display', ['id' => $animal->getId()]),
+                    'photo' => $images !== [] ? $assets->getUrl('/upload/animal/' . $animal->getType() . '/' . reset($images)) : null,
+                ],
+            ];
+        }
+
+        return new JsonResponse([
+            'type' => 'FeatureCollection',
+            'features' => $features,
+            // Where to center: the searched place, when it was found.
+            'center' => $searchAnimal->hasCoordinates() ? ['lat' => $searchAnimal->geoLat, 'lng' => $searchAnimal->geoLng, 'radiusKm' => $searchAnimal->radiusKm] : null,
+            'truncated' => count($animals) > self::MAP_LIMIT,
+        ], headers: ['Content-Type' => 'application/geo+json']);
+    }
+
+    /**
+     * Reads the search criteria from the query string, as the search page does.
+     *
+     * @return array{0: FormInterface, 1: SearchAnimal, 2: bool} form, criteria, whether the place was not found
+     */
+    private function searchFrom(Request $request): array
+    {
         $searchAnimal = new SearchAnimal();
         $form = $this->createForm(AnimalType::class, $searchAnimal);
         $form->handleRequest($request);
@@ -156,21 +229,7 @@ class AnimalController extends AbstractController
             }
         }
 
-        /** @var Paginator<Animal> $animalsPaginator */
-        $animalsPaginator = $this->doctrine
-            ->getRepository(Animal::class)
-            ->findBySearch($searchAnimal, $page, $pageSize);
-
-        return $this->render('animal/list.html.twig', [
-            'form' => $form->createView(),
-            'search' => $searchAnimal,
-            'placeNotFound' => $placeNotFound,
-            'animals' => $animalsPaginator,
-            'totalAnimals' => count($animalsPaginator),
-            'pageCount' => intval(ceil(count($animalsPaginator) / $pageSize)),
-            'page' => $page,
-            'listing' => $searchAnimal->listing,
-        ]);
+        return [$form, $searchAnimal, $placeNotFound];
     }
 
     #[Route('/display/{id}', name: 'display')]

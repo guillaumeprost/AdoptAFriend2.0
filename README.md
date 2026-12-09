@@ -35,6 +35,10 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Map view
+- On the search page, "Liste / Carte" (`view=map`) shows the results on an OpenStreetMap map (Leaflet, clustered markers); a click on a marker opens a small card linking to the animal's page.
+- The map keeps the active filters and centers on the searched place, with the radius drawn; it is fed by `/animal/search.geojson` (same criteria as the page, at most 500 animals).
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.

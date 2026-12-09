@@ -47,6 +47,22 @@
                 {{ include('animal/include/_search-form.html.twig') }}
             </div>
 
+            {# List or map (#38), keeping the criteria #}
+            {% set listCriteria = criteria|filter((v, k) => k != 'view') %}
+            <nav aria-label="Affichage" class="d-flex justify-content-end mb-3">
+                <div class="btn-group">
+                    <a class="btn btn-outline-primary{{ view == 'list' ? ' active' }}" href="{{ path('animal_search', listCriteria) }}"{% if view == 'list' %} aria-current="page"{% endif %}><i class="fas fa-th me-1"></i>Liste</a>
+                    <a class="btn btn-outline-primary{{ view == 'map' ? ' active' }}" href="{{ path('animal_search', listCriteria|merge({view: 'map'})) }}"{% if view == 'map' %} aria-current="page"{% endif %}><i class="fas fa-map-marked-alt me-1"></i>Carte</a>
+                </div>
+            </nav>
+
+            {% if view == 'map' %}
+                <div data-controller="animal-map"
+                     data-animal-map-url-value="{{ path('animal_search_geojson', listCriteria|filter((v, k) => k != 'pageSize')) }}">
+                    <div data-animal-map-target="map" role="region" aria-label="Carte des animaux" class="rounded-4 shadow-sm" style="height: 70vh; min-height: 420px"></div>
+                    <p class="text-muted small mt-2" data-animal-map-target="status" role="status"></p>
+                </div>
+            {% else %}
             <!-- Grille d'animaux -->
             <div class="animals-grid row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
                 {% for animal in animals %}
@@ -119,6 +135,7 @@
                 </ul>
                 {% endif %}
             </nav>
+            {% endif %}
         </div>
 
         <!-- -->
