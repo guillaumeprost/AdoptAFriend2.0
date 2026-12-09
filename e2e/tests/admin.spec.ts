@@ -17,7 +17,9 @@ test("le super admin désactive un compte, qui ne peut plus se connecter, puis l
   await admin.getByRole('searchbox', { name: 'Rechercher un utilisateur' }).fill(email);
   await admin.getByRole('button', { name: 'Rechercher' }).click();
   admin.once('dialog', (dialog) => dialog.accept());
-  await admin.getByRole('row', { name: new RegExp(email) }).getByRole('button', { name: 'Désactiver' }).click();
+  const row = admin.getByRole('row', { name: new RegExp(email) });
+  await row.getByRole('button', { name: /^Actions pour/ }).click();
+  await row.getByRole('button', { name: 'Désactiver' }).click();
   await expect(admin.getByText(`Le compte de ${email} est désactivé.`)).toBeVisible();
 
   await user.goto('/login');
@@ -26,7 +28,8 @@ test("le super admin désactive un compte, qui ne peut plus se connecter, puis l
   await user.getByRole('button', { name: 'Se connecter' }).click();
   await expect(user.getByText('Ce compte a été désactivé')).toBeVisible();
 
-  await admin.getByRole('row', { name: new RegExp(email) }).getByRole('button', { name: 'Réactiver' }).click();
+  await row.getByRole('button', { name: /^Actions pour/ }).click();
+  await row.getByRole('button', { name: 'Réactiver' }).click();
   await expect(admin.getByText(`Le compte de ${email} est réactivé.`)).toBeVisible();
   await logIn(user, email);
 

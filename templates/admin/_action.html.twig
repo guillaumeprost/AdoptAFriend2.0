@@ -1,6 +1,11 @@
-{# A POST button for an admin action. Params: url, label, style, confirm (optional), hidden (map) #}
-<form method="post" action="{{ url }}" class="d-inline"{% if confirm is defined %} onsubmit="return confirm('{{ confirm|e('js') }}');"{% endif %}>
+{# A POST button for an admin action. Params: url, label, style, confirm (optional), hidden (map),
+   item (optional): rendered as an entry of an actions menu (_actions_menu.html.twig). #}
+<form method="post" action="{{ url }}" class="{{ item|default(false) ? 'm-0' : 'd-inline' }}"{% if confirm is defined %} onsubmit="return confirm('{{ confirm|e('js') }}');"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('admin') }}">
     {% for name, value in hidden|default({}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-    <button type="submit" class="btn btn-sm btn-{{ style|default('outline-secondary') }}">{{ label }}</button>
+    {% if item|default(false) %}
+        <button type="submit" class="dropdown-item modern-dropdown-item{{ 'danger' in style|default('') ? ' text-danger' }}">{{ label }}</button>
+    {% else %}
+        <button type="submit" class="btn btn-sm btn-{{ style|default('outline-secondary') }}">{{ label }}</button>
+    {% endif %}
 </form>
