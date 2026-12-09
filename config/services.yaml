@@ -6,6 +6,8 @@
 parameters:
     # Where uploaded photos and logos are stored (served from /upload/).
     app.upload_dir: '%kernel.project_dir%/public/upload/'
+    # Sender of the app's emails (MAILER_FROM in .env).
+    app.mailer_from: '%env(MAILER_FROM)%'
 
 services:
     # default configuration for services in *this* file

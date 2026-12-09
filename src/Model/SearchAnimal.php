@@ -63,6 +63,11 @@ class SearchAnimal
     public ?float $geoLat = null;
     public ?float $geoLng = null;
 
+    /** Only animals published after this moment (saved-search alerts, #37); not a form field. */
+    public ?\DateTimeImmutable $createdAfter = null;
+    /** …and before this one (exclusive): together, a half-open window [after, before). */
+    public ?\DateTimeImmutable $createdBefore = null;
+
     public function hasPlace(): bool
     {
         return $this->place !== null && trim($this->place) !== '';

@@ -36,6 +36,16 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Saved searches and email alerts
+- On the results page, "Enregistrer cette recherche" saves the active filters (logged-in users) with a frequency: as soon as an animal matches, or a daily digest. "Mes alertes" (account menu, `/alerts`): rename, change the frequency, turn off, delete.
+- Emails are sent by `php bin/console app:alerts:send --frequency=immediate|daily`; schedule it, e.g.:
+  ```
+  */10 * * * *  php bin/console app:alerts:send --frequency=immediate
+  0 8 * * *     php bin/console app:alerts:send --frequency=daily
+  ```
+- Each email lists the new matching animals (up to 10) and has a signed unsubscribe link that works without logging in.
+- Sender: `MAILER_FROM` (default `Adopt a Friend <no-reply@adoptafriend.local>`).
+
 ### Species
 - Species are declared once, in `App\Animal\Species` (enum): label, icon, entity class, form type, and the discriminator map Doctrine reads. **Adding a species**: an entity class extending `Animal`, a form type extending `AnimalType`, a case and a line in `Species::DISCRIMINATOR_MAP`, plus a migration if it has its own fields.
 - `/animal/create/{dog|cat}` opens the form of that species only; the other species are links above it.
