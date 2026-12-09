@@ -36,6 +36,10 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Map view
+- On the search page, "Liste / Carte" (`view=map`) shows the results on an OpenStreetMap map (Leaflet, clustered markers); a click on a marker opens a small card linking to the animal's page.
+- The map keeps the active filters and centers on the searched place, with the radius drawn; it is fed by `/animal/search.geojson` (same criteria as the page, at most 500 animals).
+
 ### Saved searches and email alerts
 - On the results page, "Enregistrer cette recherche" saves the active filters (logged-in users) with a frequency: as soon as an animal matches, or a daily digest. "Mes alertes" (account menu, `/alerts`): rename, change the frequency, turn off, delete.
 - Emails are sent by `php bin/console app:alerts:send --frequency=immediate|daily`; schedule it, e.g.:
