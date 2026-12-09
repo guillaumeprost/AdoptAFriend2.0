@@ -73,6 +73,12 @@ class AnimalRepository extends EntityRepository
             SearchAnimal::GOOD_WITH_CATS => 'catsAffinities',
             SearchAnimal::GOOD_WITH_DOGS => 'dogsAffinities',
         ];
+        if ($searchAnimal->provider === SearchAnimal::PROVIDER_ORGANISATION) {
+            $queryBuilder->andWhere('animal.organisation IS NOT NULL');
+        } elseif ($searchAnimal->provider === SearchAnimal::PROVIDER_INDIVIDUAL) {
+            $queryBuilder->andWhere('animal.organisation IS NULL');
+        }
+
         foreach ($searchAnimal->goodWith as $with) {
             if (isset($affinityFields[$with])) {
                 $queryBuilder->andWhere(sprintf('animal.%s = :good', $affinityFields[$with]));

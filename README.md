@@ -32,7 +32,8 @@ Built so that associations can handle their requests in one place.
 
 ### Organisations (associations)
 - Create an organisation (name, logo, colour, description, signature, address, photos); its creator becomes a member.
-- Other users can join an organisation. A user belongs to at most one.
+- **Joining:** a user asks to join from the organisation's page, with an optional message. A member accepts or refuses it on the **Équipe** page (`/organisation/team`); until then the user has no access. Accepting drops the user's other pending requests. A user belongs to at most one organisation.
+- **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
 ### Species
@@ -40,8 +41,22 @@ Built so that associations can handle their requests in one place.
 - `/animal/create/{dog|cat}` opens the form of that species only; the other species are links above it.
 - Dogs: size. Cats: mode de vie (intérieur / extérieur / les deux), testé FIV / FeLV. Shown on the animal page; the search filters "Taille (chiens)" and "Mode de vie (chats)".
 
+### Who offers an animal
+- An animal belongs **either to an association or to a private person**. A member of an association chooses when publishing: "Publier au nom de [association] / moi-même" (the association by default); someone without an association publishes in their own name.
+- An association's animal is managed by its **current members only**: the member who published it loses access when they leave the association.
+- Cards and animal pages show "Association X" or "Particulier"; the search has a "Proposé par" filter (`provider=organisation|individual`).
+- A member can **entrust** one of their personal animals to their association ("Confier à …" on the animal page); its requests follow.
+
+### Roles in an association
+- **Administrateur**: everything a volunteer does, plus the association's page, its team (change roles, remove a member) and join requests. The creator of an association administers it; members who existed before roles became administrators.
+- **Bénévole**: publishes and manages the association's animals and handles its adoption requests; sees the team. Accepted candidates become volunteers.
+- An association always keeps at least one administrator (the last one can't step down or leave). Deleting an association never deletes its members' accounts.
+
 ### Accounts
 - Registration and login with email and password.
+- **Email confirmation**: a signed link is emailed at sign-up (it works logged out). Until it is followed, a banner reminds the user and offers to resend it (once a minute). Not required for any action yet.
+- **Forgotten password** (`/reset-password`): emails a single-use link valid one hour; one email per account every 15 minutes; the answer never tells whether an account exists.
+- Emails are sent from `MAILER_FROM` through `MAILER_DSN`; a delivery failure is logged and never breaks the page. In the `test` and `e2e` environments nothing is sent (`null://null`); in e2e, `tests/E2e/MailCatcher.php` writes each email to `var/e2e-mail/` so Playwright can follow its links.
 - User dashboard: my animals, my organisation, my adoption requests.
 
 ### Who can do what
@@ -53,7 +68,8 @@ Ownership rules live in voters (`src/Security/Voter`), route-level rules in `con
 | Read and comment on an adoption request | The adopter, and whoever manages the animal |
 | Move an adoption request to another step, write internal notes | Whoever manages the animal |
 | Cancel an adoption request | Its adopter, while it is open |
-| Edit an organisation | Its members |
+| Edit an organisation, accept or refuse join requests | Its members |
+| Ask to join an organisation | Any logged-in user without an organisation |
 | Add or remove a favorite, see "Mes favoris" | Any logged-in user, for themselves |
 | `/user/list` | `ROLE_ADMIN` |
 

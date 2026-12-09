@@ -4,6 +4,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
+    # Where uploaded photos and logos are stored (served from /upload/).
+    app.upload_dir: '%kernel.project_dir%/public/upload/'
 
 services:
     # default configuration for services in *this* file
@@ -35,10 +37,17 @@ services:
 when@e2e:
     services:
         App\Tests\E2e\FakeNominatim: ~
+        App\Tests\E2e\MailCatcher:
+            autoconfigure: true
+            autowire: true
         App\Tests\E2e\E2eFixtures:
             autowire: true
             tags: ['doctrine.fixture.orm']
 
 when@test:
+    parameters:
+        # PHPUnit uploads land outside public/, emptied by the tests.
+        app.upload_dir: '%kernel.project_dir%/var/test-upload/'
+
     services:
         App\Tests\E2e\FakeNominatim: ~

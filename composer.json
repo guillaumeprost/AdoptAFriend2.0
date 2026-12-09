@@ -41,6 +41,7 @@
         "symfony/validator": "8.0.*",
         "symfony/web-link": "8.0.*",
         "symfony/yaml": "8.0.*",
+        "symfonycasts/reset-password-bundle": "^1.26",
         "symfonycasts/sass-bundle": "^0.9.0",
         "symfonycasts/verify-email-bundle": "^1.5",
         "twbs/bootstrap": "^5.3",

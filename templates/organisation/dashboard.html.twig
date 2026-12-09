@@ -11,6 +11,10 @@
                 <h1 class="aaf-page-head__title">{{ organisation.name }}</h1>
             </div>
             <div class="aaf-page-head__actions">
+                <a class="aaf-btn aaf-btn--soft aaf-btn--pill" href="{{ path('organisation_team') }}">
+                    {{ ui.icon('users', 18) }} Équipe
+                    {% if pendingJoinRequests > 0 %}<span class="aaf-badge aaf-badge--warning">{{ pendingJoinRequests }} demande{{ pendingJoinRequests > 1 ? 's' }}</span>{% endif %}
+                </a>
                 <a class="aaf-btn aaf-btn--primary aaf-btn--pill" href="{{ url('animal_create', {'type':'dog'}) }}">
                     {{ ui.icon('plus', 18) }} Ajouter un animal
                 </a>

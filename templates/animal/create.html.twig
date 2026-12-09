@@ -31,6 +31,9 @@
         <div>
                     {{ form_start(data.form, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate'}}) }}
                     {{ form_errors(data.form) }}
+                    {% if data.form.publishAs is defined %}
+                        <div class="aaf-panel aaf-form mb-4">{{ form_row(data.form.publishAs) }}</div>
+                    {% endif %}
 
                     <div class="row g-4">
                         <div class="col-lg-6">
@@ -53,7 +56,7 @@
                                 </div>
                                 {{ form_row(data.form.description) }}
                                 <h3 class="aaf-eyebrow mt-4 mb-2">Photos</h3>
-                                {{ form_row(data.form.images) }}
+                                {{ form_row(data.form.newImages) }}
                             </div>
                         </div>
 

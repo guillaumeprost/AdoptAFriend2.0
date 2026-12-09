@@ -15,7 +15,9 @@ use App\Service\GeocoderService;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -41,17 +43,27 @@ class AnimalController extends AbstractController
         $species = Species::tryFrom($type) ?? throw $this->createNotFoundException('Espèce inconnue');
         $animal = $species->newAnimal();
         $form = $this->createForm($species->formType(), $animal);
+        if ($user->getOrganisation() instanceof Organisation) {
+            $form->add('publishAs', ChoiceType::class, [
+                'label' => 'Publier au nom de',
+                'mapped' => false,
+                'expanded' => true,
+                'choices' => [$user->getOrganisation()->getName() => 'organisation', 'Moi-même (particulier)' => 'self'],
+                'data' => 'organisation',
+                'help' => 'Une annonce de l\'association reste la sienne si tu la quittes.',
+            ]);
+        }
         $form->add('save', SubmitType::class, [
             'label' => 'Ajouter à l\'adoption ',
             'attr' => ['class' => 'btn btn-primary'],
         ]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->fileService->addAnimalImages($animal, $species->value);
-            $animal->setManager($this->getUser());
+            $this->storePhotos($form, $animal);
+            $animal->setManager($user);
 
-            if ($this->getUser()->getOrganisation() instanceof Organisation) {
-                $animal->setOrganisation($this->getUser()->getOrganisation());
+            if ($user->getOrganisation() instanceof Organisation && $form->get('publishAs')->getData() !== 'self') {
+                $animal->setOrganisation($user->getOrganisation());
             }
 
             // Si coords manquantes -> géocoder côté serveur
@@ -94,7 +106,7 @@ class AnimalController extends AbstractController
             ]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->fileService->addAnimalImages($animal, $animal->getType());
+            $this->storePhotos($form, $animal);
 
             $entityManager = $this->doctrine->getManager();
             $entityManager->flush();
@@ -107,6 +119,17 @@ class AnimalController extends AbstractController
             'form' => $form->createView(),
             'animal' => $animal,
         ]);
+    }
+
+    /** Photos come from unmapped fields (#14): the entity stores file names. */
+    private function storePhotos(FormInterface $form, Animal $animal): void
+    {
+        $animal->setImages($this->fileService->updateImages(
+            $animal->getImages(),
+            $form->has('removeImages') ? $form->get('removeImages')->getData() : [],
+            $form->get('newImages')->getData() ?? [],
+            'animal/' . $animal->getType(),
+        ));
     }
 
     #[Route('/search/{page}', name: 'search', requirements: ['page' => '\d+'])]
@@ -168,6 +191,29 @@ class AnimalController extends AbstractController
             'myOpenRequest' => $user instanceof User ? $adoptionRequests->findOpenFor($user, $animal) : null,
             'otherAnimals' => $this->doctrine->getRepository(Animal::class)->findOthersFromOrganisation($animal),
         ]);
+    }
+
+    /** A private person who joined an association hands one of their animals over to it (#11). */
+    #[Route('/entrust/{id}', name: 'entrust', methods: ['POST'])]
+    #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
+    public function entrust(Request $request, Animal $animal): Response
+    {
+        $this->denyIfDeleted($animal);
+        $user = $this->getUser();
+        assert($user instanceof User);
+        $organisation = $user->getOrganisation();
+        if ($organisation === null || $animal->getOrganisation() !== null) {
+            throw $this->createAccessDeniedException('Seul un animal personnel peut être confié à ton association.');
+        }
+        if (!$this->isCsrfTokenValid('entrust-animal-' . $animal->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide');
+        }
+
+        $animal->setOrganisation($organisation);
+        $this->doctrine->getManager()->flush();
+        $this->addFlash('success', sprintf('%s est maintenant une annonce de %s.', $animal->getName(), $organisation->getName()));
+
+        return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
     }
 
     #[Route('/delete/{id}', name: 'delete', methods: ['POST'])]
