@@ -35,6 +35,12 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Request forms of an association
+- From its dashboard ("Formulaires de demande", `/organisation/forms`), an association writes its own questions: short / long text, yes-no, drop-down list, multiple choice, number, date, phone; each with a help text and "obligatoire"; reorder them (↑ / ↓).
+- One form per kind (adoption / famille d'accueil) can be **active**; the others are drafts. Duplicate, deactivate, delete.
+- When an adopter asks for one of its animals, the active adoption form replaces the standard questionnaire (the free message stays). Without an active form, and for animals of private owners, the standard questionnaire is used.
+- Answers are stored on the request with the questions as they were (editing a form later never changes past answers) and shown to the association like the standard questionnaire.
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.

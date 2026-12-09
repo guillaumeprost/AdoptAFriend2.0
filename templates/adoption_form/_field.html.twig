@@ -1,0 +1,17 @@
+{# One question in the editor. Param: field (a FormFieldType view, or the prototype) #}
+<fieldset class="border rounded-3 p-3 mb-3" data-form-builder-target="field">
+    <legend class="float-none w-auto px-2 fs-6 fw-bold mb-0">Question <span data-form-builder-target="number"></span></legend>
+    {{ form_row(field.label) }}
+    <div class="row g-3">
+        <div class="col-md-6">{{ form_row(field.type) }}</div>
+        <div class="col-md-6 pt-md-4">{{ form_row(field.required) }}</div>
+    </div>
+    {{ form_row(field.options) }}
+    {{ form_row(field.help) }}
+    {{ form_widget(field.position) }}
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="form-builder#up">↑ Monter</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="form-builder#down">↓ Descendre</button>
+        <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-action="form-builder#remove">Supprimer la question</button>
+    </div>
+</fieldset>

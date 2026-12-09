@@ -31,7 +31,10 @@
         <div class="aaf-panel mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 class="aaf-panel__title mb-0">{{ ui.icon('clipboard-list', 18) }} Demandes à traiter ({{ openReceivedCount }})</h2>
-                <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ path('adoption-request_received') }}">Toutes les demandes {{ ui.icon('arrow-right', 16) }}</a>
+                <div class="d-flex gap-2">
+                    <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ path('organisation_forms') }}">{{ ui.icon('clipboard-list', 16) }} Formulaires de demande</a>
+                    <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ path('adoption-request_received') }}">Toutes les demandes {{ ui.icon('arrow-right', 16) }}</a>
+                </div>
             </div>
             {% if openReceived is not empty %}
                 {% include 'adoption-request/include/_list.html.twig' with {adoptionRequests: openReceived, mode: 'received'} only %}

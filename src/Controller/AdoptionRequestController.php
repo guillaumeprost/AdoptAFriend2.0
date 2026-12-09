@@ -2,6 +2,9 @@
 
 namespace App\Controller;
 
+use App\Entity\AdoptionForm\FormKind;
+use App\Form\Type\AdoptionRequest\CustomDemandType;
+use App\Repository\AdoptionFormRepository;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\AdoptionRequest\Comment;
@@ -36,7 +39,7 @@ class AdoptionRequestController extends AbstractController
     }
 
     #[Route('/create/{id}', name: 'create')]
-    public function create(Request $request, Animal $animal): Response
+    public function create(Request $request, Animal $animal, AdoptionFormRepository $forms): Response
     {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -60,9 +63,19 @@ class AdoptionRequestController extends AbstractController
         }
 
         $adoptionRequest = new AdoptionRequest();
-        $form = $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest);
+        // The association's own questions if it wrote some (#35), else the standard questionnaire.
+        $customForm = $forms->findActive($animal->getOrganisation(), FormKind::Adoption);
+        $form = $customForm !== null
+            ? $this->createForm(CustomDemandType::class, null, ['adoption_form' => $customForm])
+            : $this->createForm(AdoptionRequestDemandType::class, $adoptionRequest);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($customForm !== null) {
+                /** @var array<string, mixed> $data */
+                $data = $form->getData();
+                $adoptionRequest->setDescription((string) $data['description']);
+                $adoptionRequest->answerForm($customForm, CustomDemandType::snapshot($customForm, $data));
+            }
             $this->workflow->submit($adoptionRequest, $user, $animal);
 
             $this->addFlash('success', 'Ta demande a été envoyée. Tu peux suivre son avancement ici.');
@@ -72,6 +85,7 @@ class AdoptionRequestController extends AbstractController
         return $this->render('adoption-request/create.html.twig', [
             'animal' => $animal,
             'form' => $form,
+            'customForm' => $customForm,
         ]);
     }
 
