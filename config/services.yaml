@@ -37,6 +37,9 @@ services:
 when@e2e:
     services:
         App\Tests\E2e\FakeNominatim: ~
+        App\Tests\E2e\MailCatcher:
+            autoconfigure: true
+            autowire: true
         App\Tests\E2e\E2eFixtures:
             autowire: true
             tags: ['doctrine.fixture.orm']
