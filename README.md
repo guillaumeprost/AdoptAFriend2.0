@@ -35,6 +35,11 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Species
+- Species are declared once, in `App\Animal\Species` (enum): label, icon, entity class, form type, and the discriminator map Doctrine reads. **Adding a species**: an entity class extending `Animal`, a form type extending `AnimalType`, a case and a line in `Species::DISCRIMINATOR_MAP`, plus a migration if it has its own fields.
+- `/animal/create/{dog|cat}` opens the form of that species only; the other species are links above it.
+- Dogs: size. Cats: mode de vie (intérieur / extérieur / les deux), testé FIV / FeLV. Shown on the animal page; the search filters "Taille (chiens)" and "Mode de vie (chats)".
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.

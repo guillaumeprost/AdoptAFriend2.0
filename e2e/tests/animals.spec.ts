@@ -31,3 +31,14 @@ test("publier, modifier puis supprimer l'annonce d'un animal", async ({ page }) 
   await page.goto('/animal/search');
   expect(await cardNames(page)).not.toContain(renamed);
 });
+
+test("l'espèce choisie d'abord : un seul formulaire, ses propres champs (#34)", async ({ browser }) => {
+  const page = await (await browser.newContext({ storageState: MEMBER.state })).newPage();
+  await page.goto('/animal/create/dog');
+  await page.getByRole('navigation', { name: 'Espèce' }).getByRole('link', { name: 'Chat' }).click();
+  await expect(page).toHaveURL(/\/animal\/create\/cat$/);
+  await expect(page.getByRole('combobox', { name: 'Mode de vie' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Taille' })).toHaveCount(0);
+  await expect(page.locator('form[name="dog"]')).toHaveCount(0);
+  await page.context().close();
+});

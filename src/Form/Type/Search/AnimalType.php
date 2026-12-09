@@ -2,8 +2,10 @@
 
 namespace App\Form\Type\Search;
 
-use App\Entity\Animal\Cat;
-use App\Entity\Animal\Dog;
+use App\Animal\Species;
+use App\Entity\Animal\Cat\Lifestyle;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+
 use App\Model\SearchAnimal;
 use App\Utils\Animal\Color;
 use App\Utils\Animal\Dog\Size;
@@ -34,7 +36,7 @@ class AnimalType extends AbstractType
                 'label' => 'Espèce',
                 'required' => false,
                 'placeholder' => 'Tous les animaux',
-                'choices' => ['Chien' => Dog::DISCRIMINATOR, 'Chat' => Cat::DISCRIMINATOR],
+                'choices' => Species::choices(),
             ])
             ->add('name', TextType::class, [
                 'label' => 'Nom',
@@ -51,6 +53,13 @@ class AnimalType extends AbstractType
                 'required' => false,
                 'placeholder' => self::ANY,
                 'choices' => array_flip(Size::$types),
+            ])
+            ->add('lifestyle', EnumType::class, [
+                'label' => 'Mode de vie (chats)',
+                'required' => false,
+                'placeholder' => self::ANY,
+                'class' => Lifestyle::class,
+                'choice_label' => fn (Lifestyle $lifestyle) => $lifestyle->label(),
             ])
             ->add('fur', ChoiceType::class, [
                 'label' => 'Pelage',

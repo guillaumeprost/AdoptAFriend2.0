@@ -43,6 +43,9 @@ class SearchAnimal
     public ?string $sterilized = null;
     public ?string $dewormed = null;
 
+    /** Cats only (#34). */
+    public ?\App\Entity\Animal\Cat\Lifestyle $lifestyle = null;
+
     /** @var list<string> GOOD_WITH_* the animal must get along with */
     public array $goodWith = [];
 

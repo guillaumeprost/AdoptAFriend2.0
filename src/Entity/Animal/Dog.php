@@ -19,6 +19,11 @@ class Dog extends Animal
         return self::DISCRIMINATOR;
     }
 
+    public function getSizeLabel(): ?string
+    {
+        return $this->size === null ? null : (\App\Utils\Animal\Dog\Size::$types[$this->size] ?? $this->size);
+    }
+
     public function setSize(?string $size): static
     {
         $this->size = $size;
