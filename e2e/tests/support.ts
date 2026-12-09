@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 
 /** Accounts from tests/E2e/E2eFixtures.php. */
@@ -58,3 +60,37 @@ export async function openAccountMenu(page: Page, firstName: string, link: strin
 export const AdoptionWorkflowMessage = {
   closedBecauseAdopted: "L'animal a été adopté par une autre famille. Merci pour ta demande !",
 };
+
+/** Signs up a new account through the form (stays logged out). */
+export async function signUp(page: Page, firstName: string, name: string, email: string, password = PASSWORD): Promise<void> {
+  await page.goto('/register');
+  await page.getByRole('textbox', { name: /^Nom/ }).fill(name);
+  await page.getByRole('textbox', { name: /^Prénom/ }).fill(firstName);
+  await page.getByRole('textbox', { name: /^Email/ }).fill(email);
+  await page.getByRole('textbox', { name: /^Mot de passe/ }).fill(password);
+  await page.getByRole('checkbox', { name: /conditions d'utilisation/ }).check();
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByText(`Bienvenue ${firstName} ${name}`)).toBeVisible();
+}
+
+export type SentEmail = { to: string[]; subject: string; html: string; link: string };
+
+/**
+ * Newest email sent to `address`, as written by tests/E2e/MailCatcher.php,
+ * with the URL of its main button. Waits a little for it to arrive.
+ */
+export async function lastEmailTo(address: string, subject?: string): Promise<SentEmail> {
+  const dir = path.join(__dirname, '..', '..', 'var', 'e2e-mail');
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().reverse() : [];
+    for (const file of files) {
+      const email = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as Omit<SentEmail, 'link'>;
+      if (email.to.includes(address) && (subject === undefined || email.subject === subject)) {
+        const href = /href="([^"]+)"/.exec(email.html)?.[1] ?? '';
+        return { ...email, link: href.replace(/&amp;/g, '&') };
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`No email sent to ${address}${subject ? ` with subject "${subject}"` : ''}`);
+}
