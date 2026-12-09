@@ -225,7 +225,7 @@ final class AdoptionFormTest extends DatabaseWebTestCase
         $this->makeForm('Questions accueil', FormKind::Foster, active: true);
         $this->client->loginUser($this->adopter);
 
-        $this->client->request('GET', '/adoption-request/create/' . $this->rex->getId());
+        $this->client->request('GET', '/adoption-request/create/' . $this->rex->getId() . '?kind=adoption');
         self::assertSelectorTextContains('h2', 'Questions adoption');
 
         $crawler = $this->client->request('GET', '/adoption-request/create/' . $this->rex->getId() . '?kind=foster');

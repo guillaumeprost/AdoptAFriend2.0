@@ -1,0 +1,41 @@
+{# Adopt or foster: an explicit choice when the listing offers both (#123). #}
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Adopter ou accueillir {{ animal.name }} ?{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Ta demande</span>
+                <h1 class="aaf-page-head__title">Adopter ou accueillir {{ animal.name }} ?</h1>
+                <p class="aaf-page-head__sub">{{ animal.name }} cherche une famille pour toujours, ou une famille d'accueil en attendant. Choisis ce que tu proposes.</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                {% include 'animal/include/_card.html.twig' %}
+            </div>
+            <div class="col-lg-8">
+                <div class="row row-cols-1 row-cols-md-2 g-4">
+                    <div class="col">
+                        <div class="aaf-panel h-100 d-flex flex-column">
+                            <h2 class="aaf-panel__title">{{ ui.icon('heart', 18) }} L'adopter</h2>
+                            <p>{{ animal.name }} rejoint ta famille pour de bon. L'association étudie ta demande, puis vous vous rencontrez avant l'adoption.</p>
+                            <a href="{{ path('adoption-request_create', {id: animal.id, kind: 'adoption'}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill mt-auto">Demander à adopter</a>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="aaf-panel h-100 d-flex flex-column">
+                            <h2 class="aaf-panel__title">{{ ui.icon('home', 18) }} L'accueillir</h2>
+                            <p>Tu héberges {{ animal.name }} quelque temps, le temps qu'il trouve sa famille. L'association reste responsable de l'animal et t'accompagne.</p>
+                            <a href="{{ path('adoption-request_create', {id: animal.id, kind: 'foster'}) }}" class="aaf-btn aaf-btn--soft aaf-btn--pill mt-auto">Proposer un accueil</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
