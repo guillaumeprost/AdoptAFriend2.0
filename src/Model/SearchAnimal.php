@@ -43,6 +43,12 @@ class SearchAnimal
     public ?string $sterilized = null;
     public ?string $dewormed = null;
 
+    public const PROVIDER_ORGANISATION = 'organisation';
+    public const PROVIDER_INDIVIDUAL = 'individual';
+
+    /** Who offers the animal (#11): PROVIDER_* or null for "peu importe". */
+    public ?string $provider = null;
+
     /** @var list<string> GOOD_WITH_* the animal must get along with */
     public array $goodWith = [];
 

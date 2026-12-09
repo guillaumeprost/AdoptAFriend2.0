@@ -36,6 +36,9 @@
 
                     {{ form_start(data.form, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate'}}) }}
                     {{ form_errors(data.form) }}
+                    {% if data.form.publishAs is defined %}
+                        <div class="aaf-panel aaf-form mb-4">{{ form_row(data.form.publishAs) }}</div>
+                    {% endif %}
 
                     <div class="row g-4">
                         <div class="col-lg-6">

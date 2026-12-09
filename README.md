@@ -35,6 +35,12 @@ Built so that associations can handle their requests in one place.
 - Other users can join an organisation. A user belongs to at most one.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Who offers an animal
+- An animal belongs **either to an association or to a private person**. A member of an association chooses when publishing: "Publier au nom de [association] / moi-même" (the association by default); someone without an association publishes in their own name.
+- An association's animal is managed by its **current members only**: the member who published it loses access when they leave the association.
+- Cards and animal pages show "Association X" or "Particulier"; the search has a "Proposé par" filter (`provider=organisation|individual`).
+- A member can **entrust** one of their personal animals to their association ("Confier à …" on the animal page); its requests follow.
+
 ### Accounts
 - Registration and login with email and password.
 - User dashboard: my animals, my organisation, my adoption requests.
