@@ -6,9 +6,7 @@
     sex: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu'),
     location: animal.address.city ?: null,
     provider: animal.organisation ? animal.organisation.name : 'Particulier',
-    photo: animal.images|length > 0
-        ? asset('/upload/animal/' ~ discriminator ~ '/' ~ animal.images|first())
-        : null,
+    photo: animal_photo(animal),
     status: (animal.forAdoption ? ['adoption'] : [])|merge(animal.forFoster ? ['foster'] : []),
     flag: animal.status == 'adopted' ? 'adopted' : null,
     ok_dogs: animal.dogsAffinities is null ? null : (animal.dogsAffinities.value == 'Bonne'),
