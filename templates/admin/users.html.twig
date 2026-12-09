@@ -37,6 +37,9 @@
                             {% endif %}
                         {% endif %}
                         {{ include('admin/_action.html.twig', {url: path('admin_user_action', {id: user.id, action: 'reset-password'}), label: 'Envoyer un lien de mot de passe', hidden: {q: q}}) }}
+                        {% if is_granted(constant('App\\Security\\Voter\\ImpersonationVoter::SWITCH'), user) %}
+                            {{ impersonation_button('Se connecter en tant que', user.email, null, {class: 'btn btn-sm btn-outline-primary', 'aria-label': 'Se connecter en tant que ' ~ who}, {class: 'd-inline'}) }}
+                        {% endif %}
                     </td>
                 </tr>
             {% else %}

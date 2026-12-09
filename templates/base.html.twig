@@ -32,6 +32,13 @@
         {% block header %}{% endblock %}
         
         <main class="flex-grow-1">
+            {% if is_granted('IS_IMPERSONATOR') %}
+                <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0 rounded-0" role="status" aria-label="Connexion en tant qu'un autre utilisateur">
+                    <i class="fas fa-user-secret me-1"></i>
+                    <span>Tu es connecté en tant que <strong>{{ app.user.firstName }} {{ app.user.name }}</strong> ({{ app.user.email }}) depuis le compte de {{ app.token.originalToken.userIdentifier }}.</span>
+                    {{ impersonation_exit_button('Revenir au back-office', path('admin_users'), {class: 'btn btn-sm btn-dark'}, {class: 'd-inline m-0 ms-auto'}) }}
+                </div>
+            {% endif %}
             {% if app.user and not app.user.isVerified %}
                 <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0 rounded-0" role="status" aria-label="Adresse e-mail à confirmer">
                     <i class="fas fa-envelope me-1"></i>
