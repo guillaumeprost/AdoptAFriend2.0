@@ -75,9 +75,17 @@ final class ReportTest extends DatabaseWebTestCase
 
     public function testTheMembersDontReportTheirOwnListings(): void
     {
+        $volunteer = $this->createUser('volunteer');
+        $this->shelter->addUser($volunteer); // a volunteer cannot edit the association (#32), but is a member
+        $this->em->flush();
+
         $this->client->loginUser($this->member);
         $crawler = $this->client->request('GET', '/animal/display/' . $this->rex->getId());
         self::assertCount(0, $crawler->selectLink('Signaler cette annonce'));
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        self::assertCount(0, $crawler->selectLink('Signaler'));
+
+        $this->client->loginUser($volunteer);
         $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
         self::assertCount(0, $crawler->selectLink('Signaler'));
     }
