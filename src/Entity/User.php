@@ -43,8 +43,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public private(set) bool $isVerified = false;
 
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'users')]
-    #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true)]
+    #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Organisation $organisation = null;
+
+    /** Role in the organisation (#32), null without one. */
+    #[ORM\Column(nullable: true, enumType: OrganisationRole::class)]
+    public private(set) ?OrganisationRole $organisationRole = null;
 
     #[ORM\OneToMany(mappedBy: 'manager', targetEntity: Animal::class)]
     private Collection $animals;
@@ -123,10 +127,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->organisation;
     }
 
-    public function setOrganisation(?Organisation $organisation): static
+    /** Joining makes a volunteer unless said otherwise; leaving drops the role. */
+    public function setOrganisation(?Organisation $organisation, OrganisationRole $role = OrganisationRole::Volunteer): static
     {
         $this->organisation = $organisation;
+        $this->organisationRole = $organisation === null ? null : $role;
+
         return $this;
+    }
+
+    public function setOrganisationRole(OrganisationRole $role): static
+    {
+        if ($this->organisation === null) {
+            throw new \LogicException('No role without an organisation.');
+        }
+        $this->organisationRole = $role;
+
+        return $this;
+    }
+
+    public function isAdminOf(?Organisation $organisation): bool
+    {
+        return $organisation !== null && $this->organisation === $organisation && $this->organisationRole === OrganisationRole::Admin;
     }
 
     public function getAnimals(): Collection

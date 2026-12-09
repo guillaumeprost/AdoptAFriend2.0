@@ -1,0 +1,16 @@
+{# Stored photos with a "Retirer" box each. Params: field (the removeImages form), dir (under /upload/) #}
+{% if field is defined and field is not null %}
+    <fieldset class="mb-3">
+        <legend class="form-label fw-bold fs-6">Photos actuelles</legend>
+        <div class="d-flex flex-wrap gap-3">
+            {% for choice in field %}
+                <div class="text-center">
+                    <img src="{{ asset('/upload/' ~ dir ~ '/' ~ choice.vars.value) }}" alt="{{ choice.vars.label }}"
+                         class="rounded-3 d-block mb-1" style="width: 120px; height: 90px; object-fit: cover;">
+                    {{ form_widget(choice, {label: 'Retirer la ' ~ choice.vars.label|lower}) }}
+                </div>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {% do field.setRendered %}
+{% endif %}
