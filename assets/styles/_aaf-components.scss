@@ -112,9 +112,46 @@ body {
 .aaf-tag--dog   { background: var(--chip-dog-bg); color: var(--chip-dog-text); }
 .aaf-tag--cat   { background: var(--chip-cat-bg); color: var(--chip-cat-text); }
 .aaf-tag--other { background: var(--chip-other-bg); color: var(--chip-other-text); }
-.aaf-tag--button { cursor: pointer; transition: box-shadow var(--duration-fast) var(--ease-out); }
-.aaf-tag--button:hover { box-shadow: inset 0 0 0 1.5px var(--border-strong); }
-.aaf-tag--selected { background: var(--neutral-800); color: var(--cream-100); }
+
+/* Filtres cliquables : pastilles sobres et homogènes.
+   Surchargent les teintes --dog/--cat/--other (définies juste au-dessus) pour
+   un jeu de filtres uniforme ; les chips colorées des cartes (qui n'ont pas
+   --button) ne sont pas affectées. Contour en inset box-shadow → pas de saut
+   de taille entre les états. */
+.aaf-tag--button {
+  cursor: pointer;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  box-shadow: inset 0 0 0 1.5px var(--border-default);
+  transition: color var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-fast) var(--ease-out),
+              background var(--duration-fast) var(--ease-out);
+}
+.aaf-tag--button:hover {
+  color: var(--text-body);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+.aaf-tag--button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong),
+              0 0 0 2px var(--surface), 0 0 0 5px var(--focus);
+}
+/* État actif : aplat sage (couleur « actif » du design system), nettement lisible. */
+.aaf-tag--selected,
+.aaf-tag--button.aaf-tag--selected {
+  background: var(--sage);
+  color: var(--on-sage);
+  box-shadow: none;
+}
+.aaf-tag--button.aaf-tag--selected:hover {
+  background: var(--sage-strong);
+  color: var(--on-sage);
+  box-shadow: none;
+}
+.aaf-tag--button.aaf-tag--selected:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--focus);
+}
 
 /* ---- Avatar --------------------------------------------------- */
 .aaf-avatar {
@@ -152,7 +189,7 @@ body {
    photo radius-md (22px) — les deux arrondis restent concentriques. */
 .aaf-petcard { width: 100%; padding: 10px; box-sizing: border-box; font-family: var(--font-body); }
 .aaf-petcard--link { cursor: pointer; transition: box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); text-decoration: none; display: block; color: inherit; }
-.aaf-petcard--link:hover { box-shadow: var(--shadow-raise); transform: translateY(-3px); color: inherit; }
+.aaf-petcard--link:hover { box-shadow: var(--shadow-raise); transform: translateY(-3px); color: inherit; text-decoration: none; }
 .aaf-petcard__media { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius-md); overflow: hidden; background: var(--sky-soft); }
 .aaf-petcard__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .aaf-petcard__placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--sky-ink); font-size: 12px; font-weight: var(--weight-bold); }
