@@ -80,6 +80,14 @@ abstract class Animal
     #[ORM\Column(nullable: true)]
     private ?float $price = null;
 
+    /** Chip, tattoo, or none (#48); null when the publisher did not say. */
+    #[ORM\Column(length: 10, nullable: true, enumType: IdentificationType::class)]
+    public ?IdentificationType $identificationType = null;
+
+    /** Shown in full only to those who manage the animal, and in the adoption contract. */
+    #[ORM\Column(length: 20, nullable: true)]
+    public ?string $identificationNumber = null;
+
     #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
     private Address $address;
 
@@ -129,6 +137,42 @@ abstract class Animal
         $this->forFoster = $forFoster;
 
         return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateIdentification(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        $number = $this->identificationNumber;
+        $violation = match ($this->identificationType) {
+            // ISO 11784/11785 chip: 15 digits (250 = France).
+            IdentificationType::Chip => preg_match('/^\d{15}$/', (string) $number) ? null : 'Un numéro de puce compte 15 chiffres.',
+            // French tattoos: 6 or 7 characters, letters and digits (e.g. 2ABC123, ABC123).
+            IdentificationType::Tattoo => preg_match('/^[A-Z0-9]{6,7}$/', (string) $number) ? null : 'Un numéro de tatouage compte 6 ou 7 lettres et chiffres.',
+            IdentificationType::None, null => $number !== null ? 'Indique le type d\'identification de ce numéro.' : null,
+        };
+        if ($violation !== null) {
+            $context->buildViolation($violation)->atPath('identificationNumber')->addViolation();
+        }
+    }
+
+    /** "Puce électronique 250268500012345", for the adoption contract (#44). */
+    public function getIdentification(): ?string
+    {
+        return match ($this->identificationType) {
+            IdentificationType::Chip, IdentificationType::Tattoo => $this->identificationType->label() . ' ' . $this->identificationNumber,
+            IdentificationType::None => 'Non identifié',
+            null => null,
+        };
+    }
+
+    /** The number with all but its last 3 characters hidden, for the public page. */
+    public function getMaskedIdentificationNumber(): ?string
+    {
+        if ($this->identificationNumber === null) {
+            return null;
+        }
+
+        return str_repeat('•', max(0, strlen($this->identificationNumber) - 3)) . substr($this->identificationNumber, -3);
     }
 
     #[Assert\IsTrue(message: "Indiquez si l'animal cherche une famille adoptive, une famille d'accueil, ou les deux.")]

@@ -133,6 +133,16 @@
                         {% if animal.sizeLabel is defined and animal.sizeLabel %}{% include 'components/tag.html.twig' with { label: 'Taille : ' ~ animal.sizeLabel|lower } only %}{% endif %}
                         {% if animal.lifestyle is defined and animal.lifestyle %}{% include 'components/tag.html.twig' with { label: 'Chat ' ~ animal.lifestyle.label|lower } only %}{% endif %}
                         {% if animal.fivFelvTested is defined and animal.fivFelvTested is not null %}{% include 'components/tag.html.twig' with { label: animal.fivFelvTested ? 'Testé FIV / FeLV (négatif)' : 'Non testé FIV / FeLV' } only %}{% endif %}
+                        {# Identification (#48): the full number only for those who manage the listing #}
+                        {% if animal.identificationType %}
+                            <span aria-label="Identification">
+                                {% if animal.identificationType.value == 'none' %}
+                                    {% include 'components/tag.html.twig' with { label: 'Non identifié' } only %}
+                                {% else %}
+                                    {% include 'components/tag.html.twig' with { label: animal.identificationType.label ~ ' ' ~ (isManager ? animal.identificationNumber : animal.maskedIdentificationNumber) } only %}
+                                {% endif %}
+                            </span>
+                        {% endif %}
                         {% if animal.birthDate %}{% include 'components/tag.html.twig' with { label: date('now').diff(animal.birthDate).format('%y ans • %m mois') } only %}{% endif %}
                     </div>
 

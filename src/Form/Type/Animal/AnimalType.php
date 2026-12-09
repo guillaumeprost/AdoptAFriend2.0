@@ -8,7 +8,10 @@ use App\Utils\Animal\Affinities;
 use App\Utils\Animal\Color;
 use App\Utils\Animal\Fur;
 use App\Utils\Animal\Sex;
+use App\Entity\Animal\IdentificationType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -77,6 +80,20 @@ abstract class AnimalType extends AbstractType
                 'required' => false,
                 'choices' => Color::$types,
                 'placeholder' => 'Non précisée'
+            ])
+            ->add('identificationType', EnumType::class, [
+                'label' => 'Identification',
+                'class' => IdentificationType::class,
+                'choice_label' => fn (IdentificationType $type) => $type->label(),
+                'required' => false,
+                'placeholder' => 'Je ne sais pas',
+                'help' => 'Obligatoire en France pour céder un chien ou un chat.',
+            ])
+            ->add('identificationNumber', TextType::class, [
+                'label' => 'Numéro d\'identification',
+                'required' => false,
+                'help' => 'Puce : 15 chiffres. Tatouage : 6 ou 7 caractères. Seuls les gestionnaires de l\'annonce le voient en entier.',
+                'attr' => ['autocomplete' => 'off', 'inputmode' => 'text', 'maxlength' => 20],
             ])
             ->add('vaccination', CheckboxType::class, [
                 'label' => 'Vacciné ?',
@@ -176,6 +193,16 @@ abstract class AnimalType extends AbstractType
             fn (Animal $animal) => $animal->getImages(),
             'Ajoute plusieurs photos nettes (portrait + entier). JPG, PNG ou WebP, 8 Mo maximum.',
         );
+
+        // Stored without spaces, upper case: "250 26…" and "250-26…" are the same chip (#48).
+        $builder->get('identificationNumber')->addModelTransformer(new CallbackTransformer(
+            fn (?string $number) => $number,
+            function (?string $number): ?string {
+                $number = strtoupper((string) preg_replace('/[\s.\-]+/', '', (string) $number));
+
+                return $number === '' ? null : $number;
+            },
+        ));
     }
 
     public function configureOptions(OptionsResolver $resolver): void

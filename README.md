@@ -36,6 +36,10 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Identification
+- On the animal form: identification type (chip, tattoo, not identified) and number. Chip = 15 digits (ISO), tattoo = 6 or 7 letters and digits; spaces, dots and dashes are removed.
+- On the animal page, the full number only for those who manage the listing; visitors see it masked (`••••••••••••345`). The adoption contract (#44) uses it.
+
 ### Adoption contract
 - Once a request is accepted (or the animal adopted), "Contrat d'adoption (PDF)" on the request page gives the association and the adopter a pre-filled contract: the giver (association, or private owner), the adopter, the animal, the fees, the commitments of both sides, the association's signature text, and spaces to sign.
 - Generated on the fly with dompdf from `templates/adoption-request/contract.pdf.twig`.
