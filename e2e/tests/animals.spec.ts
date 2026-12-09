@@ -23,6 +23,8 @@ test("publier, modifier puis supprimer l'annonce d'un animal", async ({ page }) 
 
   await openAccountMenu(page, MEMBER.firstName, 'Mes animaux');
   await page.getByRole('link', { name: new RegExp(renamed.replace(/[()]/g, '\\$&')) }).first().click();
+  // Editing without sending a file keeps the photo (#14).
+  await expect(page.getByRole('img', { name: `${renamed} — photo 1` }).first()).toBeVisible();
   await page.getByRole('link', { name: `Modifier ${renamed}` }).click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: "Supprimer l'annonce" }).click();
