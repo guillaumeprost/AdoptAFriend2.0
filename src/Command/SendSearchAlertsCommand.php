@@ -54,7 +54,11 @@ final class SendSearchAlertsCommand
             $matches = $this->matcher->newMatches($search, $now);
             $total = count($matches);
             if ($total > 0) {
-                $unsubscribe = $this->signer->sign($this->urls->generate('alert_unsubscribe', ['id' => $search->id], UrlGeneratorInterface::ABSOLUTE_URL));
+                $unsubscribe = $this->signer->sign(
+                    $this->urls->generate('alert_unsubscribe', ['id' => $search->id], UrlGeneratorInterface::ABSOLUTE_URL),
+                    // Every alert email carries a fresh link; an old one stops working after a year.
+                    new \DateInterval('P1Y'),
+                );
                 $criteria = array_diff_key($search->criteria, array_flip([SavedSearchMatcher::LAT, SavedSearchMatcher::LNG]));
                 $email = (new TemplatedEmail())
                     ->from(Address::create($this->from))

@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\Admin\AdminLog;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -17,6 +18,6 @@ class AdminLogRepository extends ServiceEntityRepository
     /** @return AdminLog[] newest first */
     public function latest(int $limit = 100): array
     {
-        return $this->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit);
+        return $this->findBy([], ['createdAt' => SortDirection::Descending, 'id' => SortDirection::Descending], $limit);
     }
 }

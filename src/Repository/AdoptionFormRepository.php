@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\AdoptionForm\AdoptionForm;
 use App\Entity\AdoptionForm\FormKind;
 use App\Entity\Organisation;
@@ -28,7 +29,7 @@ class AdoptionFormRepository extends ServiceEntityRepository
     /** @return AdoptionForm[] */
     public function findForOrganisation(Organisation $organisation): array
     {
-        return $this->findBy(['organisation' => $organisation], ['kind' => 'ASC', 'active' => 'DESC', 'updatedAt' => 'DESC']);
+        return $this->findBy(['organisation' => $organisation], ['kind' => SortDirection::Ascending, 'active' => SortDirection::Descending, 'updatedAt' => SortDirection::Descending]);
     }
 
     /** Activates $form and deactivates the organisation's other forms of the same kind. */

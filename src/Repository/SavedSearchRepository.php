@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\Alert\AlertFrequency;
 use App\Entity\Alert\SavedSearch;
 use App\Entity\User;
@@ -19,7 +20,7 @@ class SavedSearchRepository extends ServiceEntityRepository
     /** @return list<SavedSearch> */
     public function findFor(User $user): array
     {
-        return $this->findBy(['user' => $user], ['createdAt' => 'DESC', 'id' => 'DESC']);
+        return $this->findBy(['user' => $user], ['createdAt' => SortDirection::Descending, 'id' => SortDirection::Descending]);
     }
 
     /** @return list<SavedSearch> */

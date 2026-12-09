@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\Report\Report;
 use App\Entity\Report\ReportStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -23,8 +24,8 @@ class ReportRepository extends ServiceEntityRepository
             ->leftJoin('report.animal', 'animal')
             ->leftJoin('report.organisation', 'organisation')
             ->leftJoin('report.reporter', 'reporter')
-            ->orderBy('report.createdAt', $status === ReportStatus::New ? 'ASC' : 'DESC')
-            ->addOrderBy('report.id', 'ASC')
+            ->orderBy('report.createdAt', $status === ReportStatus::New ? SortDirection::Ascending : SortDirection::Descending)
+            ->addOrderBy('report.id', SortDirection::Ascending)
             ->setMaxResults($limit);
         if ($status !== null) {
             $qb->where('report.status = :status')->setParameter('status', $status);

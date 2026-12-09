@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\Notification\Notification;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -23,7 +24,7 @@ class NotificationRepository extends ServiceEntityRepository
     /** @return Notification[] newest first */
     public function findLatestFor(User $user, int $limit = 50): array
     {
-        return $this->findBy(['recipient' => $user], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit);
+        return $this->findBy(['recipient' => $user], ['createdAt' => SortDirection::Descending, 'id' => SortDirection::Descending], $limit);
     }
 
     public function markAllRead(User $user): void

@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\Membership\MembershipRequest;
 use App\Entity\Membership\MembershipRequestStatus;
 use App\Entity\Organisation;
@@ -20,7 +21,7 @@ class MembershipRequestRepository extends ServiceEntityRepository
     /** @return MembershipRequest[] oldest first */
     public function findPendingFor(Organisation $organisation): array
     {
-        return $this->findBy(['organisation' => $organisation, 'status' => MembershipRequestStatus::Pending], ['createdAt' => 'ASC', 'id' => 'ASC']);
+        return $this->findBy(['organisation' => $organisation, 'status' => MembershipRequestStatus::Pending], ['createdAt' => SortDirection::Ascending, 'id' => SortDirection::Ascending]);
     }
 
     public function countPendingFor(Organisation $organisation): int

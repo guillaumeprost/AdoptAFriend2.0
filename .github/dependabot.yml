@@ -1,0 +1,29 @@
+# Weekly pull requests to keep dependencies and CI actions up to date.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Symfony and Doctrine move together; minor and patch updates in one PR.
+      symfony:
+        patterns: ["symfony/*"]
+        update-types: [minor, patch]
+      doctrine:
+        patterns: ["doctrine/*"]
+        update-types: [minor, patch]
+      others:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

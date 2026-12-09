@@ -198,7 +198,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $animals = $this->animals;
 
         return $animals->matching(
-            Criteria::create(true)
+            Criteria::create()
                 ->where(Criteria::expr()->neq('status', Animal::STATUS_DELETED))
                 // #11: personal animals, and those published for the current association;
                 // not those left behind in an association the user has left.

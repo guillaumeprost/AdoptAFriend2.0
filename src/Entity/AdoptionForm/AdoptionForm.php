@@ -2,6 +2,7 @@
 
 namespace App\Entity\AdoptionForm;
 
+use SortDirection;
 use App\Entity\Organisation;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -38,7 +39,7 @@ class AdoptionForm
 
     /** @var Collection<int, FormField> */
     #[ORM\OneToMany(targetEntity: FormField::class, mappedBy: 'form', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['position' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
     #[Assert\Valid]
     #[Assert\Count(min: 1, minMessage: 'Ajoute au moins une question.')]
     private Collection $fields;

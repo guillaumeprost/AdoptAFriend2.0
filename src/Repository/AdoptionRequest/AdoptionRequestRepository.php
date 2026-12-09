@@ -2,6 +2,7 @@
 
 namespace App\Repository\AdoptionRequest;
 
+use SortDirection;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\Animal\Animal;
@@ -31,8 +32,8 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         $qb = $this->receivedBy($user)
             ->addSelect('animal', 'adopter')
             ->join('request.adopter', 'adopter')
-            ->orderBy('request.createdAt', $filter->oldestFirst ? 'ASC' : 'DESC')
-            ->addOrderBy('request.id', $filter->oldestFirst ? 'ASC' : 'DESC');
+            ->orderBy('request.createdAt', $filter->oldestFirst ? SortDirection::Ascending : SortDirection::Descending)
+            ->addOrderBy('request.id', $filter->oldestFirst ? SortDirection::Ascending : SortDirection::Descending);
 
         if (($statuses = $filter->statuses()) !== null) {
             $qb->andWhere('request.status IN (:statuses)')->setParameter('statuses', $statuses);
@@ -85,7 +86,7 @@ class AdoptionRequestRepository extends ServiceEntityRepository
             ->from(Animal::class, 'animal')
             ->where('animal IN (' . $this->receivedBy($user, 'sub_request', 'sub_animal')->select('sub_animal.id')->getDQL() . ')')
             ->setParameters($this->receivedBy($user, 'sub_request', 'sub_animal')->getParameters())
-            ->orderBy('animal.name', 'ASC')
+            ->orderBy('animal.name', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -102,8 +103,8 @@ class AdoptionRequestRepository extends ServiceEntityRepository
             ->join('request.animal', 'animal')
             ->where('request.adopter = :user')
             ->setParameter('user', $user)
-            ->orderBy('request.createdAt', 'DESC')
-            ->addOrderBy('request.id', 'DESC')
+            ->orderBy('request.createdAt', SortDirection::Descending)
+            ->addOrderBy('request.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -134,7 +135,7 @@ class AdoptionRequestRepository extends ServiceEntityRepository
             ->andWhere('request.status = :waitlisted')
             ->setParameter('animal', $animal)
             ->setParameter('waitlisted', AdoptionRequestStatus::Waitlisted)
-            ->orderBy('request.id', 'ASC')
+            ->orderBy('request.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use SortDirection;
 use App\Entity\Animal\Animal;
 use App\Entity\Favorite;
 use App\Entity\User;
@@ -38,8 +39,8 @@ class FavoriteRepository extends ServiceEntityRepository
             ->andWhere('animal.status != :deleted')
             ->setParameter('user', $user)
             ->setParameter('deleted', Animal::STATUS_DELETED)
-            ->orderBy('favorite.createdAt', 'DESC')
-            ->addOrderBy('favorite.id', 'DESC')
+            ->orderBy('favorite.createdAt', SortDirection::Descending)
+            ->addOrderBy('favorite.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
