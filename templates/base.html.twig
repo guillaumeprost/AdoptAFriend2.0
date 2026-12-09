@@ -2,6 +2,8 @@
 <html>
     <head>
         <meta charset="UTF-8">
+        {# Without it phones lay the page out 980px wide and shrink it: tiny 3-column grids (#102). #}
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Adopt A Friend{% endblock %}</title>
 
         {# Favicon emoji 🐾 (SVG en data URL, encodé pour éviter les problèmes d’échappement) #}
