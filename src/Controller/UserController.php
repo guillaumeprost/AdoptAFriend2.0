@@ -5,10 +5,14 @@ namespace App\Controller;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\Organisation;
 use App\Entity\User;
+use App\Form\ImageFields;
 use App\Form\RegistrationFormType;
+use App\Service\FileService;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/user', name: 'user_')]
 class UserController extends AbstractController
 {
+    public const AVATAR_DIR = 'user/avatar';
 
     public function __construct(private ManagerRegistry $doctrine)
     {
@@ -45,14 +50,31 @@ class UserController extends AbstractController
     }
 
     #[Route('/update', name: 'update')]
-    public function update(Request $request): Response
+    public function update(Request $request, FileService $files): Response
     {
         $this->checkUserLogin();
 
         $user = $this->getUser();
+        \assert($user instanceof User);
         $form = $this->createForm(RegistrationFormType::class, $user);
 
         $form->remove('plainPassword')->remove('agreeTerms');
+        // Profile photo: unmapped, the entity stores the file name (as for the logos, #14).
+        $form->add('avatarFile', FileType::class, [
+            'label' => 'Photo de profil',
+            'mapped' => false,
+            'required' => false,
+            'help' => 'Carrée de préférence. JPG, PNG ou WebP, 8 Mo maximum.',
+            'attr' => ['accept' => 'image/*'],
+            'constraints' => [ImageFields::image()],
+        ]);
+        if ($user->avatar !== null) {
+            $form->add('removeAvatar', CheckboxType::class, [
+                'label' => 'Retirer ma photo',
+                'mapped' => false,
+                'required' => false,
+            ]);
+        }
         $form->add('emailNotifications', CheckboxType::class, [
             'label' => 'Recevoir les notifications par e-mail',
             'help' => 'Nouvelles de tes demandes d\'adoption, demandes reçues… Elles restent toujours visibles sous la cloche.',
@@ -66,9 +88,16 @@ class UserController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $avatar = $form->get('avatarFile')->getData();
+            if ($avatar instanceof UploadedFile) {
+                $user->avatar = $files->replace($user->avatar, $avatar, self::AVATAR_DIR);
+            } elseif ($form->has('removeAvatar') && $form->get('removeAvatar')->getData() === true) {
+                $files->delete($user->avatar, self::AVATAR_DIR);
+                $user->avatar = null;
+            }
             $this->doctrine->getManager()->flush();
 
-            $this->addFlash('success', 'Votre compte à bien été modifié');
+            $this->addFlash('success', 'Ton profil a bien été modifié.');
 
             return $this->redirectToRoute('user_update');
         }

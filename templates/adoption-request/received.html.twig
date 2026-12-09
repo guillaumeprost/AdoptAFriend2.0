@@ -90,8 +90,13 @@
                             {% set q = adoptionRequest.questionnaire %}
                             <tr>
                                 <td>
-                                    <strong>{{ adoptionRequest.adopter.firstName }} {{ adoptionRequest.adopter.name }}</strong><br>
-                                    <span class="text-muted" style="font-size:var(--text-sm)">{{ adoptionRequest.adopter.email }}{% if adoptionRequest.phone %} · {{ adoptionRequest.phone }}{% endif %}</span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% include 'components/avatar.html.twig' with { name: adoptionRequest.adopter.firstName ~ ' ' ~ adoptionRequest.adopter.name, src: user_avatar(adoptionRequest.adopter), size: 'sm' } only %}
+                                        <div>
+                                            <strong>{{ adoptionRequest.adopter.firstName }} {{ adoptionRequest.adopter.name }}</strong><br>
+                                            <span class="text-muted" style="font-size:var(--text-sm)">{{ adoptionRequest.adopter.email }}{% if adoptionRequest.phone %} · {{ adoptionRequest.phone }}{% endif %}</span>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td>{{ adoptionRequest.animal.name }}{% if adoptionRequest.animal.deleted %} <span class="text-muted small">(supprimé)</span>{% endif %}</td>
                                 <td>{% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}</td>
