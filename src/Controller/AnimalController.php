@@ -19,6 +19,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -60,7 +61,7 @@ class AnimalController extends AbstractController
             ]);
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
-                $this->fileService->addAnimalImages($animal, $type);
+                $this->storePhotos($form, $animal);
                 $animal->setManager($this->getUser());
 
                 if ($this->getUser()->getOrganisation() instanceof Organisation) {
@@ -111,7 +112,7 @@ class AnimalController extends AbstractController
             ]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->fileService->addAnimalImages($animal, $animal->getType());
+            $this->storePhotos($form, $animal);
 
             $entityManager = $this->doctrine->getManager();
             $entityManager->flush();
@@ -126,37 +127,56 @@ class AnimalController extends AbstractController
         ]);
     }
 
+    /** Photos come from unmapped fields (#14): the entity stores file names. */
+    private function storePhotos(FormInterface $form, Animal $animal): void
+    {
+        $animal->setImages($this->fileService->updateImages(
+            $animal->getImages(),
+            $form->has('removeImages') ? $form->get('removeImages')->getData() : [],
+            $form->get('newImages')->getData() ?? [],
+            'animal/' . $animal->getType(),
+        ));
+    }
+
     #[Route('/search/{page}', name: 'search', requirements: ['page' => '\d+'])]
     public function search(Request $request, int $page = 1): Response
     {
         $pageSize = max(1, $request->query->getInt('pageSize', 20));
 
         $searchAnimal = new SearchAnimal();
-        $listing = $request->query->getString('listing');
-        $searchAnimal->listing = in_array($listing, SearchAnimal::LISTINGS, true) ? $listing : null;
-
         $form = $this->createForm(AnimalType::class, $searchAnimal);
-        $form->add('search', SubmitType::class, [
-            'attr' => ['class' => 'btn btn-primary'],
-            'label' => 'Rechercher'
-        ]);
         $form->handleRequest($request);
 
-        // Criteria from the form are only applied when it was submitted and valid;
-        // the listing tab (adoption / foster) always applies.
+        // Invalid criteria (a hand-edited URL) are dropped, the listing tab is kept.
         if ($form->isSubmitted() && !$form->isValid()) {
             $listing = $searchAnimal->listing;
             $searchAnimal = new SearchAnimal();
             $searchAnimal->listing = $listing;
         }
+        if (!in_array($searchAnimal->listing, SearchAnimal::LISTINGS, true)) {
+            $searchAnimal->listing = null;
+        }
 
-        /** @var Paginator $animalsPaginator */
+        $placeNotFound = false;
+        if ($searchAnimal->hasPlace()) {
+            $point = $this->geocoder->geocode($searchAnimal->place . ', France');
+            if ($point !== null) {
+                $searchAnimal->geoLat = $point['lat'];
+                $searchAnimal->geoLng = $point['lng'];
+            } else {
+                $placeNotFound = true;
+            }
+        }
+
+        /** @var Paginator<Animal> $animalsPaginator */
         $animalsPaginator = $this->doctrine
             ->getRepository(Animal::class)
             ->findBySearch($searchAnimal, $page, $pageSize);
 
         return $this->render('animal/list.html.twig', [
             'form' => $form->createView(),
+            'search' => $searchAnimal,
+            'placeNotFound' => $placeNotFound,
             'animals' => $animalsPaginator,
             'totalAnimals' => count($animalsPaginator),
             'pageCount' => intval(ceil(count($animalsPaginator) / $pageSize)),

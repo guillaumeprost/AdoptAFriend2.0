@@ -43,6 +43,9 @@ Built so that associations can handle their requests in one place.
 
 ### Accounts
 - Registration and login with email and password.
+- **Email confirmation**: a signed link is emailed at sign-up (it works logged out). Until it is followed, a banner reminds the user and offers to resend it (once a minute). Not required for any action yet.
+- **Forgotten password** (`/reset-password`): emails a single-use link valid one hour; one email per account every 15 minutes; the answer never tells whether an account exists.
+- Emails are sent from `MAILER_FROM` through `MAILER_DSN`; a delivery failure is logged and never breaks the page. In the `test` and `e2e` environments nothing is sent (`null://null`); in e2e, `tests/E2e/MailCatcher.php` writes each email to `var/e2e-mail/` so Playwright can follow its links.
 - User dashboard: my animals, my organisation, my adoption requests.
 
 ### Who can do what

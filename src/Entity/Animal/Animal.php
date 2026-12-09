@@ -98,8 +98,6 @@ abstract class Animal
     #[ORM\Embedded(class: GeoPoint::class, columnPrefix: 'geo_')]
     private GeoPoint $location;
 
-    #[ORM\Column(type:'string', nullable:true, columnDefinition:'GEOGRAPHY(POINT,4326)')]
-    private ?string $geo = null;
 
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'animals')]
     #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id')]
@@ -308,15 +306,7 @@ abstract class Animal
         $this->location = $location;
     }
 
-    public function getGeo(): ?string
-    {
-        return $this->geo;
-    }
 
-    public function setGeo(?string $geo): void
-    {
-        $this->geo = $geo;
-    }
 
     public function getOrganisation(): ?Organisation
     {

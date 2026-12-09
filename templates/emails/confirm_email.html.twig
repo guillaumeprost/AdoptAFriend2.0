@@ -1,0 +1,8 @@
+{% extends 'emails/_layout.html.twig' %}
+
+{% block body %}
+    <p>Bonjour {{ user.firstName }},</p>
+    <p>Bienvenue sur Adopt a Friend ! Confirme ton adresse e-mail pour que les associations puissent te répondre en toute confiance.</p>
+    {{ include('emails/_button.html.twig', {url: signedUrl, label: 'Confirmer mon adresse e-mail'}) }}
+    <p style="font-size:13px;color:#555;">Ce lien expire dans {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle', 'fr') }}.</p>
+{% endblock %}

@@ -16,7 +16,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -121,15 +122,7 @@ class OrganisationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $organisation = $form->getData();
 
-            if ($form->get('logo')->getData()) {
-                $organisation->setLogo(
-                    $this->fileService->addNewFile(
-                        $form->get('logo')->getData(),
-                        'organisation/logo'
-                    )
-                );
-            }
-            $this->fileService->addOrganisationImages($organisation);
+            $this->storeUploads($form, $organisation);
 
             // Its creator administers it (#32).
             $organisation->addUser($user, OrganisationRole::Admin);
@@ -163,13 +156,7 @@ class OrganisationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $organisation = $form->getData();
 
-            if ($organisation->getLogo()) {
-                $organisation->setLogo(
-                    new File($this->getParameter('kernel.project_dir') . '/public/' . $organisation->getLogo())
-                );
-            }
-
-            $this->fileService->addOrganisationImages($organisation);
+            $this->storeUploads($form, $organisation);
 
             $this->doctrine->getManager()->flush();
 
@@ -178,8 +165,28 @@ class OrganisationController extends AbstractController
         }
 
         return $this->render('organisation/update.html.twig', [
+            'organisation' => $organisation,
             'form' => $form->createView(),
         ]);
+    }
+
+    /** Logo and photos come from unmapped fields (#14): the entity stores file names. */
+    private function storeUploads(FormInterface $form, Organisation $organisation): void
+    {
+        $logo = $form->get('logoFile')->getData();
+        if ($logo instanceof UploadedFile) {
+            $organisation->setLogo($this->fileService->replace($organisation->getLogo(), $logo, 'organisation/logo'));
+        } elseif ($form->has('removeLogo') && $form->get('removeLogo')->getData() === true) {
+            $this->fileService->delete($organisation->getLogo(), 'organisation/logo');
+            $organisation->setLogo(null);
+        }
+
+        $organisation->setImages($this->fileService->updateImages(
+            $organisation->getImages(),
+            $form->has('removeImages') ? $form->get('removeImages')->getData() : [],
+            $form->get('newImages')->getData() ?? [],
+            'organisation/images',
+        ));
     }
 
     #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]
