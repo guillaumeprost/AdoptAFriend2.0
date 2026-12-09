@@ -10,6 +10,18 @@ parameters:
     app.mailer_from: '%env(MAILER_FROM)%'
     # Ko-fi donation link for the "Soutenir le projet" footer block (empty = hidden).
     app.kofi_url: '%env(default::KOFI_URL)%'
+    # Who publishes and hosts the site, for the legal pages (#100). Set them in
+    # .env.local / the server's environment; an empty one shows "à compléter".
+    app.legal:
+        publisher: '%env(default::LEGAL_PUBLISHER)%'           # nom ou raison sociale
+        status: '%env(default::LEGAL_STATUS)%'                 # ex. association loi 1901, particulier, SAS…
+        siren: '%env(default::LEGAL_SIREN)%'                   # SIREN / RNA, si applicable
+        address: '%env(default::LEGAL_ADDRESS)%'
+        email: '%env(default::LEGAL_EMAIL)%'                   # contact, et exercice des droits RGPD
+        director: '%env(default::LEGAL_DIRECTOR)%'             # directeur·rice de la publication
+        host_name: '%env(default::LEGAL_HOST_NAME)%'
+        host_address: '%env(default::LEGAL_HOST_ADDRESS)%'
+        host_phone: '%env(default::LEGAL_HOST_PHONE)%'
 
 services:
     # default configuration for services in *this* file

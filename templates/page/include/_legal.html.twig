@@ -1,0 +1,4 @@
+{# A legal detail from app.legal (config/services.yaml), or a visible "à compléter" (#100). #}
+{% macro value(text) %}{% if text %}{{ text }}{% else %}<mark class="aaf-todo">à compléter</mark>{% endif %}{% endmacro %}
+
+{% macro email(address) %}{% if address %}<a href="mailto:{{ address }}">{{ address }}</a>{% else %}<mark class="aaf-todo">adresse email à compléter</mark>{% endif %}{% endmacro %}

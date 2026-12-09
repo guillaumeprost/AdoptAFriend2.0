@@ -1,7 +1,8 @@
-{# templates/page/legal.html.twig #}
+{# templates/page/legal.html.twig — mentions légales (LCEN) and terms of use (#100). #}
 {% extends 'base.html.twig' %}
 {% block title %}Infos légales • Adopt a Friend{% endblock %}
 {% block content %}
+    {% import 'page/include/_legal.html.twig' as legal_info %}
     <div class="container aaf-page">
         <div class="aaf-page-head">
             <div>
@@ -13,23 +14,48 @@
         <div class="row justify-content-center">
             <div class="col-lg-9">
                 <div class="aaf-panel aaf-prose">
-                    <h2>Éditeur du site</h2>
-                    <p>Adopt a Friend — Raison sociale / SIREN (si applicable)<br>Adresse — Contact : contact@exemple.fr</p>
+                    <h2 id="editeur">Éditeur du site</h2>
+                    <p>
+                        Le site Adopt a Friend est édité par {{ legal_info.value(legal.publisher) }}
+                        ({{ legal_info.value(legal.status) }}).<br>
+                        {% if legal.siren %}SIREN / RNA : {{ legal.siren }}<br>{% endif %}
+                        Adresse : {{ legal_info.value(legal.address) }}<br>
+                        Contact : {{ legal_info.email(legal.email) }}
+                    </p>
+                    <p>Directeur·rice de la publication : {{ legal_info.value(legal.director) }}</p>
 
-                    <h2>Hébergement</h2>
-                    <p>Nom de l'hébergeur — Adresse — Téléphone</p>
+                    <h2 id="hebergement">Hébergement</h2>
+                    <p>
+                        {{ legal_info.value(legal.host_name) }}<br>
+                        {{ legal_info.value(legal.host_address) }}<br>
+                        Téléphone : {{ legal_info.value(legal.host_phone) }}
+                    </p>
 
-                    <h2>Propriété intellectuelle</h2>
-                    <p>Le contenu de ce site (textes, images, logos) est protégé. Toute reproduction non autorisée est interdite.</p>
+                    <h2 id="propriete">Propriété intellectuelle</h2>
+                    <p>La structure du site, ses textes, illustrations et logos sont protégés. Les photos et descriptions des annonces restent la propriété de celles et ceux qui les publient : en les publiant, ils autorisent Adopt a Friend à les afficher sur le site. Toute reproduction non autorisée est interdite.</p>
 
-                    <h2>Données personnelles</h2>
-                    <p>Les données traitées servent à la gestion des comptes et des annonces d'adoption. Tu peux exercer tes droits (accès, rectification, suppression) à l'adresse <a href="mailto:privacy@exemple.fr">privacy@exemple.fr</a>.</p>
+                    <h2 id="donnees">Données personnelles et cookies</h2>
+                    <p>Ce que nous collectons, pourquoi, combien de temps et comment exercer tes droits : tout est détaillé dans la <a href="{{ path('page_privacy') }}">politique de confidentialité</a>.</p>
+                    <p>Le site n'utilise que des cookies nécessaires à son fonctionnement (connexion à ton compte, sécurité des formulaires), sans mesure d'audience ni publicité : aucun consentement n'est donc demandé.</p>
 
-                    <h2>Cookies</h2>
-                    <p>Ce site peut utiliser des cookies techniques et de mesure d'audience. Tu peux paramétrer tes préférences via ton navigateur.</p>
-
-                    <h2>Conditions d'utilisation</h2>
-                    <p>L'utilisation du site implique l'acceptation des présentes conditions. Toute activité frauduleuse ou contraire au bien-être animal entraînera la suppression du compte.</p>
+                    <h2 id="conditions">Conditions d'utilisation</h2>
+                    <p>En créant un compte ou en utilisant le site, tu acceptes les présentes conditions.</p>
+                    <h3>Le service</h3>
+                    <p>Adopt a Friend met en relation des personnes qui souhaitent adopter ou accueillir un animal avec les associations et particuliers qui le proposent. Le site ne vend pas d'animaux et n'est pas partie à l'adoption : celle-ci se conclut directement entre l'adoptant et l'association ou le particulier, selon leurs propres conditions.</p>
+                    <h3>Ton compte</h3>
+                    <p>Tu t'engages à fournir des informations exactes et à garder ton mot de passe confidentiel. Tu es responsable de ce qui est publié depuis ton compte.</p>
+                    <h3>Les annonces</h3>
+                    <ul>
+                        <li>Une annonce décrit un animal réel, disponible, avec des informations sincères (santé, caractère, ententes).</li>
+                        <li>Le commerce d'animaux et toute annonce contraire à la loi ou au bien-être animal sont interdits.</li>
+                        <li>Associations et particuliers restent responsables de leurs annonces et du respect des obligations légales (identification, certificat d'engagement, etc.).</li>
+                    </ul>
+                    <h3>Signalements et modération</h3>
+                    <p>Chacun peut signaler une annonce ou une association. Après examen, une annonce peut être retirée et un compte suspendu ou supprimé en cas de fraude, de propos injurieux ou d'atteinte au bien-être animal.</p>
+                    <h3>Responsabilité</h3>
+                    <p>Adopt a Friend fait de son mieux pour assurer l'accès au site mais ne garantit pas son fonctionnement sans interruption. Le site n'est pas responsable des informations publiées par les utilisateurs ni des accords conclus entre eux.</p>
+                    <h3>Évolution</h3>
+                    <p>Ces conditions peuvent évoluer ; la version en vigueur est celle publiée sur cette page. Elles sont soumises au droit français.</p>
                 </div>
             </div>
         </div>

@@ -1,0 +1,72 @@
+{# templates/page/privacy.html.twig — politique de confidentialité (RGPD, #100).
+   Keep it in step with what the site really collects: a new personal field means a line here. #}
+{% extends 'base.html.twig' %}
+{% block title %}Confidentialité • Adopt a Friend{% endblock %}
+{% block content %}
+    {% import 'page/include/_legal.html.twig' as legal_info %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Tes données</span>
+                <h1 class="aaf-page-head__title">Politique de confidentialité</h1>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="aaf-panel aaf-prose">
+                    <p>Adopt a Friend collecte le moins de données possible : seulement ce qu'il faut pour que tu puisses adopter, accueillir ou proposer un animal. Cette page explique lesquelles, pourquoi, avec qui elles sont partagées et comment exercer tes droits.</p>
+
+                    <h2 id="responsable">Responsable du traitement</h2>
+                    <p>{{ legal_info.value(legal.publisher) }}, {{ legal_info.value(legal.address) }}.<br>
+                        Pour toute question sur tes données : {{ legal_info.email(legal.email) }}.</p>
+
+                    <h2 id="donnees">Les données que nous collectons</h2>
+                    <h3>Ton compte</h3>
+                    <p>Nom, prénom, adresse email, mot de passe (enregistré chiffré, jamais lisible), photo de profil si tu en ajoutes une, et ton choix de recevoir ou non les notifications par email.</p>
+                    <h3>Tes demandes d'adoption ou d'accueil</h3>
+                    <p>Les réponses au questionnaire : type de logement, jardin, enfants au foyer, autres animaux, temps pendant lequel l'animal resterait seul, expérience, disponibilités, numéro de téléphone, et pour un accueil la durée, la date de début et la possibilité de te déplacer. Si l'association a son propre formulaire, tes réponses à ses questions. Ensuite, les messages échangés et l'historique de la demande.</p>
+                    <h3>Ce que tu publies</h3>
+                    <p>Les annonces d'animaux (photos, description, adresse ou ville de l'animal), la fiche de ton association si tu en gères une, tes demandes pour rejoindre une association, et les signalements que tu envoies.</p>
+                    <h3>Ton utilisation du site</h3>
+                    <p>Tes favoris, tes recherches sauvegardées et alertes, et les notifications qui te sont adressées. Les actions des administrateurs (par exemple la connexion « en tant que » un compte pour aider un utilisateur) sont journalisées.</p>
+
+                    <h2 id="finalites">Pourquoi, et sur quelle base</h2>
+                    <ul>
+                        <li><strong>Faire fonctionner ton compte et tes demandes</strong> (inscription, envoi des demandes à l'association, échanges, alertes) : c'est nécessaire au service que tu demandes (exécution du contrat).</li>
+                        <li><strong>T'envoyer des emails</strong> (confirmation d'adresse, mot de passe oublié, notifications) : exécution du contrat. Tu peux couper les notifications par email dans ton profil.</li>
+                        <li><strong>Assurer la sécurité et la modération</strong> (signalements, journal des actions d'administration) : notre intérêt légitime à protéger les utilisateurs et les animaux.</li>
+                    </ul>
+                    <p>Tes données ne sont jamais vendues ni utilisées pour de la publicité.</p>
+
+                    <h2 id="destinataires">Qui peut les voir</h2>
+                    <ul>
+                        <li><strong>L'association ou le particulier qui propose l'animal</strong> reçoit ta demande, tes réponses au questionnaire et ton téléphone, pour étudier ta candidature.</li>
+                        <li><strong>Les administrateurs du site</strong>, pour l'assistance et la modération.</li>
+                        <li><strong>Nos prestataires techniques</strong>, uniquement pour faire fonctionner le site :
+                            <ul>
+                                <li>l'hébergeur : {{ legal_info.value(legal.host_name) }} ;</li>
+                                <li>le service d'envoi des emails ;</li>
+                                <li>OpenStreetMap (Nominatim), qui transforme l'adresse d'une annonce ou d'une recherche en coordonnées, et affiche les cartes ;</li>
+                                <li>Google Fonts et cdnjs (Cloudflare), qui fournissent les polices et icônes du site : ton navigateur leur transmet ton adresse IP en les chargeant. Ces services peuvent traiter des données hors de l'Union européenne.</li>
+                            </ul>
+                        </li>
+                    </ul>
+
+                    <h2 id="conservation">Combien de temps</h2>
+                    <ul>
+                        <li>Ton compte et ce qui s'y rattache (demandes, messages, favoris, alertes) sont conservés tant que ton compte existe. Si tu demandes sa suppression, ils sont effacés, sauf ce que la loi nous oblige à garder.</li>
+                        <li>Les liens pour réinitialiser un mot de passe expirent au bout d'une heure.</li>
+                    </ul>
+
+                    <h2 id="droits">Tes droits</h2>
+                    <p>Tu peux à tout moment accéder à tes données, les corriger, les faire supprimer, t'opposer à un traitement, en limiter l'usage ou en récupérer une copie (portabilité). Une grande partie se fait directement depuis ton profil ; pour le reste, et pour supprimer ton compte, écris à {{ legal_info.email(legal.email) }}. Nous répondons sous un mois.</p>
+                    <p>Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener" target="_blank">CNIL</a>.</p>
+
+                    <h2 id="cookies">Cookies</h2>
+                    <p>Le site n'utilise que des cookies indispensables : celui de ta session (pour rester connecté·e) et ceux qui sécurisent les formulaires. Aucun cookie de mesure d'audience ou de publicité n'est déposé, c'est pourquoi aucun bandeau ne te demande ton consentement.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

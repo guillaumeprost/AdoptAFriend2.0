@@ -27,6 +27,12 @@ class PageController extends AbstractController
         return $this->render('page/legal.html.twig');
     }
 
+    #[Route('/confidentialite', name: 'page_privacy')]
+    public function privacy(): Response
+    {
+        return $this->render('page/privacy.html.twig');
+    }
+
     // src/Controller/SitemapController.php
     #[Route('/sitemap.xml', name: 'sitemap_xml')]
     public function sitemapXml(UrlGeneratorInterface $url): Response
@@ -36,6 +42,7 @@ class PageController extends AbstractController
             $url->generate('organisation_search', [], UrlGeneratorInterface::ABSOLUTE_URL),
             $url->generate('page_about', [], UrlGeneratorInterface::ABSOLUTE_URL),
             $url->generate('page_legal', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            $url->generate('page_privacy', [], UrlGeneratorInterface::ABSOLUTE_URL),
             $url->generate('page_sitemap', [], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
         $xml = new \SimpleXMLElement('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>');
