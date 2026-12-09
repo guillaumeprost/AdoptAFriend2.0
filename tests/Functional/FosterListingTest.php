@@ -59,9 +59,9 @@ final class FosterListingTest extends DatabaseWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.aaf-petcard__name'));
-        // Pagination links keep the active tab (page 1 is the route default, so it has no /1).
+        // Pagination links keep the tab and the other criteria (page 1 is the route default, so it has no /1).
         $pageLinks = $crawler->filter('a.page-link')->each(fn ($a) => $a->attr('href'));
-        self::assertContains('/animal/search?listing=foster', $pageLinks);
+        self::assertContains('/animal/search?listing=foster&pageSize=1', $pageLinks);
         self::assertNotContains('/animal/search', $pageLinks);
     }
 

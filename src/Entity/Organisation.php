@@ -50,8 +50,6 @@ class Organisation
     #[ORM\Embedded(class: GeoPoint::class, columnPrefix: 'geo_')]
     private GeoPoint $location;
 
-    #[ORM\Column(type:'string', nullable:true, columnDefinition:'GEOGRAPHY(POINT,4326)')]
-    private ?string $geo = null;
 
     public function __construct()
     {

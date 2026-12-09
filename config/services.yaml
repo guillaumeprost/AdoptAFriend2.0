@@ -45,3 +45,6 @@ when@test:
     parameters:
         # PHPUnit uploads land outside public/, emptied by the tests.
         app.upload_dir: '%kernel.project_dir%/var/test-upload/'
+
+    services:
+        App\Tests\E2e\FakeNominatim: ~
