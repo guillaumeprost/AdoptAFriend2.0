@@ -113,10 +113,6 @@ class OrganisationController extends AbstractController
         $organisation = new Organisation();
         $form = $this->createForm(OrganisationType::class, $organisation);
 
-        $form->add('save', SubmitType::class, [
-            'label' => 'Créer mon association',
-            'attr' => ['class' => 'btn btn-primary'],
-        ]);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
@@ -131,7 +127,7 @@ class OrganisationController extends AbstractController
             $this->doctrine->getManager()->persist($organisation);
             $this->doctrine->getManager()->flush();
 
-            $this->addFlash('success', 'Votre Association à été crée, elle vous a été attribuée');
+            $this->addFlash('success', sprintf('L\'association « %s » est créée : tu en es l\'administrateur.', $organisation->getName()));
             return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
         }
 
@@ -145,12 +141,10 @@ class OrganisationController extends AbstractController
     #[IsGranted(OrganisationVoter::EDIT, subject: 'organisation')]
     public function update(Request $request, Organisation $organisation): Response
     {
+        // The title keeps the saved name while the form shows an invalid one.
+        $savedName = $organisation->getName();
         $form = $this->createForm(OrganisationType::class, $organisation);
 
-        $form->add('save', SubmitType::class, [
-            'label' => 'Enregistrer les modifications',
-            'attr' => ['class' => 'btn btn-primary'],
-        ]);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
@@ -160,12 +154,13 @@ class OrganisationController extends AbstractController
 
             $this->doctrine->getManager()->flush();
 
-            $this->addFlash('success', 'Votre Association à été modifiée');
+            $this->addFlash('success', 'Les informations de l\'association sont enregistrées.');
             return $this->redirectToRoute('organisation_update', ['id' => $organisation->getId()]);
         }
 
         return $this->render('organisation/update.html.twig', [
             'organisation' => $organisation,
+            'savedName' => $savedName,
             'form' => $form->createView(),
         ]);
     }

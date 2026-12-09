@@ -1,33 +1,24 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Modifier mon association • Adopt a Friend{% endblock %}
+{% block title %}Modifier {{ savedName }} • Adopt a Friend{% endblock %}
 
 {% block content %}
-    <div class="container aaf-page">
+    <div class="container aaf-page aaf-form" style="padding-bottom:6rem">
         <div class="aaf-page-head">
             <div>
                 <span class="aaf-eyebrow">Association</span>
-                <h1 class="aaf-page-head__title">Modifier mon association</h1>
-                <p class="aaf-page-head__sub">Mets à jour les informations de ton association.</p>
+                <h1 class="aaf-page-head__title">Modifier {{ savedName }}</h1>
+                <p class="aaf-page-head__sub">Ce que les adoptants voient sur la fiche de ton association.</p>
+            </div>
+            <div class="aaf-page-head__actions">
+                <a class="aaf-btn aaf-btn--soft aaf-btn--pill" href="{{ path('organisation_display', {id: organisation.id}) }}">Voir la fiche</a>
             </div>
         </div>
 
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="aaf-panel aaf-form">
-                    {{ form_start(form) }}
-                    {% if organisation.logo %}
-                        <div class="mb-2">
-                            <span class="form-label fw-bold d-block">Logo actuel</span>
-                            <img src="{{ asset('/upload/organisation/logo/' ~ organisation.logo) }}" alt="Logo actuel de {{ organisation.name }}"
-                                 class="rounded-3" style="width: 96px; height: 96px; object-fit: cover;">
-                        </div>
-                    {% endif %}
-                    {{ include('includes/_current-photos.html.twig', {field: form.removeImages ?? null, dir: 'organisation/images'}) }}
-                    {{ form_rest(form) }}
-                    {{ form_end(form) }}
-                </div>
-            </div>
-        </div>
+        {{ include('organisation/_form.html.twig', {
+            organisation: organisation,
+            submit: 'Enregistrer les modifications',
+            cancel: path('organisation_display', {id: organisation.id}),
+        }) }}
     </div>
 {% endblock %}

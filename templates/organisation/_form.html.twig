@@ -1,0 +1,86 @@
+{# Create and edit form of an association. Params: form, organisation (null when creating), submit (label), cancel (URL). #}
+{% import 'components/icon.html.twig' as ui %}
+{{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+{{ form_errors(form) }}
+
+<div class="row g-4">
+    <div class="col-lg-7 d-flex flex-column gap-4">
+        <section class="aaf-panel" aria-labelledby="org-identity">
+            <h2 class="aaf-panel__title" id="org-identity">{{ ui.icon('home', 18) }} Identité</h2>
+
+            <div class="aaf-logo-field" data-controller="image-preview" data-action="change->image-preview#show">
+                <div class="aaf-logo-field__current" data-image-preview-target="replaces">
+                    {% if organisation and organisation.logo %}
+                        <img src="{{ organisation_logo(organisation) }}" alt="Logo actuel de {{ savedName|default(organisation.name) }}">
+                    {% else %}
+                        <img src="{{ asset('/images/defaults/organisation-logo.svg') }}" alt="Pas encore de logo">
+                    {% endif %}
+                </div>
+                <div class="aaf-upload-preview aaf-logo-field__new" data-image-preview-target="preview"></div>
+                <div class="flex-grow-1">
+                    {{ form_row(form.logoFile) }}
+                    {% if form.removeLogo is defined %}{{ form_row(form.removeLogo) }}{% endif %}
+                </div>
+            </div>
+
+            {{ form_row(form.name) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.color, {attr: {class: 'form-control form-control-color'}}) }}
+        </section>
+
+        <section class="aaf-panel" aria-labelledby="org-photos">
+            <h2 class="aaf-panel__title" id="org-photos">{{ ui.icon('camera', 18) }} Photos</h2>
+            {% if form.removeImages is defined %}
+                <fieldset class="mb-3">
+                    <legend class="form-label fw-bold fs-6">Photos actuelles</legend>
+                    <div class="aaf-photo-grid">
+                        {% for choice in form.removeImages %}
+                            <div class="aaf-photo-grid__item">
+                                <img src="{{ asset('/upload/organisation/images/' ~ choice.vars.value) }}" alt="{{ choice.vars.label }}">
+                                {% if loop.first %}<span class="aaf-photo-grid__badge">Bannière</span>{% endif %}
+                                {{ form_widget(choice, {label: 'Retirer la ' ~ choice.vars.label|lower}) }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                {% do form.removeImages.setRendered %}
+            {% endif %}
+            <div data-controller="image-preview" data-action="change->image-preview#show">
+                {{ form_row(form.newImages) }}
+                <div class="aaf-upload-preview" data-image-preview-target="preview"></div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        <section class="aaf-panel" aria-labelledby="org-address">
+            <h2 class="aaf-panel__title" id="org-address">{{ ui.icon('map-pin', 18) }} Adresse</h2>
+            <p class="text-muted small">Affichée sur la fiche de l'association et dans les contrats d'adoption.</p>
+            {{ form_row(form.addressLine1) }}
+            {{ form_row(form.addressLine2) }}
+            <div class="row g-3">
+                <div class="col-sm-5">{{ form_row(form.postalCode) }}</div>
+                <div class="col-sm-7">{{ form_row(form.city) }}</div>
+            </div>
+            {{ form_row(form.country) }}
+        </section>
+
+        <section class="aaf-panel" aria-labelledby="org-contract">
+            <h2 class="aaf-panel__title" id="org-contract">{{ ui.icon('clipboard-list', 18) }} Contrats d'adoption</h2>
+            {{ form_row(form.signature) }}
+        </section>
+    </div>
+</div>
+
+{{ form_rest(form) }}
+
+<div class="aaf-formbar">
+    <div class="container d-flex justify-content-between align-items-center gap-2">
+        <span class="small text-muted d-none d-sm-inline">Les champs marqués d'un * sont obligatoires.</span>
+        <div class="d-flex gap-2 ms-auto">
+            <a href="{{ cancel }}" class="aaf-btn aaf-btn--outline">Annuler</a>
+            <button type="submit" class="aaf-btn aaf-btn--primary">{{ ui.icon('check', 18) }} {{ submit }}</button>
+        </div>
+    </div>
+</div>
+{{ form_end(form) }}

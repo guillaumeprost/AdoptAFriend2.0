@@ -11,7 +11,7 @@ test("l'association change son logo, puis modifie sa fiche sans le perdre", asyn
 
   await page.getByLabel('Logo', { exact: true }).setInputFiles(`${__dirname}/../fixtures/photo.png`);
   await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
-  await expect(page.getByText('Votre Association à été modifiée')).toBeVisible();
+  await expect(page.getByText("Les informations de l'association sont enregistrées.")).toBeVisible();
   const logo = page.getByRole('img', { name: 'Logo actuel de Refuge des Collines' });
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
@@ -20,6 +20,6 @@ test("l'association change son logo, puis modifie sa fiche sans le perdre", asyn
   // A second save without a file: no crash, same logo.
   await page.getByRole('textbox', { name: 'Description' }).fill('Refuge de test, description mise à jour.');
   await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
-  await expect(page.getByText('Votre Association à été modifiée')).toBeVisible();
+  await expect(page.getByText("Les informations de l'association sont enregistrées.")).toBeVisible();
   await expect(page.getByRole('img', { name: 'Logo actuel de Refuge des Collines' })).toHaveAttribute('src', stored!);
 });
