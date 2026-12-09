@@ -1,5 +1,6 @@
 {# Carte association — design system AAF (.aaf-orgcard). #}
-<a href="{{ path('organisation_display', { id: organisation.id }) }}" class="aaf-card aaf-orgcard h-100">
+{% set theme = organisation_theme(organisation) %}
+<a href="{{ path('organisation_display', { id: organisation.id }) }}" class="aaf-card aaf-orgcard h-100{{ theme ? ' aaf-orgcard--themed' }}"{% if theme %} style="{{ theme }}"{% endif %}>
     <div class="aaf-orgcard__banner">
         <img src="{{ organisation_banner(organisation) }}" alt="{{ organisation.name }}">
         <span class="aaf-orgcard__logo">

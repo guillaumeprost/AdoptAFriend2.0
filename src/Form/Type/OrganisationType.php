@@ -12,6 +12,7 @@ use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\CountryType;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -20,6 +21,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class OrganisationType extends AbstractType
 {
+    /** The site's sage (--sage), shown by the color picker until the association picks its own. */
+    public const string DEFAULT_COLOR = '#4f6f55';
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         parent::buildForm($builder, $options);
@@ -43,10 +47,18 @@ class OrganisationType extends AbstractType
                 'attr' => ['rows' => 7, 'maxlength' => 5000],
                 'constraints' => [new Length(max: 5000)],
             ])
+            // A color input always sends a value (#000000 when untouched): the
+            // "useColor" box says whether the association wants one at all.
+            ->add('useColor', CheckboxType::class, [
+                'label' => 'Colorer ma fiche avec ma couleur',
+                'mapped' => false,
+                'required' => false,
+            ])
             ->add('color', ColorType::class, [
                 'label' => 'Couleur',
                 'required' => false,
-                'help' => 'La couleur principale de ton association, celle de ton logo par exemple.',
+                'help' => 'La couleur de ton association, celle de ton logo par exemple : elle colore le bandeau, le logo et les boutons de ta fiche.',
+                'constraints' => [new Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'Choisis une couleur.')],
             ])
             ->add('signature', TextareaType::class, [
                 'label' => 'Signature des contrats',
@@ -110,6 +122,22 @@ class OrganisationType extends AbstractType
             fn (Organisation $organisation) => $organisation->getImages(),
             'La première photo sert de bannière à ta fiche. JPG, PNG ou WebP, 8 Mo maximum par photo.',
         );
+
+        $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event): void {
+            $organisation = $event->getData();
+            $color = $organisation instanceof Organisation ? $organisation->getColor() : null;
+            $event->getForm()->get('useColor')->setData($color !== null);
+            if ($color === null) {
+                // What the picker shows until a color is chosen: the site's sage.
+                $event->getForm()->get('color')->setData(self::DEFAULT_COLOR);
+            }
+        });
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $organisation = $event->getData();
+            if ($organisation instanceof Organisation && $event->getForm()->get('useColor')->getData() !== true) {
+                $organisation->setColor(null);
+            }
+        });
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
             $organisation = $event->getData();

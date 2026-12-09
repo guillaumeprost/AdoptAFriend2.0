@@ -25,7 +25,10 @@
 
             {{ form_row(form.name) }}
             {{ form_row(form.description) }}
-            {{ form_row(form.color, {attr: {class: 'form-control form-control-color'}}) }}
+            <div class="aaf-color-field">
+                {{ form_row(form.useColor) }}
+                {{ form_row(form.color, {attr: {class: 'form-control form-control-color'}}) }}
+            </div>
         </section>
 
         <section class="aaf-panel" aria-labelledby="org-photos">

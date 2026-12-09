@@ -6,8 +6,10 @@
     {% set isMember = is_granted('ORGANISATION_EDIT', organisation) %}
     {% set canJoin = app.user and app.user.organisation == null %}
     {% set banner = organisation_banner(organisation) %}
+    {# The association's color (organisation_theme: CSS variables, readable whatever the color). #}
+    {% set theme = organisation_theme(organisation) %}
 
-    <div class="container aaf-page">
+    <div class="container aaf-page aaf-org-page{{ theme ? ' aaf-org-page--themed' }}"{% if theme %} style="{{ theme }}"{% endif %}>
         <div class="aaf-orgbanner">
             <img class="aaf-orgbanner__img" src="{{ banner }}" alt="{{ organisation.name }}">
             <div class="aaf-orgbanner__scrim"></div>
