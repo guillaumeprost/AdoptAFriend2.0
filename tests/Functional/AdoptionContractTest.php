@@ -45,6 +45,17 @@ final class AdoptionContractTest extends DatabaseWebTestCase
         }
     }
 
+    public function testTheContractShowsTheIdentification(): void
+    {
+        // #48
+        $this->rex->identificationType = \App\Entity\Animal\IdentificationType::Chip;
+        $this->rex->identificationNumber = '250268500012345';
+        $request = $this->request([Step::Reviewing, Step::Accepted]);
+
+        $html = static::getContainer()->get(AdoptionContract::class)->html($request);
+        self::assertStringContainsString('Puce électronique 250268500012345', $html);
+    }
+
     public function testTheAssociationAndTheAdopterDownloadIt(): void
     {
         $request = $this->request([Step::Reviewing, Step::Accepted]);
