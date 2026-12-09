@@ -2,13 +2,10 @@
 
 namespace App\Controller;
 
+use App\Animal\Species;
 use App\Entity\Animal\Animal;
-use App\Entity\Animal\Dog;
-use App\Entity\Animal\Cat;
 use App\Entity\Organisation;
 use App\Entity\User;
-use App\Form\Type\Animal\CatType;
-use App\Form\Type\Animal\DogType;
 use App\Form\Type\Search\AnimalType;
 use App\Model\SearchAnimal;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
@@ -29,11 +26,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/animal', name: 'animal_')]
 class AnimalController extends AbstractController
 {
-    public array $mapTypes = [
-        Dog::DISCRIMINATOR => DogType::class,
-        Cat::DISCRIMINATOR => CatType::class
-    ];
-
     public function __construct(
         private FileService $fileService,
         private ManagerRegistry $doctrine,
@@ -47,77 +39,68 @@ class AnimalController extends AbstractController
         $user = $this->getUser();
         assert($user instanceof User);
 
-        $forms = [];
-
-        foreach ($this->mapTypes as $type => $typeClass) {
-            $class = $this->mapTypes[$type]::RELATED_ENTITY;
-
-            $animal = new($class);
-            assert($animal instanceof Animal);
-
-            $form = $this->createForm($this->mapTypes[$type], $animal);
-            if ($user->getOrganisation() instanceof Organisation) {
-                $form->add('publishAs', ChoiceType::class, [
-                    'label' => 'Publier au nom de',
-                    'mapped' => false,
-                    'expanded' => true,
-                    'choices' => [$user->getOrganisation()->getName() => 'organisation', 'Moi-même (particulier)' => 'self'],
-                    'data' => 'organisation',
-                    'help' => 'Une annonce de l\'association reste la sienne si tu la quittes.',
-                ]);
-            }
-            $form->add('save', SubmitType::class, [
-                'label' => 'Ajouter à l\'adoption ',
-                'attr' => ['class' => 'btn btn-primary'],
+        // One form, for the species in the URL (#34).
+        $species = Species::tryFrom($type) ?? throw $this->createNotFoundException('Espèce inconnue');
+        $animal = $species->newAnimal();
+        $form = $this->createForm($species->formType(), $animal);
+        if ($user->getOrganisation() instanceof Organisation) {
+            $form->add('publishAs', ChoiceType::class, [
+                'label' => 'Publier au nom de',
+                'mapped' => false,
+                'expanded' => true,
+                'choices' => [$user->getOrganisation()->getName() => 'organisation', 'Moi-même (particulier)' => 'self'],
+                'data' => 'organisation',
+                'help' => 'Une annonce de l\'association reste la sienne si tu la quittes.',
             ]);
-            $form->handleRequest($request);
-            if ($form->isSubmitted() && $form->isValid()) {
-                $this->storePhotos($form, $animal);
-                $animal->setManager($this->getUser());
+        }
+        $form->add('save', SubmitType::class, [
+            'label' => 'Ajouter à l\'adoption ',
+            'attr' => ['class' => 'btn btn-primary'],
+        ]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->storePhotos($form, $animal);
+            $animal->setManager($user);
 
-                if ($user->getOrganisation() instanceof Organisation && $form->get('publishAs')->getData() !== 'self') {
-                    $animal->setOrganisation($user->getOrganisation());
-                }
-
-                // Si coords manquantes -> géocoder côté serveur
-                if (!$animal->getLocation()?->lat || !$animal->getLocation()?->lng) {
-                    $q = sprintf('%s, %s %s, %s',
-                        $animal->getAddress()->line1 ?? '',
-                        $animal->getAddress()->postalCode ?? '',
-                        $animal->getAddress()->city ?? '',
-                        $animal->getAddress()->country ?? 'FR'
-                    );
-                    if ($geo = $this->geocoder->geocode($q)) {
-                        $animal->getLocation()->lat = $geo['lat'];
-                        $animal->getLocation()->lng = $geo['lng'];
-                    }
-                }
-
-                $entityManager = $this->doctrine->getManager();
-                $entityManager->persist($animal);
-                $entityManager->flush();
-
-                $this->addFlash('success', 'Votre animal à été ajouté');
-                return $this->redirectToRoute('animal_search');
+            if ($user->getOrganisation() instanceof Organisation && $form->get('publishAs')->getData() !== 'self') {
+                $animal->setOrganisation($user->getOrganisation());
             }
 
-            $forms[$type] = [
-                'label' => $class::LABEL,
-                'form' => $form->createView()
-            ];
+            // Si coords manquantes -> géocoder côté serveur
+            if (!$animal->getLocation()?->lat || !$animal->getLocation()?->lng) {
+                $q = sprintf('%s, %s %s, %s',
+                    $animal->getAddress()->line1 ?? '',
+                    $animal->getAddress()->postalCode ?? '',
+                    $animal->getAddress()->city ?? '',
+                    $animal->getAddress()->country ?? 'FR'
+                );
+                if ($geo = $this->geocoder->geocode($q)) {
+                    $animal->getLocation()->lat = $geo['lat'];
+                    $animal->getLocation()->lng = $geo['lng'];
+                }
+            }
+
+            $entityManager = $this->doctrine->getManager();
+            $entityManager->persist($animal);
+            $entityManager->flush();
+
+            $this->addFlash('success', 'Votre animal à été ajouté');
+            return $this->redirectToRoute('animal_search');
         }
 
         return $this->render('animal/create.html.twig', [
-            'forms' => $forms,
+            'species' => $species,
+            'form' => $form,
         ]);
     }
+
     #[Route('/update/{id}', name: 'update')]
     #[IsGranted(AnimalVoter::MANAGE, subject: 'animal')]
     public function update(Request $request, Animal $animal): Response
     {
         $this->denyIfDeleted($animal);
 
-        $form = $this->createForm($this->mapTypes[$animal->getType()], $animal);
+        $form = $this->createForm(Species::of($animal)->formType(), $animal);
         $form->add('update', SubmitType::class, [
                 'attr' => ['class' => 'btn btn-primary'],
             ]);

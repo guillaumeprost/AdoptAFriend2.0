@@ -9,8 +9,9 @@
 
 <div class="row g-3">
     <div class="col-md-6">{{ form_row(form.place) }}</div>
-    <div class="col-md-3">{{ form_row(form.radiusKm) }}</div>
-    <div class="col-md-3">{{ form_row(form.size) }}</div>
+    <div class="col-md-2">{{ form_row(form.radiusKm) }}</div>
+    <div class="col-md-2">{{ form_row(form.size) }}</div>
+    <div class="col-md-2">{{ form_row(form.lifestyle) }}</div>
 </div>
 
 <details class="mt-2"{% if form.vars.submitted %} open{% endif %}>

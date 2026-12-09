@@ -116,6 +116,10 @@
                         {% include 'components/tag.html.twig' with { label: discriminator == 'dog' ? 'Chien' : (discriminator == 'cat' ? 'Chat' : 'Autre'), kind: discriminator in ['dog','cat'] ? discriminator : 'other' } only %}
                         {% include 'components/tag.html.twig' with { label: {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Sexe inconnu') } only %}
                         {% if animal.weight %}{% include 'components/tag.html.twig' with { label: animal.weight ~ ' kg' } only %}{% endif %}
+                        {# Species fields (#34) #}
+                        {% if animal.sizeLabel is defined and animal.sizeLabel %}{% include 'components/tag.html.twig' with { label: 'Taille : ' ~ animal.sizeLabel|lower } only %}{% endif %}
+                        {% if animal.lifestyle is defined and animal.lifestyle %}{% include 'components/tag.html.twig' with { label: 'Chat ' ~ animal.lifestyle.label|lower } only %}{% endif %}
+                        {% if animal.fivFelvTested is defined and animal.fivFelvTested is not null %}{% include 'components/tag.html.twig' with { label: animal.fivFelvTested ? 'Testé FIV / FeLV (négatif)' : 'Non testé FIV / FeLV' } only %}{% endif %}
                         {% if animal.birthDate %}{% include 'components/tag.html.twig' with { label: date('now').diff(animal.birthDate).format('%y ans • %m mois') } only %}{% endif %}
                     </div>
 

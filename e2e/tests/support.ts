@@ -37,7 +37,7 @@ export const unique = () => Date.now().toString(36);
 /** Publishes a dog through the "Ajouter un animal" form, as the logged-in user. */
 export async function publishDog(page: Page, name: string): Promise<void> {
   await page.goto('/animal/create/dog');
-  const form = page.getByRole('tabpanel', { name: 'Chien' });
+  const form = page.locator('form[name="dog"]');
   await form.getByRole('textbox', { name: /^Nom/ }).fill(name);
   await form.getByRole('combobox', { name: 'Sexe' }).selectOption({ label: 'Mâle' });
   await form.getByRole('textbox', { name: /^Description/ }).fill(`${name} est un chien joyeux qui adore les balades.`);

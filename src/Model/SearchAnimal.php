@@ -43,6 +43,9 @@ class SearchAnimal
     public ?string $sterilized = null;
     public ?string $dewormed = null;
 
+    /** Cats only (#34). */
+    public ?\App\Entity\Animal\Cat\Lifestyle $lifestyle = null;
+
     public const PROVIDER_ORGANISATION = 'organisation';
     public const PROVIDER_INDIVIDUAL = 'individual';
 
