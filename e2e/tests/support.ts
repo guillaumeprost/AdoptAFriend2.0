@@ -53,7 +53,8 @@ export async function publishDog(page: Page, name: string): Promise<void> {
 /** Opens the menu of the logged-in user and follows one of its links. */
 export async function openAccountMenu(page: Page, firstName: string, link: string): Promise<void> {
   await page.getByRole('navigation').getByRole('button', { name: new RegExp(firstName) }).click();
-  await page.getByRole('link', { name: link }).click();
+  // The open dropdown only: the page itself may have a link with the same name.
+  await page.locator('.dropdown-menu.show').getByRole('link', { name: link }).click();
 }
 
 /** Messages written by the app itself (src/Service/AdoptionWorkflow.php). */

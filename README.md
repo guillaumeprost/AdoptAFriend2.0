@@ -36,6 +36,16 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Notifications
+- A bell in the menu shows the unread count; `/notifications` lists them. Opening one marks it read; "Tout marquer comme lu" clears the badge.
+- Sent for the adoption requests (`src/Service/AdoptionWorkflow.php`), never to the person who acted:
+  - new request → the animal's manager and the organisation's members;
+  - every step (en étude, rencontre, acceptée, adoptée, refusée) → the adopter;
+  - cancelled by the adopter → the members;
+  - animal adopted through another request → the other candidates;
+  - message on a request → the other side (internal notes notify nobody).
+- Each notification is also emailed, unless the user unticks "Recevoir les notifications par e-mail" in their profile.
+
 ### Map view
 - On the search page, "Liste / Carte" (`view=map`) shows the results on an OpenStreetMap map (Leaflet, clustered markers); a click on a marker opens a small card linking to the animal's page.
 - The map keeps the active filters and centers on the searched place, with the radius drawn; it is fed by `/animal/search.geojson` (same criteria as the page, at most 500 animals).

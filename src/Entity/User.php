@@ -42,6 +42,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     public private(set) bool $isVerified = false;
 
+    /** Also receive the notifications by email (#15). */
+    #[ORM\Column(options: ['default' => true])]
+    public bool $emailNotifications = true;
+
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'users')]
     #[ORM\JoinColumn(name: 'organisation_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Organisation $organisation = null;
