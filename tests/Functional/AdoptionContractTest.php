@@ -76,6 +76,19 @@ final class AdoptionContractTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testNoContractForAFosterRequest(): void
+    {
+        $foster = $this->request([Step::Reviewing, Step::Accepted]);
+        $foster->setKind(\App\Entity\AdoptionRequest\RequestKind::Foster);
+        $this->em->flush();
+
+        $this->client->loginUser($this->member);
+        $crawler = $this->client->request('GET', '/adoption-request/' . $foster->getId());
+        self::assertCount(0, $crawler->selectLink('Contrat d\'adoption (PDF)'));
+        $this->client->request('GET', '/adoption-request/' . $foster->getId() . '/contract');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testAPrivateOwnerIsTheGiver(): void
     {
         $owner = $this->createUser('owner');

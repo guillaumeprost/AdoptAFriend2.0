@@ -6,6 +6,7 @@ set -euo pipefail
 
 console() { php bin/console --env=e2e "$@"; }
 
+rm -rf var/e2e-mail
 console doctrine:database:drop --force --if-exists --quiet
 console doctrine:database:create --quiet
 console doctrine:migrations:migrate --no-interaction --quiet

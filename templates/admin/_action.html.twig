@@ -1,0 +1,6 @@
+{# A POST button for an admin action. Params: url, label, style, confirm (optional), hidden (map) #}
+<form method="post" action="{{ url }}" class="d-inline"{% if confirm is defined %} onsubmit="return confirm('{{ confirm|e('js') }}');"{% endif %}>
+    <input type="hidden" name="_token" value="{{ csrf_token('admin') }}">
+    {% for name, value in hidden|default({}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button type="submit" class="btn btn-sm btn-{{ style|default('outline-secondary') }}">{{ label }}</button>
+</form>

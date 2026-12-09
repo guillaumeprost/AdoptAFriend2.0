@@ -4,6 +4,7 @@ namespace App\Contract;
 
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
+use App\Entity\AdoptionRequest\RequestKind;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Symfony\Component\String\Slugger\AsciiSlugger;
@@ -19,10 +20,11 @@ final class AdoptionContract
     {
     }
 
-    /** A contract only makes sense once the request is accepted. */
+    /** A contract only makes sense for an adoption (not a foster, #33), once the request is accepted. */
     public static function isAvailable(AdoptionRequest $request): bool
     {
-        return in_array($request->status, [AdoptionRequestStatus::Accepted, AdoptionRequestStatus::Adopted], true);
+        return $request->kind === RequestKind::Adoption
+            && in_array($request->status, [AdoptionRequestStatus::Accepted, AdoptionRequestStatus::Adopted], true);
     }
 
     public function html(AdoptionRequest $request, \DateTimeInterface $date = new \DateTimeImmutable()): string
