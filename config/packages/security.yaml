@@ -25,8 +25,14 @@ security:
             # activate different ways to authenticate
             # https://symfony.com/doc/current/security.html#firewalls-authentication
 
+            # "Se connecter en tant que" in the back-office: POST + CSRF on its own
+            # route; who may switch to whom is decided by ImpersonationVoter.
             # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+            switch_user:
+                role: !php/const App\Security\Voter\ImpersonationVoter::SWITCH
+                path: switch_user
+                enable_csrf: true
+                target_route: user_dashboard
 
     # ROLE_SUPER_ADMIN: the platform team's back-office (/admin, #49).
     # Grant it with: php bin/console app:super-admin <email>
