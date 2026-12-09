@@ -30,7 +30,6 @@ final class UploadTest extends DatabaseWebTestCase
 
         $this->shelter = $this->createOrganisation('Refuge');
         $this->member = $this->createUser('member', $this->shelter);
-        $this->shelter->addUser($this->member);
         $this->em->flush();
         $this->client->loginUser($this->member);
     }
