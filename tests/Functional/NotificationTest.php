@@ -105,7 +105,8 @@ final class NotificationTest extends DatabaseWebTestCase
             $workflow->move($chosen, $step, $this->member);
         }
 
-        self::assertSame(['Rex a été adopté'], $this->titlesFor($other));
+        // Waitlisted when the family was accepted (#46), then told of the adoption (newest first).
+        self::assertSame(['Rex a été adopté', 'Ta demande pour Rex est en liste d\'attente'], $this->titlesFor($other));
         self::assertSame(AdoptionWorkflow::CLOSED_BECAUSE_ADOPTED, $this->latestFor($other)->body);
         self::assertContains('Félicitations, Rex fait maintenant partie de ta famille !', $this->titlesFor($this->adopter));
     }

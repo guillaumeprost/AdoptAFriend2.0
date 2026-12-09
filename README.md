@@ -36,6 +36,11 @@ Built so that associations can handle their requests in one place.
 - **Leaving:** a member can leave from the Équipe page; the animals stay with the organisation. The last member cannot leave.
 - Organisation page, organisation search, and an organisation dashboard with its animals and received requests.
 
+### Waiting list
+- When the association accepts a family, the other requests in progress for the animal (new, under review, meeting) go on the **waiting list** instead of being refused, with a message to the families. The association can also put a request on it by hand.
+- The association sees the list on the request page, in the order the requests arrived; "Passer en étude" reactivates one if the adoption falls through. Each family sees its position.
+- Once the animal is adopted, the waiting list is closed (requests refused with a message).
+
 ### Identification
 - On the animal form: identification type (chip, tattoo, not identified) and number. Chip = 15 digits (ISO), tattoo = 6 or 7 letters and digits; spaces, dots and dashes are removed.
 - On the animal page, the full number only for those who manage the listing; visitors see it masked (`••••••••••••345`). The adoption contract (#44) uses it.

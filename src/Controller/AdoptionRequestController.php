@@ -174,6 +174,7 @@ class AdoptionRequestController extends AbstractController
         return $this->render('adoption-request/display.html.twig', [
             'adoptionRequest' => $adoptionRequest,
             'isManager' => $isManager,
+            'waitingList' => $this->workflow->waitingList($adoptionRequest->getAnimal()),
             'timeline' => $this->timeline($adoptionRequest, $isManager),
             'commentForm' => $commentForm,
             'moveForm' => $this->createMoveForm($adoptionRequest, $user),

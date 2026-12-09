@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
+use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
@@ -19,6 +20,7 @@ final class AdoptionWorkflow
 {
     public const string CLOSED_BECAUSE_ADOPTED = 'L\'animal a été adopté par une autre famille. Merci pour ta demande !';
     public const string FOSTER_ENDED_BECAUSE_ADOPTED = 'L\'animal a été adopté : l\'accueil se termine. Merci pour tout !';
+    public const string WAITLISTED_BECAUSE_ACCEPTED = 'Une autre demande a été acceptée pour cet animal. Ta demande est gardée en liste d\'attente : si l\'adoption ne se fait pas, nous reviendrons vers toi.';
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -89,6 +91,9 @@ final class AdoptionWorkflow
         $note = $note !== null && trim($note) !== '' ? trim($note) : null;
         $request->moveTo($to, $user, $note);
 
+        if ($to === AdoptionRequestStatus::Accepted) {
+            $this->onAccepted($request);
+        }
         if ($to === AdoptionRequestStatus::Adopted) {
             $this->onAdopted($request);
         }
@@ -97,7 +102,37 @@ final class AdoptionWorkflow
         $this->em->flush();
     }
 
-    /** The animal is adopted: mark it, and close every other open request for it. */
+    /** @return list<AdoptionRequest> the animal's waiting list, oldest request first */
+    public function waitingList(Animal $animal): array
+    {
+        return $this->requests->findWaitlisted($animal);
+    }
+
+    /**
+     * A family is accepted: the other requests still in progress go on the waiting
+     * list instead of being refused, so they can be reactivated if it falls through (#46).
+     */
+    private function onAccepted(AdoptionRequest $accepted): void
+    {
+        $animal = $accepted->getAnimal();
+        foreach ($this->requests->findOpenForAnimal($animal) as $other) {
+            // Adoption requests only: the foster path (#33) has no waiting list.
+            if ($other === $accepted || $other->kind !== RequestKind::Adoption
+                || !in_array($other->status, [AdoptionRequestStatus::New, AdoptionRequestStatus::Reviewing, AdoptionRequestStatus::Meeting], true)) {
+                continue;
+            }
+            $other->moveTo(AdoptionRequestStatus::Waitlisted, null, self::WAITLISTED_BECAUSE_ACCEPTED);
+            $this->notifications->notify(
+                [$other->getAdopter()],
+                sprintf('Ta demande pour %s est en liste d\'attente', $animal->getName()),
+                'adoption-request_display',
+                ['id' => $other->getId()],
+                self::WAITLISTED_BECAUSE_ACCEPTED,
+            );
+        }
+    }
+
+    /** The animal is adopted: mark it, and close every other open request for it (the waiting list too). */
     private function onAdopted(AdoptionRequest $adopted): void
     {
         $animal = $adopted->getAnimal();

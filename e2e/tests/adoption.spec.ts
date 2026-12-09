@@ -110,6 +110,13 @@ test.describe.serial("Demande d'adoption, de la publication à l'adoption", () =
       ["Confirmer l'adoption", null],
     ];
     for (const [action, note] of steps) {
+      if (action === "Confirmer l'adoption") {
+        // #46: while one family is accepted, the other one waits on the list.
+        await expect(member.getByRole('region', { name: /^Liste d'attente pour/ })).toContainText(`${OTHER_ADOPTER.firstName} ${OTHER_ADOPTER.name}`);
+        await otherAdopter.goto('/adoption-request/list');
+        await otherAdopter.getByRole('row', { name: new RegExp(dog) }).getByRole('link', { name: 'Voir' }).click();
+        await expect(otherAdopter.getByText(`Tu es en liste d'attente pour ${dog} (position 1 sur 1).`)).toBeVisible();
+      }
       await member.getByRole('radio', { name: action }).check();
       if (note) await member.getByRole('textbox', { name: /^Message à l'adoptant/ }).fill(note);
       await member.getByRole('button', { name: 'Valider' }).click();
