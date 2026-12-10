@@ -2,7 +2,21 @@
 
 {% block title %}{{ organisation.name }} • Adopt a Friend{% endblock %}
 
+{# Link preview (#76): the banner photo, else the logo, else the site's share image (no SVG). #}
+{% block share_title %}{{ organisation.name }}{% endblock %}
+{% block share_description -%}
+    {% set about = organisation.description|default('')|striptags|replace({"\n": ' ', "\r": ' ', "\t": ' '})|split(' ')|filter(word => word != '')|join(' ') %}
+    {{ about ? (about|length > 200 ? about|slice(0, 199)|trim ~ '…' : about) : organisation.name ~ ' : découvre ses animaux à adopter sur Adopt a Friend.' }}
+{%- endblock %}
+{% block share_image -%}
+    {% if organisation.images %}{{ absolute_url(organisation_banner(organisation)) }}
+    {%- elseif organisation.logo and not (organisation.logo ends with '.svg') %}{{ absolute_url(organisation_logo(organisation)) }}
+    {%- else %}{{ absolute_url(asset('images/share-default.png')) }}{% endif %}
+{%- endblock %}
+{% block share_image_alt %}{{ organisation.name }}{% endblock %}
+
 {% block content %}
+    {% import 'components/icon.html.twig' as ui %}
     {% set isMember = is_granted('ORGANISATION_EDIT', organisation) %}
     {# Visitors see it too: the application page asks them to log in (#111). #}
     {% set canJoin = not app.user or app.user.organisation == null %}
@@ -20,7 +34,7 @@
                 </span>
                 <div>
                     <h1 class="aaf-orgbanner__name">{{ organisation.name }}</h1>
-                    <p class="aaf-orgbanner__desc">{{ organisation.description }}</p>
+                    {% if organisation.mission %}<p class="aaf-orgbanner__desc">{{ organisation.mission }}</p>{% endif %}
                 </div>
                 <div class="aaf-orgbanner__actions">
                     {% if myJoinRequest %}
@@ -47,6 +61,47 @@
             </div>
         </div>
 
+
+        {# Showcase (#69): presentation and public contact, each part only when filled. #}
+        {% set address = organisation.address %}
+        {% set hasAddress = address.city or address.postalCode %}
+        {% if organisation.description or organisation.hasPublicContact or hasAddress %}
+            <div class="row g-4 mt-1">
+                {% if organisation.description %}
+                    <section class="col-lg-{{ organisation.hasPublicContact or hasAddress ? 8 : 12 }}" aria-labelledby="org-about">
+                        <div class="aaf-panel h-100">
+                            <h2 class="aaf-panel__title" id="org-about">{{ ui.icon('heart', 18) }} À propos</h2>
+                            <div class="aaf-org-about">
+                                {% for paragraph in organisation.description|replace({"\r": ''})|split("\n\n") %}
+                                    {% if paragraph|trim %}<p>{{ paragraph|trim|nl2br }}</p>{% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </section>
+                {% endif %}
+                {% if organisation.hasPublicContact or hasAddress %}
+                    <aside class="col-lg-{{ organisation.description ? 4 : 12 }}" aria-labelledby="org-contact">
+                        <div class="aaf-panel h-100">
+                            <h2 class="aaf-panel__title" id="org-contact">{{ ui.icon('mail', 18) }} Contact</h2>
+                            <div class="aaf-meta">
+                                {% if organisation.publicEmail %}<span class="aaf-meta__row">{{ ui.icon('mail', 18) }} <a href="mailto:{{ organisation.publicEmail }}">{{ organisation.publicEmail }}</a></span>{% endif %}
+                                {% if organisation.phone %}<span class="aaf-meta__row">{{ ui.icon('phone', 18) }} <a href="tel:{{ organisation.phone|replace({' ': '', '.': ''}) }}">{{ organisation.phone }}</a></span>{% endif %}
+                                {% if hasAddress %}<span class="aaf-meta__row">{{ ui.icon('map-pin', 18) }} <span>{{ address.line1 ? address.line1 ~ ', ' }}{{ address.postalCode }} {{ address.city }}</span></span>{% endif %}
+                                {% if organisation.interventionArea %}<span class="aaf-meta__row">{{ ui.icon('paw-print', 18) }} <span>Intervient : {{ organisation.interventionArea }}</span></span>{% endif %}
+                                {% if organisation.openingHours %}<span class="aaf-meta__row align-items-start">{{ ui.icon('clock', 18) }} <span>{{ organisation.openingHours|nl2br }}</span></span>{% endif %}
+                            </div>
+                            {% if organisation.website or organisation.facebook or organisation.instagram %}
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    {% if organisation.website %}<a href="{{ organisation.website }}" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" target="_blank" rel="noopener nofollow"><i class="fas fa-globe" aria-hidden="true"></i> Site web</a>{% endif %}
+                                    {% if organisation.facebook %}<a href="{{ organisation.facebook }}" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" target="_blank" rel="noopener nofollow" aria-label="{{ organisation.name }} sur Facebook"><i class="fab fa-facebook" aria-hidden="true"></i> Facebook</a>{% endif %}
+                                    {% if organisation.instagram %}<a href="{{ organisation.instagram }}" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" target="_blank" rel="noopener nofollow" aria-label="{{ organisation.name }} sur Instagram"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram</a>{% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </aside>
+                {% endif %}
+            </div>
+        {% endif %}
 
         <div class="aaf-page-head mt-5 mb-4">
             <div>

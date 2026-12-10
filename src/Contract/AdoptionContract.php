@@ -10,8 +10,9 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 use Twig\Environment;
 
 /**
- * The adoption contract, pre-filled from the request (#44). Generated on the
- * fly from a Twig template, so it always shows the current data.
+ * The adoption contract (#44), or the foster agreement of a foster (#122),
+ * pre-filled from the request. Generated on the fly from a Twig template, so it
+ * always shows the current data.
  */
 final class AdoptionContract
 {
@@ -25,15 +26,30 @@ final class AdoptionContract
      */
     public static function isAvailable(AdoptionRequest $request): bool
     {
-        return in_array($request->status, [AdoptionRequestStatus::Accepted, AdoptionRequestStatus::Adopted], true);
+        return in_array($request->status, [AdoptionRequestStatus::Accepted, AdoptionRequestStatus::Adopted], true)
+            || self::isFosterAgreement($request);
+    }
+
+    /** During a foster, and kept afterwards for the records (#122); a foster family that adopts gets the contract. */
+    public static function isFosterAgreement(AdoptionRequest $request): bool
+    {
+        return in_array($request->status, [AdoptionRequestStatus::Fostering, AdoptionRequestStatus::FosterEnded], true);
+    }
+
+    public static function title(AdoptionRequest $request): string
+    {
+        return self::isFosterAgreement($request) ? 'Convention d\'accueil' : 'Contrat d\'adoption';
     }
 
     public function html(AdoptionRequest $request, \DateTimeInterface $date = new \DateTimeImmutable()): string
     {
-        return $this->twig->render('adoption-request/contract.pdf.twig', [
+        $foster = self::isFosterAgreement($request);
+
+        return $this->twig->render($foster ? 'adoption-request/foster-agreement.pdf.twig' : 'adoption-request/contract.pdf.twig', [
             'request' => $request,
             'animal' => $request->getAnimal(),
             'adopter' => $request->getAdopter(),
+            'family' => $request->getAdopter(),
             'organisation' => $request->getAnimal()->getOrganisation(),
             'date' => $date,
         ]);
@@ -58,6 +74,6 @@ final class AdoptionContract
     {
         $slug = (new AsciiSlugger('fr'))->slug($request->getAnimal()->getName())->lower()->toString();
 
-        return sprintf('contrat-adoption-%s-%d.pdf', $slug !== '' ? $slug : 'animal', $request->getId());
+        return sprintf('%s-%s-%d.pdf', self::isFosterAgreement($request) ? 'convention-accueil' : 'contrat-adoption', $slug !== '' ? $slug : 'animal', $request->getId());
     }
 }

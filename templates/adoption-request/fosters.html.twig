@@ -1,0 +1,109 @@
+{# The association's fosters at a glance (#120): who hosts which animal, since when, until when. #}
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Accueils en cours • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Familles d'accueil</span>
+                <h1 class="aaf-page-head__title">Accueils en cours</h1>
+                <p class="aaf-page-head__sub">Qui héberge quel animal, depuis quand et jusqu'à quand, et les accueils en préparation.</p>
+            </div>
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('adoption-request_received', {kind: 'foster', step: 'all'}) }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">Toutes les demandes d'accueil</a>
+            </div>
+        </div>
+
+        <section class="aaf-panel mb-4" aria-labelledby="current-title">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="aaf-panel__title mb-0" id="current-title">{{ ui.icon('home', 18) }} En cours ({{ current|length }})</h2>
+                {% if current|length > 1 %}
+                    <nav class="d-flex gap-1 small" aria-label="Trier les accueils">
+                        Trier par :
+                        {% for key, label in {since: 'ancienneté', animal: 'animal', family: 'famille'} %}
+                            <a href="{{ path('adoption-request_fosters', key == 'since' ? {} : {sort: key}) }}" class="{{ sort == key ? 'fw-bold' : '' }}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>{% if not loop.last %} ·{% endif %}
+                        {% endfor %}
+                    </nav>
+                {% endif %}
+            </div>
+            {% if current is not empty %}
+                <div class="aaf-table-wrap">
+                    <table class="aaf-table">
+                        <thead>
+                            <tr>
+                                <th>Animal</th>
+                                <th>Famille d'accueil</th>
+                                <th>Depuis</th>
+                                <th>Fin prévue</th>
+                                <th>Durée proposée</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for foster in current %}
+                                {% set animal = foster.animal %}
+                                {% set family = foster.adopter %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ path('animal_display', {id: animal.id}) }}" class="d-flex align-items-center gap-2 text-decoration-none">
+                                            <img src="{{ animal_photo(animal) }}" alt="" width="44" height="44" class="rounded object-fit-cover">
+                                            <strong>{{ animal.name }}</strong>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <strong>{{ family.firstName }} {{ family.name }}</strong><br>
+                                        <span class="small"><a href="mailto:{{ family.email }}">{{ family.email }}</a>{% if foster.phone %} · <a href="tel:{{ foster.phone }}">{{ foster.phone }}</a>{% endif %}</span>
+                                    </td>
+                                    <td>
+                                        {{ foster.fosterStartedAt ? foster.fosterStartedAt|date('d/m/Y') : '—' }}<br>
+                                        {% if foster.fosterDays is not null %}<span class="text-muted small">{{ foster.fosterDays }} jour{{ foster.fosterDays > 1 ? 's' }}</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if foster.fosterPlannedEndAt %}
+                                            {{ foster.fosterPlannedEndAt|date('d/m/Y') }}
+                                            {% if foster.fosterPlannedEndAt < date('today') %}<br>{% include 'components/badge.html.twig' with { label: 'Dépassée', tone: 'warning', size: 'sm' } only %}{% endif %}
+                                        {% else %}<span class="text-muted">—</span>{% endif %}
+                                    </td>
+                                    <td>{{ foster.questionnaire.fosterDuration ? foster.questionnaire.fosterDuration.label : '—' }}</td>
+                                    <td><a href="{{ path('adoption-request_display', {id: foster.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--sm" aria-label="Ouvrir l'accueil de {{ animal.name }}">Ouvrir</a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">Aucun animal n'est en famille d'accueil en ce moment.</p>
+            {% endif %}
+        </section>
+
+        <section class="aaf-panel" aria-labelledby="upcoming-title">
+            <h2 class="aaf-panel__title" id="upcoming-title">{{ ui.icon('calendar', 18) }} En préparation ({{ upcoming|length }})</h2>
+            {% if upcoming is not empty %}
+                <div class="aaf-table-wrap">
+                    <table class="aaf-table">
+                        <thead>
+                            <tr><th>Animal</th><th>Famille</th><th>Étape</th><th>Disponible à partir du</th><th>Reçue le</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for foster in upcoming %}
+                                <tr>
+                                    <td><strong>{{ foster.animal.name }}</strong></td>
+                                    <td>{{ foster.adopter.firstName }} {{ foster.adopter.name }}</td>
+                                    <td>{% include 'components/badge.html.twig' with { label: foster.status.label, tone: foster.status.tone, size: 'sm' } only %}</td>
+                                    <td>{{ foster.questionnaire.fosterFrom ? foster.questionnaire.fosterFrom|date('d/m/Y') : '—' }}</td>
+                                    <td>{{ foster.createdAt|date('d/m/Y') }}</td>
+                                    <td><a href="{{ path('adoption-request_display', {id: foster.id}) }}" class="aaf-btn aaf-btn--ghost aaf-btn--sm">Ouvrir</a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">Aucune proposition d'accueil en cours d'étude.</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}
