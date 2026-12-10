@@ -31,6 +31,17 @@
                                     {# Emails: for the admins only, who decide and manage the team (RGPD, #109). #}
                                     <span class="text-muted small">{% if isAdmin %}· <a href="mailto:{{ candidate.email }}">{{ candidate.email }}</a> {% endif %}· le {{ joinRequest.createdAt|date('d/m/Y') }}</span>
                                     {% if joinRequest.message %}<p class="mb-0 mt-2">{{ joinRequest.message|nl2br }}</p>{% endif %}
+                                    {# The application form (#111); the phone number for the admins only. #}
+                                    {% if joinRequest.answers %}
+                                        <dl class="aaf-application mb-0 mt-2">
+                                            {% for answer in joinRequest.answers %}
+                                                {% if answer.label != 'Téléphone' or isAdmin %}
+                                                    <dt class="small text-muted">{{ answer.label }}</dt>
+                                                    <dd class="mb-2">{% if answer.label == 'Téléphone' %}<a href="tel:{{ answer.value|replace({' ': '', '.': ''}) }}">{{ answer.value }}</a>{% else %}{{ answer.value|nl2br }}{% endif %}</dd>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </dl>
+                                    {% endif %}
                                 </div>
                                 {% if isAdmin %}
                                 <div class="d-flex gap-2">
