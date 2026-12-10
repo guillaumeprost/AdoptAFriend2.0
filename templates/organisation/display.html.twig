@@ -20,6 +20,7 @@
                 </span>
                 <div>
                     <h1 class="aaf-orgbanner__name">{{ organisation.name }}</h1>
+                    {% include 'components/recruiting_badge.html.twig' with {organisation: organisation} only %}
                     <p class="aaf-orgbanner__desc">{{ organisation.description }}</p>
                 </div>
                 <div class="aaf-orgbanner__actions">

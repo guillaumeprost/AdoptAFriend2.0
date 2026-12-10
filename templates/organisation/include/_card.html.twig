@@ -9,6 +9,7 @@
     </div>
     <div class="aaf-orgcard__body">
         <h3 class="aaf-orgcard__name">{{ organisation.name }}</h3>
+        {% include 'components/recruiting_badge.html.twig' with {organisation: organisation} only %}
         <p class="aaf-orgcard__desc">{{ organisation.description }}</p>
         <div class="aaf-orgcard__actions">
             <span class="aaf-btn aaf-btn--secondary aaf-btn--sm aaf-btn--pill">Voir son profil</span>
