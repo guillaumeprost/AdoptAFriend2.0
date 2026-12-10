@@ -34,12 +34,16 @@ abstract class AnimalType extends AbstractType
                 'label' => 'Cherche une famille adoptive',
                 'required' => false,
                 'row_attr' => ['class' => 'form-switch'],
-            ])
-            ->add('forFoster', CheckboxType::class, [
+            ]);
+        // Not offered when the association does not place animals in foster families (#125).
+        if ($options['offers_foster']) {
+            $builder->add('forFoster', CheckboxType::class, [
                 'label' => "Cherche une famille d'accueil",
                 'required' => false,
                 'row_attr' => ['class' => 'form-switch'],
-            ])
+            ]);
+        }
+        $builder
             ->add('name', TextType::class, [
                 'label' => 'Nom',
                 'required' => true
@@ -208,7 +212,9 @@ abstract class AnimalType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => Animal::class
+            'data_class' => Animal::class,
+            'offers_foster' => true,
         ]);
+        $resolver->setAllowedTypes('offers_foster', 'bool');
     }
 }

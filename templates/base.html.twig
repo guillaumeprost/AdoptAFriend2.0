@@ -6,6 +6,19 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Adopt A Friend{% endblock %}</title>
 
+        {# Link previews on Facebook, WhatsApp, X… (#76): pages override the share_* blocks. Images must be PNG/JPEG, never SVG. #}
+        {% set share_description %}{% block share_description %}Des centaines de chiens et de chats attendent une famille près de chez toi : adopte ou accueille-les avec les associations de protection animale.{% endblock %}{% endset -%}
+        <meta name="description" content="{{ share_description|trim }}">
+        <meta property="og:site_name" content="Adopt a Friend">
+        <meta property="og:locale" content="fr_FR">
+        <meta property="og:type" content="{% block share_type %}website{% endblock %}">
+        <meta property="og:title" content="{% block share_title %}Adopt a Friend : adopte ou accueille un animal{% endblock %}">
+        <meta property="og:description" content="{{ share_description|trim }}">
+        <meta property="og:url" content="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
+        <meta property="og:image" content="{% block share_image %}{{ absolute_url(asset('images/share-default.png')) }}{% endblock %}">
+        <meta property="og:image:alt" content="{% block share_image_alt %}Adopt a Friend{% endblock %}">
+        <meta name="twitter:card" content="summary_large_image">
+
         {# Favicon emoji 🐾 (SVG en data URL, encodé pour éviter les problèmes d’échappement) #}
         <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ctext y='1.1em' font-size='96'%3E🐾%3C/text%3E%3C/svg%3E">
 
