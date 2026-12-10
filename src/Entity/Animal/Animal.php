@@ -180,7 +180,8 @@ abstract class Animal
     public function isLookingForAFamily(): bool
     {
         // The stored flag: an animal listed for fostering before its association turned it off stays valid.
-        return $this->forAdoption || $this->forFoster;
+        // An adopted animal no longer looks for one (#135).
+        return $this->status === self::STATUS_ADOPTED || $this->forAdoption || $this->forFoster;
     }
 
     /**
