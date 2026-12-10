@@ -40,11 +40,12 @@ class UserController extends AbstractController
         $this->checkUserLogin();
 
         $requests = $this->doctrine->getRepository(AdoptionRequest::class);
-        $openReceived = $requests->findReceivedBy($this->getUser());
-
+        \assert($requests instanceof \App\Repository\AdoptionRequest\AdoptionRequestRepository);
+        $user = $this->getUser();
+        \assert($user instanceof \App\Entity\User);
         return $this->render('user/dashboard.html.twig', [
-            'openReceivedCount' => count($openReceived),
-            'openReceived' => array_slice($openReceived, 0, 5),
+            'openReceivedCount' => $requests->countOpenReceivedBy($user),
+            'openReceived' => $requests->findReceivedBy($user, limit: 5),
             'sent' => array_slice($requests->findSentBy($this->getUser()), 0, 5),
         ]);
     }
