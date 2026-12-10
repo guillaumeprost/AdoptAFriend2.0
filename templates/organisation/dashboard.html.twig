@@ -54,13 +54,14 @@
         </div>
 
         <div class="aaf-panel">
-            <h2 class="aaf-panel__title">{{ ui.icon('paw-print', 18) }} Vos animaux</h2>
-            {% if organisation.activeAnimals|length > 0 %}
+            <h2 class="aaf-panel__title" id="animaux">{{ ui.icon('paw-print', 18) }} Vos animaux ({{ animalsCount }})</h2>
+            {% if animalsCount > 0 %}
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-                    {% for animal in organisation.activeAnimals %}
+                    {% for animal in animals %}
                         <div class="col">{% include 'animal/include/_card.html.twig' %}</div>
                     {% endfor %}
                 </div>
+                {{ include('components/pagination.html.twig', {page: animalsPage, pageCount: animalsPageCount, total: animalsCount, route: 'organisation_dashboard', params: {}, label: 'Pagination des animaux'}) }}
             {% else %}
                 <div class="aaf-empty" style="box-shadow:none;background:var(--bg-sunken)">
                     <div class="aaf-empty__icon">{{ ui.icon('paw-print', 26) }}</div>

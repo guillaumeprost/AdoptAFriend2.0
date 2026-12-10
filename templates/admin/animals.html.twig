@@ -45,5 +45,5 @@
             </tbody>
         </table>
     </div>
-    {{ include('admin/_pagination.html.twig', {route: 'admin_animals', params: {q: q, status: status}|filter(v => v)}) }}
+    {{ include('components/pagination.html.twig', {route: 'admin_animals', params: {q: q, status: status}|filter(v => v)}) }}
 {% endblock %}
