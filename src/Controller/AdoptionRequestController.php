@@ -122,6 +122,35 @@ class AdoptionRequestController extends AbstractController
         ]);
     }
 
+    /** The association's fosters: in progress, and those being prepared (#120). */
+    #[Route('/fosters', name: 'fosters')]
+    public function fosters(Request $request, #[CurrentUser] User $user): Response
+    {
+        $all = $this->requests->findFostersReceivedBy($user);
+        $current = array_values(array_filter($all, fn (AdoptionRequest $r) => $r->status === AdoptionRequestStatus::Fostering));
+        $sort = $request->query->getString('sort');
+        if ($sort === 'animal') {
+            usort($current, fn (AdoptionRequest $a, AdoptionRequest $b) => strcasecmp($a->getAnimal()->getName(), $b->getAnimal()->getName()));
+        } elseif ($sort === 'family') {
+            usort($current, fn (AdoptionRequest $a, AdoptionRequest $b) => strcasecmp($a->getAdopter()->name . $a->getAdopter()->firstName, $b->getAdopter()->name . $b->getAdopter()->firstName));
+        }
+
+        return $this->render('adoption-request/fosters.html.twig', [
+            'current' => $current,
+            'upcoming' => array_values(array_filter($all, fn (AdoptionRequest $r) => $r->status !== AdoptionRequestStatus::Fostering)),
+            'sort' => in_array($sort, ['animal', 'family'], true) ? $sort : 'since',
+        ]);
+    }
+
+    /** The foster family's own fosters (#120). */
+    #[Route('/my-fosters', name: 'my_fosters')]
+    public function myFosters(#[CurrentUser] User $user): Response
+    {
+        return $this->render('adoption-request/my_fosters.html.twig', [
+            'fosters' => $this->requests->findFostersSentBy($user),
+        ]);
+    }
+
     /** Work view of the requests the user receives, for their animals or their organisation's. */
     #[Route('/received', name: 'received')]
     public function received(Request $request, #[CurrentUser] User $user): Response
