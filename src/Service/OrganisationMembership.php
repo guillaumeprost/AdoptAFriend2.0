@@ -22,7 +22,8 @@ final class OrganisationMembership
     ) {
     }
 
-    public function request(User $user, Organisation $organisation, ?string $message): MembershipRequest
+    /** @param list<array{label: string, value: string}>|null $answers the application form (#111) */
+    public function request(User $user, Organisation $organisation, ?string $message, ?array $answers = null): MembershipRequest
     {
         if ($user->getOrganisation() !== null) {
             throw new \DomainException($user->getOrganisation() === $organisation
@@ -34,7 +35,10 @@ final class OrganisationMembership
         }
 
         $message = $message !== null ? trim($message) : null;
-        $request = new MembershipRequest($organisation, $user, $message === '' ? null : $message);
+        if (!$user->isVerified) {
+            throw new \DomainException('Confirme d\'abord ton adresse e-mail : le lien t\'a été envoyé à ' . $user->email . '.');
+        }
+        $request = new MembershipRequest($organisation, $user, $message === '' ? null : $message, $answers);
         $this->em->persist($request);
         $this->em->flush();
 

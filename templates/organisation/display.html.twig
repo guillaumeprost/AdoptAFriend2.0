@@ -4,7 +4,8 @@
 
 {% block content %}
     {% set isMember = is_granted('ORGANISATION_EDIT', organisation) %}
-    {% set canJoin = app.user and app.user.organisation == null %}
+    {# Visitors see it too: the application page asks them to log in (#111). #}
+    {% set canJoin = not app.user or app.user.organisation == null %}
     {% set banner = organisation_banner(organisation) %}
     {# The association's color (organisation_theme: CSS variables, readable whatever the color). #}
     {% set theme = organisation_theme(organisation) %}
@@ -29,7 +30,7 @@
                             <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill">Annuler ma demande</button>
                         </form>
                     {% elseif canJoin %}
-                        <a href="#rejoindre" class="aaf-btn aaf-btn--primary aaf-btn--pill">Rejoindre l'association</a>
+                        <a href="{{ path('organisation_join', {id: organisation.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">Rejoindre l'association</a>
                     {% endif %}
                     {% if isMember %}
                         <a href="{{ path('organisation_update', {id: organisation.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--pill">
@@ -44,20 +45,6 @@
             </div>
         </div>
 
-        {% if canJoin and not myJoinRequest %}
-            <section id="rejoindre" class="aaf-panel aaf-form mt-4" aria-labelledby="rejoindre-titre">
-                <h2 id="rejoindre-titre" class="aaf-panel__title">Rejoindre {{ organisation.name }}</h2>
-                <p class="text-muted">Ta demande sera examinée par un membre de l'association. Une fois acceptée, tu pourras gérer ses animaux et ses demandes d'adoption.</p>
-                <form method="post" action="{{ path('organisation_join', {id: organisation.id}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\MembershipController::CSRF_ID')) }}">
-                    <label class="aaf-field">
-                        <span class="aaf-field__label">Un mot pour te présenter (facultatif)</span>
-                        <textarea name="message" class="aaf-input" rows="3" maxlength="1000" placeholder="Ex. : bénévole au refuge depuis 2 ans, je m'occupe des promenades."></textarea>
-                    </label>
-                    <button type="submit" class="aaf-btn aaf-btn--primary mt-3">Envoyer ma demande d'adhésion</button>
-                </form>
-            </section>
-        {% endif %}
 
         <div class="aaf-page-head mt-5 mb-4">
             <div>

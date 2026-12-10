@@ -1,0 +1,63 @@
+{# Asking to join an association (#111): a considered step, on its own page. #}
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Rejoindre {{ organisation.name }} • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page" style="max-width: 860px">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Devenir bénévole</span>
+                <h1 class="aaf-page-head__title">Rejoindre {{ organisation.name }}</h1>
+                <p class="aaf-page-head__sub">Ta demande sera examinée par un administrateur de l'association, qui pourra te contacter avant de répondre.</p>
+            </div>
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('organisation_display', {id: organisation.id}) }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('arrow-left', 16) }} Retour à l'association</a>
+            </div>
+        </div>
+
+        <section class="aaf-panel mb-4" aria-labelledby="role-title">
+            <h2 class="aaf-panel__title" id="role-title">{{ ui.icon('users', 18) }} Le rôle d'un bénévole</h2>
+            <p>En rejoignant l'association, tu fais partie de son équipe sur Adopt a Friend. Tu pourras :</p>
+            <ul>
+                <li><strong>gérer ses animaux</strong> : publier et mettre à jour leurs annonces ;</li>
+                <li><strong>traiter les demandes</strong> d'adoption et d'accueil : échanger avec les familles, les faire avancer.</li>
+            </ul>
+            <p class="mb-2">Cela implique de :</p>
+            <ul class="mb-0">
+                <li>respecter la <strong>confidentialité</strong> des adoptants : leurs coordonnées et leurs réponses ne servent qu'à l'adoption, jamais ailleurs ;</li>
+                <li>agir <strong>au nom de l'association</strong> et suivre ses règles (visites, contrats, frais) ;</li>
+                <li>être <strong>régulier</strong> et prévenir l'association quand tu n'es plus disponible.</li>
+            </ul>
+        </section>
+
+        {% if not app.user.isVerified %}
+            <div class="aaf-panel" role="status">
+                <h2 class="aaf-panel__title">{{ ui.icon('mail', 18) }} Confirme d'abord ton adresse e-mail</h2>
+                <p>Pour envoyer une demande d'adhésion, ton compte doit être vérifié. Clique sur le lien envoyé à <strong>{{ app.user.email }}</strong>, puis reviens sur cette page.</p>
+                <form method="post" action="{{ path('verify_email_resend') }}" class="m-0">
+                    <input type="hidden" name="_token" value="{{ csrf_token('verify-email-resend') }}">
+                    <button type="submit" class="aaf-btn aaf-btn--primary">Renvoyer le lien de confirmation</button>
+                </form>
+            </div>
+        {% else %}
+            <section class="aaf-panel aaf-form" aria-labelledby="application-title">
+                <h2 class="aaf-panel__title" id="application-title">{{ ui.icon('clipboard-list', 18) }} Ta demande</h2>
+                <p class="text-muted small">Toutes les questions sont obligatoires.</p>
+                {{ form_start(form) }}
+                {{ form_row(form.motivation) }}
+                {{ form_row(form.availability) }}
+                {{ form_row(form.experience) }}
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(form.area) }}</div>
+                    <div class="col-md-6">{{ form_row(form.phone) }}</div>
+                </div>
+                {{ form_row(form.canTravel) }}
+                <div class="mt-3">{{ form_row(form.commitment) }}</div>
+                <button type="submit" class="aaf-btn aaf-btn--primary mt-2">Envoyer ma demande d'adhésion</button>
+                {{ form_end(form) }}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}
