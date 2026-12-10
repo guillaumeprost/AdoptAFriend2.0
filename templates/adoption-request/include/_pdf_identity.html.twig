@@ -1,0 +1,4 @@
+{# The adopter's address and checked identity document, pre-filled when known (#133). Params: request, addressLabel? #}
+{% set a = request.adopterAddress %}
+<tr><td class="k">{{ addressLabel|default('Adresse') }}</td><td>{% if request.hasAdopterAddress %}{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}, {{ a.postalCode }} {{ a.city }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
+<tr><td class="k">Pièce d'identité</td><td>{% if request.identityDocument %}{{ request.identityDocument.label }}, présentée à l'association le {{ request.identityCheckedAt|date('d/m/Y') }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>

@@ -9,7 +9,7 @@
     {% include 'adoption-request/include/_pdf_style.html.twig' %}
 </head>
 <body>
-    <div class="footer">Convention d'accueil – {{ animal.name }} – demande n° {{ request.id }} – générée le {{ date|date('d/m/Y') }} via Adopt a Friend</div>
+    <div class="footer">Convention d'accueil – {{ animal.name }} – demande n° {{ request.id }} – {% if version %}version {{ version }} – {% endif %}générée le {{ date|date('d/m/Y') }} via Adopt a Friend</div>
 
     <h1>Convention de famille d'accueil</h1>
     <p class="sub">Entre {{ giver }} et {{ family.firstName }} {{ family.name }}</p>
@@ -32,7 +32,7 @@
         <tr><td class="k">Nom et prénom</td><td>{{ family.name }} {{ family.firstName }}</td></tr>
         <tr><td class="k">E-mail</td><td>{{ family.email }}</td></tr>
         <tr><td class="k">Téléphone</td><td>{% if q.phone %}{{ q.phone }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
-        <tr><td class="k">Adresse de l'accueil</td><td><span class="blank">&nbsp;</span></td></tr>
+        {% include 'adoption-request/include/_pdf_identity.html.twig' with { request: request, addressLabel: 'Adresse de l\'accueil' } only %}
     </table>
 
     <h2>3. L'animal</h2>
@@ -73,7 +73,7 @@
         <p><em>{{ organisation.signature|nl2br }}</em></p>
     {% endif %}
 
-    <p>Fait en deux exemplaires, le <span class="blank" style="min-width: 90pt">&nbsp;</span> à <span class="blank" style="min-width: 120pt">&nbsp;</span></p>
+    {% include 'adoption-request/include/_pdf_place.html.twig' with { date: date, place: place } only %}
 
     <table class="sign">
         <tr>

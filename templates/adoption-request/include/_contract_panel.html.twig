@@ -1,0 +1,88 @@
+{# Frozen contract, adopter's agreement and missing details (#133).
+   Params: adoptionRequest, contract (latest ContractSnapshot or null), isManager, isAdopter, identityDocuments #}
+{% import 'components/icon.html.twig' as ui %}
+{% set title = adoptionRequest.foster ? 'Convention d\'accueil' : 'Contrat d\'adoption' %}
+{% set title = contract ? contract.title : title %}
+{% set token = csrf_token('contract-' ~ adoptionRequest.id) %}
+<section class="aaf-panel" aria-labelledby="contract-title">
+    <h2 class="aaf-panel__title" id="contract-title">{{ ui.icon('clipboard-list', 18) }} {{ title }}</h2>
+    {% if contract %}
+        <p class="mb-2">
+            <a href="{{ path('adoption-request_contract', {id: adoptionRequest.id}) }}">Version {{ contract.version }}</a>,
+            figée le {{ contract.createdAt|date('d/m/Y à H\\hi') }}.
+            {% if contract.agreedAt %}
+                {% include 'components/badge.html.twig' with { label: 'Acceptée en ligne', tone: 'success', size: 'sm' } only %}
+                <span class="small text-muted">par {{ adoptionRequest.adopter.firstName }} {{ adoptionRequest.adopter.name }} le {{ contract.agreedAt|date('d/m/Y à H\\hi') }}</span>
+            {% else %}
+                {% include 'components/badge.html.twig' with { label: isAdopter ? 'En attente de ton accord' : 'En attente de l\'accord de l\'adoptant', tone: 'warning', size: 'sm' } only %}
+            {% endif %}
+        </p>
+    {% else %}
+        <p class="small text-muted mb-2">Le document sera figé à son premier téléchargement.</p>
+    {% endif %}
+
+    {% if isAdopter %}
+        {% if not adoptionRequest.hasAdopterAddress %}
+            <p class="small mb-2">Pour compléter le document, indique ton adresse postale. Elle n'est visible que de l'association.</p>
+        {% endif %}
+        <details{{ not adoptionRequest.hasAdopterAddress ? ' open' }} class="mb-3">
+            <summary class="small">{{ adoptionRequest.hasAdopterAddress ? 'Modifier mon adresse' : 'Mon adresse' }}</summary>
+            {% set a = adoptionRequest.adopterAddress %}
+            <form method="post" action="{{ path('adoption-request_contract_address', {id: adoptionRequest.id}) }}" class="mt-2">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <div class="mb-2"><label class="form-label small mb-1" for="contract-line1">Adresse</label><input class="form-control form-control-sm" id="contract-line1" name="line1" value="{{ a.line1 }}" maxlength="150" required autocomplete="address-line1"></div>
+                <div class="mb-2"><label class="form-label small mb-1" for="contract-line2">Complément <span class="text-muted">(facultatif)</span></label><input class="form-control form-control-sm" id="contract-line2" name="line2" value="{{ a.line2 }}" maxlength="150" autocomplete="address-line2"></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small mb-1" for="contract-postal">Code postal</label><input class="form-control form-control-sm" id="contract-postal" name="postalCode" value="{{ a.postalCode }}" maxlength="32" required autocomplete="postal-code"></div>
+                    <div class="col-8"><label class="form-label small mb-1" for="contract-city">Ville</label><input class="form-control form-control-sm" id="contract-city" name="city" value="{{ a.city }}" maxlength="150" required autocomplete="address-level2"></div>
+                </div>
+                <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm">Enregistrer mon adresse</button>
+            </form>
+        </details>
+        {% if contract and not contract.agreedAt and adoptionRequest.hasAdopterAddress %}
+            <form method="post" action="{{ path('adoption-request_contract_agree', {id: adoptionRequest.id}) }}">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="version" value="{{ contract.version }}">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="contract-commitment" name="commitment" value="1" required>
+                    <label class="form-check-label small" for="contract-commitment">J'ai lu la <a href="{{ path('adoption-request_contract', {id: adoptionRequest.id}) }}">version {{ contract.version }} du document</a> et je m'engage à en respecter les clauses.</label>
+                </div>
+                <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--sm">Je m'engage</button>
+                <p class="small text-muted mt-2 mb-0">Ton accord est horodaté et conservé avec cette version. La signature manuscrite reste prévue lors de la remise de l'animal.</p>
+            </form>
+        {% endif %}
+    {% endif %}
+
+    {% if isManager %}
+        <form method="post" action="{{ path('adoption-request_contract_identity', {id: adoptionRequest.id}) }}" class="d-flex flex-wrap align-items-end gap-2 mb-2">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <div>
+                <label for="contract-identity" class="form-label small mb-1">Pièce d'identité vérifiée</label>
+                <select id="contract-identity" name="document" class="form-select form-select-sm">
+                    <option value="">Pas encore vérifiée</option>
+                    {% for document in identityDocuments %}
+                        <option value="{{ document.value }}"{{ adoptionRequest.identityDocument == document ? ' selected' }}>{{ document.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm">Enregistrer</button>
+        </form>
+        <p class="small text-muted mb-2">Seul le type de pièce est noté, jamais son numéro.{% if not adoptionRequest.hasAdopterAddress %} L'adoptant n'a pas encore indiqué son adresse.{% endif %}</p>
+        <form method="post" action="{{ path('adoption-request_contract_refresh', {id: adoptionRequest.id}) }}">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <button type="submit" class="aaf-btn aaf-btn--ghost aaf-btn--sm">Générer une nouvelle version</button>
+        </form>
+    {% endif %}
+
+    {% set older = adoptionRequest.contracts|filter(c => contract and c.version != contract.version)|reverse %}
+    {% if older|length > 0 %}
+        <details class="mt-3">
+            <summary class="small">Versions précédentes ({{ older|length }})</summary>
+            <ul class="small mb-0 mt-2">
+                {% for c in older %}
+                    <li><a href="{{ path('adoption-request_contract_version', {id: adoptionRequest.id, version: c.version}) }}">{{ c.title }}, version {{ c.version }}</a> du {{ c.createdAt|date('d/m/Y') }}{% if c.agreedAt %} · acceptée le {{ c.agreedAt|date('d/m/Y') }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+</section>

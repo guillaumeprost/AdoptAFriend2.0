@@ -3,6 +3,9 @@
 namespace App\Controller;
 
 use App\Contract\AdoptionContract;
+use App\Entity\ValueObject\Address;
+use App\Entity\AdoptionRequest\IdentityDocument;
+use App\Contract\ContractArchive;
 use App\Entity\AdoptionForm\FormKind;
 use App\Form\Type\AdoptionRequest\CustomDemandType;
 use App\Repository\AdoptionFormRepository;
@@ -183,20 +186,102 @@ class AdoptionRequestController extends AbstractController
         return $this->redirectToRoute('adoption-request_received', ['animal' => $animal->getId(), 'step' => ReceivedRequestsFilter::ALL]);
     }
 
-    /** The pre-filled adoption contract (#44), for the association and the adopter once the request is accepted. */
+    /**
+     * The adoption contract (#44) or foster agreement (#122), for the association and the
+     * adopter once available: its latest frozen version (#133), or an older one.
+     */
     #[Route('/{id}/contract', name: 'contract', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Route('/{id}/contract/v{version}', name: 'contract_version', requirements: ['id' => '\d+', 'version' => '\d+'], methods: ['GET'])]
     #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
-    public function contract(AdoptionRequest $adoptionRequest, AdoptionContract $contract): Response
+    public function contract(AdoptionRequest $adoptionRequest, ContractArchive $archive, #[CurrentUser] User $user, ?int $version = null): Response
     {
-        if (!AdoptionContract::isAvailable($adoptionRequest)) {
-            throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée, la convention d\'accueil pendant l\'accueil.');
+        if ($version === null) {
+            if (!AdoptionContract::isAvailable($adoptionRequest)) {
+                throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée, la convention d\'accueil pendant l\'accueil.');
+            }
+            $snapshot = $archive->current($adoptionRequest, $user);
+        } else {
+            $snapshot = $adoptionRequest->getContracts()->findFirst(fn ($key, $contract) => $contract->version === $version)
+                ?? throw $this->createNotFoundException('Cette version du contrat n\'existe pas.');
         }
 
-        return new Response($contract->pdf($adoptionRequest), 200, [
+        $filename = preg_replace('/\.pdf$/', sprintf('-v%d.pdf', $snapshot->version), AdoptionContract::filename($adoptionRequest));
+
+        return new Response($archive->content($snapshot), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, AdoptionContract::filename($adoptionRequest)),
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, (string) $filename),
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /** The adopter gives their address for the contract (#133). */
+    #[Route('/{id}/contract/address', name: 'contract_address', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
+    public function contractAddress(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->contractAction($adoptionRequest, $request, function () use ($adoptionRequest, $request, $user) {
+            $address = new Address();
+            foreach (['line1', 'line2', 'postalCode', 'city'] as $field) {
+                $address->$field = mb_substr($request->getPayload()->getString($field), 0, $field === 'postalCode' ? 32 : 150);
+            }
+            $snapshot = $this->workflow->giveAddress($adoptionRequest, $address, $user);
+
+            return sprintf('Adresse enregistrée : la version %d du contrat la contient. Relis-la avant de t\'engager.', $snapshot->version);
+        });
+    }
+
+    /** The association notes the identity document it checked (#133). */
+    #[Route('/{id}/contract/identity', name: 'contract_identity', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::MANAGE, subject: 'adoptionRequest')]
+    public function contractIdentity(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->contractAction($adoptionRequest, $request, function () use ($adoptionRequest, $request, $user) {
+            $value = $request->getPayload()->getString('document');
+            $document = $value === '' ? null : (IdentityDocument::tryFrom($value) ?? throw new \DomainException('Choisis un type de pièce d\'identité.'));
+            $snapshot = $this->workflow->checkIdentity($adoptionRequest, $document, $user);
+
+            return $document !== null
+                ? sprintf('Pièce d\'identité notée (%s) : version %d du contrat.', $document->label(), $snapshot->version)
+                : sprintf('Pièce d\'identité retirée : version %d du contrat.', $snapshot->version);
+        });
+    }
+
+    /** The association regenerates the contract (#133). */
+    #[Route('/{id}/contract/refresh', name: 'contract_refresh', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::MANAGE, subject: 'adoptionRequest')]
+    public function contractRefresh(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->contractAction($adoptionRequest, $request, fn () => sprintf('Version %d du contrat générée avec les informations actuelles.', $this->workflow->refreshContract($adoptionRequest, $user)->version));
+    }
+
+    /** The adopter agrees online to the latest version (#133). */
+    #[Route('/{id}/contract/agree', name: 'contract_agree', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
+    public function contractAgree(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
+    {
+        return $this->contractAction($adoptionRequest, $request, function () use ($adoptionRequest, $request, $user) {
+            if (!$request->getPayload()->getBoolean('commitment')) {
+                throw new \DomainException('Coche la case pour confirmer ton engagement.');
+            }
+            $snapshot = $this->workflow->agreeToContract($adoptionRequest, $request->getPayload()->getInt('version'), $user, (string) $request->getClientIp());
+
+            return sprintf('Merci ! Ton accord sur la version %d est enregistré.', $snapshot->version);
+        });
+    }
+
+    /** @param callable(): string $action returns the success message, throws \DomainException otherwise */
+    private function contractAction(AdoptionRequest $adoptionRequest, Request $request, callable $action): Response
+    {
+        if (!$this->isCsrfTokenValid('contract-' . $adoptionRequest->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+        try {
+            $this->addFlash('success', $action());
+        } catch (\DomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirect($this->generateUrl('adoption-request_display', ['id' => $adoptionRequest->getId()]) . '#contract-title');
     }
 
     #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]
@@ -224,6 +309,8 @@ class AdoptionRequestController extends AbstractController
             'adoptionRequest' => $adoptionRequest,
             'isManager' => $isManager,
             'waitingList' => $this->workflow->waitingList($adoptionRequest->getAnimal()),
+            'contract' => AdoptionContract::isAvailable($adoptionRequest) ? $adoptionRequest->latestContract(AdoptionContract::title($adoptionRequest)) : null,
+            'identityDocuments' => IdentityDocument::cases(),
             'acceptedElsewhere' => $isManager ? $this->workflow->acceptedElsewhere($adoptionRequest) : null,
             'timeline' => $this->timeline($adoptionRequest, $isManager),
             'commentForm' => $commentForm,

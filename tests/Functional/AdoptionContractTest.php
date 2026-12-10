@@ -66,7 +66,7 @@ final class AdoptionContractTest extends DatabaseWebTestCase
             $this->client->click($crawler->selectLink('Contrat d\'adoption (PDF)')->link());
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('Content-Type', 'application/pdf');
-            self::assertStringContainsString('attachment; filename=contrat-adoption-rex-' . $request->getId() . '.pdf', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+            self::assertStringContainsString('attachment; filename=contrat-adoption-rex-' . $request->getId() . '-v1.pdf', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
             self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
         }
     }
@@ -108,7 +108,7 @@ final class AdoptionContractTest extends DatabaseWebTestCase
             self::assertCount(0, $crawler->selectLink('Contrat d\'adoption (PDF)'));
             $this->client->click($crawler->selectLink('Convention d\'accueil (PDF)')->link());
             self::assertResponseHeaderSame('Content-Type', 'application/pdf');
-            self::assertStringContainsString('filename=convention-accueil-rex-' . $foster->getId() . '.pdf', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+            self::assertStringContainsString('filename=convention-accueil-rex-' . $foster->getId() . '-v1.pdf', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
         }
 
         $html = static::getContainer()->get(AdoptionContract::class)->html($foster, new \DateTimeImmutable('2026-12-09'));
