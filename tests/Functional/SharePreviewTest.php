@@ -57,7 +57,7 @@ final class SharePreviewTest extends DatabaseWebTestCase
         $this->shelter->setImages(['banner.jpg']);
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSame('Refuge des Collines', $this->meta($crawler, 'og:title'));
         self::assertSame('Nous recueillons les chiens abandonnés.', $this->meta($crawler, 'og:description'));
         self::assertSame('http://localhost/upload/organisation/images/banner.jpg', $this->meta($crawler, 'og:image'));
@@ -65,7 +65,7 @@ final class SharePreviewTest extends DatabaseWebTestCase
         $this->shelter->setImages([]);
         $this->shelter->setDescription(str_repeat('Un refuge. ', 40));
         $this->em->flush();
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSame('http://localhost/images/share-default.png', $this->meta($crawler, 'og:image'));
         self::assertLessThanOrEqual(200, mb_strlen($this->meta($crawler, 'og:description')));
         self::assertStringEndsWith('…', $this->meta($crawler, 'og:description'));

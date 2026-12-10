@@ -170,7 +170,7 @@
                         {% if animal.organisation %}
                             <span class="aaf-meta__row" aria-label="Proposé par une association">{{ ui.icon('home', 18) }}
                                 <span class="badge bg-primary-subtle text-primary-emphasis">Association</span>
-                                <a href="{{ path('organisation_display', {id: animal.organisation.id}) }}">{{ animal.organisation.name }}</a>
+                                <a href="{{ path('organisation_display', {slug: animal.organisation.slug}) }}">{{ animal.organisation.name }}</a>
                             </span>
                         {% else %}
                             <span class="aaf-meta__row" aria-label="Proposé par un particulier">{{ ui.icon('users', 18) }}
@@ -239,7 +239,7 @@
             <section class="mt-5" aria-labelledby="other-animals-title">
                 <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
                     <h2 id="other-animals-title" class="aaf-panel__title mb-0">D'autres animaux de {{ animal.organisation.name }}</h2>
-                    <a href="{{ path('organisation_display', {id: animal.organisation.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill">Voir l'association</a>
+                    <a href="{{ path('organisation_display', {slug: animal.organisation.slug}) }}" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill">Voir l'association</a>
                 </div>
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
                     {% for otherAnimal in otherAnimals %}

@@ -14,7 +14,7 @@
             <tbody>
             {% for organisation in items %}
                 <tr>
-                    <td><a href="{{ path('organisation_display', {id: organisation.id}) }}">{{ organisation.name }}</a></td>
+                    <td><a href="{{ path('organisation_display', {slug: organisation.slug}) }}">{{ organisation.name }}</a></td>
                     <td>
                         {{ organisation.users|length }}
                         {% if organisation.users is not empty %}

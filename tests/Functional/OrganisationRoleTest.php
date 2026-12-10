@@ -83,7 +83,7 @@ final class OrganisationRoleTest extends DatabaseWebTestCase
 
         $this->client->request('GET', '/organisation/update/' . $this->shelter->getId());
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSelectorNotExists('a[href$="/organisation/update/' . $this->shelter->getId() . '"]');
 
         // The team page is readable, without the admin buttons.

@@ -39,7 +39,7 @@ final class DefaultPhotoTest extends DatabaseWebTestCase
         $organisation = $this->createOrganisation('Refuge Sans Image');
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/organisation/' . $organisation->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $organisation->slug);
         self::assertStringEndsWith('/images/defaults/organisation-banner.svg', (string) $crawler->filter('.aaf-orgbanner__img')->attr('src'));
         self::assertStringEndsWith('/images/defaults/organisation-logo.svg', (string) $crawler->filter('.aaf-orgbanner__logo img')->attr('src'));
     }

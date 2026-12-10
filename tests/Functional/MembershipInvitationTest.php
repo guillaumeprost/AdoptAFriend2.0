@@ -42,7 +42,7 @@ final class MembershipInvitationTest extends DatabaseWebTestCase
         $candidate = $this->createUser('candidate');
         $this->em->flush();
         $this->client->loginUser($candidate);
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertCount(0, $crawler->selectLink('Rejoindre l\'association'));
         self::assertSelectorTextContains('.aaf-orgbanner', 'Recrute sur invitation');
         $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');

@@ -36,7 +36,7 @@ final class ReportController extends AbstractController
     public function organisation(Organisation $organisation, Request $request): Response
     {
         return $this->report($request, Report::ofOrganisation($organisation, $this->currentUser()), $organisation->getName(),
-            $this->generateUrl('organisation_display', ['id' => $organisation->getId()]));
+            $this->generateUrl('organisation_display', ['slug' => $organisation->slug]));
     }
 
     private function report(Request $request, Report $report, string $targetName, string $backUrl): Response

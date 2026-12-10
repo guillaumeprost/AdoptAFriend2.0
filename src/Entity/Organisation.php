@@ -14,14 +14,31 @@ use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\OneToMany;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use App\Traits\Entity as EntityTraits;
 
 #[ORM\Entity(repositoryClass: OrganisationRepository::class)]
+#[UniqueEntity('slug', message: 'Cette adresse est déjà prise par une autre association.')]
 class Organisation
 {
     use EntityTraits\IdTrait;
     use EntityTraits\DescriptionTrait;
     use TimestampableEntity;
+
+    /**
+     * Readable address of the public page, /organisation/{slug} (#71). Given from the
+     * name on creation (OrganisationSlugger), editable by the association's admins.
+     */
+    #[Column(length: 80, unique: true)]
+    #[Assert\Length(min: 3, max: 80)]
+    #[Assert\Regex(pattern: '/^(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/', message: 'Lettres minuscules sans accent, chiffres et tirets seulement (ex. les-amis-des-chats).')]
+    public ?string $slug = null;
+
+    /** @var list<string> earlier slugs, still redirected to the current one */
+    #[Column(type: 'json', options: ['default' => '[]'])]
+    public private(set) array $formerSlugs = [];
 
     #[Column(nullable:false)]
     private string $name;
@@ -268,5 +285,22 @@ class Organisation
         $this->users->removeElement($user);
         $user->setOrganisation(null);
         return $this;
+    }
+
+    /** Keeps the slug the page had, so links already shared keep working (#71). */
+    public function rememberSlug(string $former): void
+    {
+        if ($former !== $this->slug && !in_array($former, $this->formerSlugs, true)) {
+            $this->formerSlugs[] = $former;
+        }
+        $this->formerSlugs = array_values(array_diff($this->formerSlugs, [(string) $this->slug]));
+    }
+
+    #[Assert\Callback]
+    public function validateSlug(ExecutionContextInterface $context): void
+    {
+        if ($this->slug !== null && in_array($this->slug, \App\Service\OrganisationSlugger::RESERVED, true)) {
+            $context->buildViolation('Cette adresse est réservée par le site : choisis-en une autre.')->atPath('slug')->addViolation();
+        }
     }
 }

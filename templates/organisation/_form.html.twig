@@ -24,6 +24,7 @@
             </div>
 
             {{ form_row(form.name) }}
+            {% if form.slug is defined %}{{ form_row(form.slug) }}{% endif %}
             {{ form_row(form.description) }}
             <div class="aaf-color-field">
                 {{ form_row(form.useColor) }}

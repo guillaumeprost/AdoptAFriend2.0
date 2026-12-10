@@ -31,7 +31,7 @@
                                     {% include 'components/badge.html.twig' with { label: foster.status.label, tone: foster.status.tone, size: 'sm' } only %}
                                 </div>
                                 <p class="mb-1 mt-1">
-                                    {% if association %}Avec <a href="{{ path('organisation_display', {id: association.id}) }}">{{ association.name }}</a>{% else %}Avec {{ animal.manager.firstName }} {{ animal.manager.name }}{% endif %}
+                                    {% if association %}Avec <a href="{{ path('organisation_display', {slug: association.slug}) }}">{{ association.name }}</a>{% else %}Avec {{ animal.manager.firstName }} {{ animal.manager.name }}{% endif %}
                                 </p>
                                 {% if foster.fosterStartedAt %}
                                     <p class="text-muted small mb-0">
