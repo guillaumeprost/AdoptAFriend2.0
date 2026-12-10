@@ -1,0 +1,20 @@
+{# Share buttons (#77): plain share links, no third-party script nor tracker.
+   Params: url (absolute), text (the message), title (subject of the email / native share) #}
+{% set enc_url = url|url_encode %}
+{% set message = text ~ ' ' ~ url %}
+<div class="aaf-share d-flex flex-wrap align-items-center gap-2" data-controller="share"
+     data-share-url-value="{{ url }}" data-share-text-value="{{ text }}" data-share-title-value="{{ title }}"
+     role="group" aria-label="Partager cette page">
+    <span class="small text-muted me-1">Partager</span>
+    <button type="button" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" hidden data-share-target="native" data-action="share#native">
+        <i class="fas fa-share-nodes me-1" aria-hidden="true"></i>Partager…
+    </button>
+    <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="https://www.facebook.com/sharer/sharer.php?u={{ enc_url }}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur Facebook (nouvel onglet)"><i class="fab fa-facebook" aria-hidden="true"></i><span> Facebook</span></a>
+    <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="https://wa.me/?text={{ message|url_encode }}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur WhatsApp (nouvel onglet)"><i class="fab fa-whatsapp" aria-hidden="true"></i><span> WhatsApp</span></a>
+    <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="https://x.com/intent/post?text={{ text|url_encode }}&amp;url={{ enc_url }}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur X (nouvel onglet)"><span>X</span></a>
+    <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="mailto:?subject={{ title|url_encode }}&amp;body={{ message|url_encode }}" aria-label="Partager par e-mail"><i class="fas fa-envelope" aria-hidden="true"></i><span> E-mail</span></a>
+    <button type="button" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" data-action="share#copy" data-share-target="copy">
+        <i class="fas fa-link me-1" aria-hidden="true"></i><span data-share-target="copyLabel">Copier le lien</span>
+    </button>
+    <span class="visually-hidden" role="status" aria-live="polite" data-share-target="status"></span>
+</div>

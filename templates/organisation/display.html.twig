@@ -63,6 +63,14 @@
             </div>
         </div>
 
+        {# Share (#77) #}
+        <div class="mt-3">
+            {% include 'components/share_buttons.html.twig' with {
+                url: url('organisation_display', {slug: organisation.slug}),
+                text: organisation.name ~ ' sur Adopt a Friend : ses animaux à adopter et comment l\'aider.',
+                title: organisation.name ~ ' – Adopt a Friend',
+            } only %}
+        </div>
 
         {# Showcase (#69): presentation and public contact, each part only when filled. #}
         {% set address = organisation.address %}

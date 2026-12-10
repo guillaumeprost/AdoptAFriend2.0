@@ -62,3 +62,15 @@ test('le visiteur filtre les annonces des associations et des particuliers (#11)
   await page.getByRole('link', { name: /Rex/ }).first().click();
   await expect(page.getByLabel('Proposé par une association')).toContainText(SHELTER);
 });
+
+test('partage une fiche : liens des réseaux et « Copier le lien » (#77)', async ({ page, context, baseURL }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
+  await page.goto('/animal/search');
+  await page.getByRole('link', { name: /Rex/ }).first().click();
+
+  const share = page.getByRole('group', { name: 'Partager cette page' });
+  await expect(share.getByRole('link', { name: /Partager sur WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=Rex/);
+  await share.getByRole('button', { name: 'Copier le lien' }).click();
+  await expect(share.getByRole('status')).toHaveText('Lien copié !');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+});
