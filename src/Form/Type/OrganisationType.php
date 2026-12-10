@@ -121,6 +121,12 @@ class OrganisationType extends AbstractType
                 'attr' => ['rows' => 3, 'maxlength' => 1000, 'placeholder' => "Ex. Mercredi et samedi, 14 h – 18 h\nSur rendez-vous en semaine"],
                 'constraints' => [new Length(max: 1000)],
             ])
+            ->add('offersFoster', CheckboxType::class, [
+                'label' => 'Nous proposons l\'accueil en famille d\'accueil',
+                'required' => false,
+                'row_attr' => ['class' => 'form-switch'],
+                'help' => 'Décoché, tes annonces ne proposent plus l\'accueil : ni case « Famille d\'accueil », ni bouton « Proposer un accueil ». Les accueils en cours continuent.',
+            ])
             ->add('signature', TextareaType::class, [
                 'label' => 'Signature des contrats',
                 'required' => false,

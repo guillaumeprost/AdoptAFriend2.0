@@ -85,6 +85,11 @@
             {{ form_row(form.openingHours) }}
         </section>
 
+        <section class="aaf-panel" aria-labelledby="org-foster">
+            <h2 class="aaf-panel__title" id="org-foster">{{ ui.icon('home', 18) }} Familles d'accueil</h2>
+            {{ form_row(form.offersFoster) }}
+        </section>
+
         <section class="aaf-panel" aria-labelledby="org-contract">
             <h2 class="aaf-panel__title" id="org-contract">{{ ui.icon('clipboard-list', 18) }} Contrats d'adoption</h2>
             {{ form_row(form.signature) }}

@@ -2,6 +2,19 @@
 
 {% block title %}{{ organisation.name }} • Adopt a Friend{% endblock %}
 
+{# Link preview (#76): the banner photo, else the logo, else the site's share image (no SVG). #}
+{% block share_title %}{{ organisation.name }}{% endblock %}
+{% block share_description -%}
+    {% set about = organisation.description|default('')|striptags|replace({"\n": ' ', "\r": ' ', "\t": ' '})|split(' ')|filter(word => word != '')|join(' ') %}
+    {{ about ? (about|length > 200 ? about|slice(0, 199)|trim ~ '…' : about) : organisation.name ~ ' : découvre ses animaux à adopter sur Adopt a Friend.' }}
+{%- endblock %}
+{% block share_image -%}
+    {% if organisation.images %}{{ absolute_url(organisation_banner(organisation)) }}
+    {%- elseif organisation.logo and not (organisation.logo ends with '.svg') %}{{ absolute_url(organisation_logo(organisation)) }}
+    {%- else %}{{ absolute_url(asset('images/share-default.png')) }}{% endif %}
+{%- endblock %}
+{% block share_image_alt %}{{ organisation.name }}{% endblock %}
+
 {% block content %}
     {% import 'components/icon.html.twig' as ui %}
     {% set isMember = is_granted('ORGANISATION_EDIT', organisation) %}
