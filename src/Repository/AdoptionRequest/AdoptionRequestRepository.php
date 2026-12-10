@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Model\ReceivedRequestsFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -29,6 +30,38 @@ class AdoptionRequestRepository extends ServiceEntityRepository
      */
     public function findReceivedBy(User $user, ReceivedRequestsFilter $filter = new ReceivedRequestsFilter(), ?int $limit = null): array
     {
+        $qb = $this->receivedQuery($user, $filter);
+        if ($limit !== null) {
+            $qb->setMaxResults($limit);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * One page of the received requests (#106): the work view can hold hundreds.
+     *
+     * @return Paginator<AdoptionRequest>
+     */
+    public function paginateReceivedBy(User $user, ReceivedRequestsFilter $filter, int $page, int $pageSize): Paginator
+    {
+        $query = $this->receivedQuery($user, $filter)->getQuery()
+            ->setFirstResult($pageSize * (max(1, $page) - 1))
+            ->setMaxResults($pageSize);
+
+        return new Paginator($query);
+    }
+
+    /** Number of received requests still to be handled (the "À traiter" steps). */
+    public function countOpenReceivedBy(User $user): int
+    {
+        $counts = $this->countReceivedByStatus($user);
+
+        return array_sum(array_map(fn (AdoptionRequestStatus $status) => $counts[$status->value], AdoptionRequestStatus::open()));
+    }
+
+    private function receivedQuery(User $user, ReceivedRequestsFilter $filter): QueryBuilder
+    {
         $qb = $this->receivedBy($user)
             ->addSelect('animal', 'adopter')
             ->join('request.adopter', 'adopter')
@@ -44,11 +77,8 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         if ($filter->kind !== null) {
             $qb->andWhere('request.kind = :kind')->setParameter('kind', $filter->kind);
         }
-        if ($limit !== null) {
-            $qb->setMaxResults($limit);
-        }
 
-        return $qb->getQuery()->getResult();
+        return $qb;
     }
 
     /**

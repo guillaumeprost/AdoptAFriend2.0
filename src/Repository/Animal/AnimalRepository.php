@@ -146,6 +146,27 @@ class AnimalRepository extends EntityRepository
             ->getResult();
     }
 
+    /**
+     * One page of an association's animals that are not deleted, newest first (#106).
+     *
+     * @return Paginator<Animal>
+     */
+    public function paginateActiveOf(\App\Entity\Organisation $organisation, int $page, int $pageSize): Paginator
+    {
+        $query = $this->createQueryBuilder('animal')
+            ->andWhere('animal.organisation = :organisation')
+            ->andWhere('animal.status != :deleted')
+            ->setParameter('organisation', $organisation)
+            ->setParameter('deleted', Animal::STATUS_DELETED)
+            ->orderBy('animal.createdAt', SortDirection::Descending)
+            ->addOrderBy('animal.id', SortDirection::Descending)
+            ->getQuery()
+            ->setFirstResult($pageSize * (max(1, $page) - 1))
+            ->setMaxResults($pageSize);
+
+        return new Paginator($query);
+    }
+
     public function findLasts(int $pageSize = 4): array
     {
         return $this
