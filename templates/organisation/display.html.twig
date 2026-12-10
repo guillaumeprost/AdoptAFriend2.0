@@ -69,6 +69,7 @@
                 url: url('organisation_display', {slug: organisation.slug}),
                 text: organisation.name ~ ' sur Adopt a Friend : ses animaux à adopter et comment l\'aider.',
                 title: organisation.name ~ ' – Adopt a Friend',
+                qr: {png: path('organisation_qr_code', {slug: organisation.slug, format: 'png'}), svg: path('organisation_qr_code', {slug: organisation.slug, format: 'svg'})},
             } only %}
         </div>
 

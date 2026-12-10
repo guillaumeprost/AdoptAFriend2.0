@@ -6,6 +6,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Repository\MembershipRequestRepository;
 use App\Repository\OrganisationRepository;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use App\Share\QrCodeGenerator;
 use App\Entity\Organisation;
 use App\Repository\Animal\AnimalRepository;
 use App\Entity\OrganisationRole;
@@ -220,6 +222,21 @@ class OrganisationController extends AbstractController
     public function displayById(Organisation $organisation): Response
     {
         return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug], Response::HTTP_MOVED_PERMANENTLY);
+    }
+
+    /** QR code of the association's page, for flyers and stands (#78). */
+    #[Route('/{slug}/qr-code.{format}', name: 'qr_code', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'format' => 'png|svg'], methods: ['GET'], priority: -10)]
+    public function qrCode(string $slug, string $format, OrganisationRepository $organisations, QrCodeGenerator $qrCodes): Response
+    {
+        $organisation = $organisations->findOneBySlug($slug) ?? throw $this->createNotFoundException('Association introuvable.');
+        $logo = $organisation->getLogo();
+
+        return $qrCodes->response(
+            $this->generateUrl('organisation_display', ['slug' => $organisation->slug], UrlGeneratorInterface::ABSOLUTE_URL),
+            $format,
+            'qr-code-' . $organisation->slug,
+            $logo !== null && $logo !== '' ? 'organisation/logo/' . $logo : null,
+        );
     }
 
     // Lowest priority: the site's own pages under /organisation/ come first (#71).
