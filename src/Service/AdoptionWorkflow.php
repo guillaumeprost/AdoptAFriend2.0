@@ -132,6 +132,90 @@ final class AdoptionWorkflow
         $this->em->flush();
     }
 
+    /**
+     * The association plans (or cancels) the meeting with the family, who hears about it (#134).
+     *
+     * @throws \DomainException outside the "Rencontre" step, or for a date already past
+     */
+    public function planMeeting(AdoptionRequest $request, ?\DateTimeImmutable $at, User $user): void
+    {
+        if (!AnimalVoter::canManage($user, $request->getAnimal())) {
+            throw new \DomainException('Seule l\'association peut planifier la rencontre.');
+        }
+        if ($request->status !== AdoptionRequestStatus::Meeting) {
+            throw new \DomainException('La date de rencontre se fixe à l\'étape « Rencontre ».');
+        }
+        if ($at !== null && $at <= new \DateTimeImmutable()) {
+            throw new \DomainException('Choisis une date à venir.');
+        }
+
+        $request->planMeeting($at);
+        $animal = $request->getAnimal();
+        $this->notifications->notify(
+            [$request->getAdopter()],
+            $at !== null
+                ? sprintf('Rencontre avec %s le %s', $animal->getName(), self::formatMeeting($at))
+                : sprintf('La rencontre avec %s est à replanifier', $animal->getName()),
+            'adoption-request_display',
+            ['id' => $request->getId()],
+            null,
+            $user,
+        );
+        $this->em->flush();
+    }
+
+    /**
+     * Daily reminders (#134): the association hears about requests left without an
+     * answer (again each week while they stay so), and both sides about tomorrow's meetings.
+     *
+     * @return array{dormant: int, meetings: int}
+     */
+    public function sendReminders(\DateTimeImmutable $now): array
+    {
+        $dormant = 0;
+        $before = $now->modify(sprintf('-%d days', AdoptionRequest::DORMANT_AFTER_DAYS));
+        foreach ($this->requests->findDormant($before, $before) as $request) {
+            $adopter = $request->getAdopter();
+            $this->notifications->notify(
+                $this->managersOf($request->getAnimal()),
+                sprintf('La demande de %s %s pour %s attend une réponse depuis %d jours', $adopter->firstName, $adopter->name, $request->getAnimal()->getName(), $request->dormantDays($now)),
+                'adoption-request_display',
+                ['id' => $request->getId()],
+                'Un message ou un changement d\'étape suffit à rassurer la famille.',
+            );
+            $request->remindedAt = $now;
+            ++$dormant;
+        }
+
+        $meetings = 0;
+        foreach ($this->requests->findMeetingsToRemind($now, $now->modify('+1 day')) as $request) {
+            $animal = $request->getAnimal();
+            $when = self::formatMeeting($request->meetingAt ?? $now);
+            $this->notifications->notify(
+                [$request->getAdopter()],
+                sprintf('Rappel : rencontre avec %s le %s', $animal->getName(), $when),
+                'adoption-request_display',
+                ['id' => $request->getId()],
+            );
+            $this->notifications->notify(
+                $this->managersOf($animal),
+                sprintf('Rappel : rencontre avec %s %s pour %s le %s', $request->getAdopter()->firstName, $request->getAdopter()->name, $animal->getName(), $when),
+                'adoption-request_display',
+                ['id' => $request->getId()],
+            );
+            $request->meetingRemindedAt = $now;
+            ++$meetings;
+        }
+        $this->em->flush();
+
+        return ['dormant' => $dormant, 'meetings' => $meetings];
+    }
+
+    private static function formatMeeting(\DateTimeImmutable $at): string
+    {
+        return $at->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('d/m/Y à H\hi');
+    }
+
     /** The other adoption request already accepted for the same animal, if any (#132). */
     public function acceptedElsewhere(AdoptionRequest $request): ?AdoptionRequest
     {

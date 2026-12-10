@@ -25,6 +25,9 @@
                     </h1>
                     {% include 'components/badge.html.twig' with { label: adoptionRequest.kind.label, tone: adoptionRequest.foster ? 'info' : 'brand' } only %}
                     {% include 'components/badge.html.twig' with { label: status.label, tone: status.tone } only %}
+                    {% if isManager and adoptionRequest.dormantDays %}
+                        {% include 'adoption-request/include/_dormant_badge.html.twig' with { days: adoptionRequest.dormantDays } only %}
+                    {% endif %}
                 </div>
                 <p class="aaf-page-head__sub">Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</p>
             </div>
@@ -97,6 +100,37 @@
                             {% endif %}
                         </div>
                     </div>
+                {% endif %}
+
+                {# The meeting with the family (#134) #}
+                {% if status.value == 'meeting' %}
+                    <section class="aaf-panel" aria-labelledby="meeting-title">
+                        <h2 class="aaf-panel__title" id="meeting-title">{{ ui.icon('calendar', 18) }} Rencontre</h2>
+                        <p class="mb-0">
+                            {% if adoptionRequest.meetingAt %}
+                                Prévue le <strong>{{ adoptionRequest.meetingAt|date('d/m/Y à H\\hi') }}</strong>.{% if not isManager %} Un rappel te sera envoyé la veille.{% endif %}
+                            {% else %}
+                                {{ isManager ? 'Pas encore de date fixée.' : 'L\'association va te proposer une date.' }}
+                            {% endif %}
+                        </p>
+                        {% if isManager %}
+                            <form method="post" action="{{ path('adoption-request_meeting', {id: adoptionRequest.id}) }}" class="d-flex flex-wrap align-items-end gap-2 mt-3">
+                                <input type="hidden" name="_token" value="{{ csrf_token('meeting-' ~ adoptionRequest.id) }}">
+                                <div>
+                                    <label for="meeting-at" class="form-label small mb-1">Date et heure</label>
+                                    <input type="datetime-local" id="meeting-at" name="at" class="form-control form-control-sm" min="{{ 'now'|date('Y-m-d\\TH:i') }}" value="{{ adoptionRequest.meetingAt ? adoptionRequest.meetingAt|date('Y-m-d\\TH:i') }}" required>
+                                </div>
+                                <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm">{{ adoptionRequest.meetingAt ? 'Changer la date' : 'Fixer la date' }}</button>
+                            </form>
+                            {% if adoptionRequest.meetingAt %}
+                                <form method="post" action="{{ path('adoption-request_meeting', {id: adoptionRequest.id}) }}" class="mt-2">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('meeting-' ~ adoptionRequest.id) }}">
+                                    <button type="submit" name="clear" value="1" class="aaf-btn aaf-btn--ghost aaf-btn--sm">Retirer la date</button>
+                                </form>
+                            {% endif %}
+                            <p class="small text-muted mt-2 mb-0">La famille est prévenue, et chacun reçoit un rappel la veille.</p>
+                        {% endif %}
+                    </section>
                 {% endif %}
 
                 {# The foster's dates (#121) #}

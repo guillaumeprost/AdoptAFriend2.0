@@ -191,6 +191,49 @@ class AdoptionRequestRepository extends ServiceEntityRepository
     }
 
     /** @return AdoptionRequest[] */
+    /**
+     * Requests waiting for the association's answer since before $before, not
+     * reminded since $remindedBefore (#134).
+     *
+     * @return list<AdoptionRequest>
+     */
+    public function findDormant(\DateTimeImmutable $before, \DateTimeImmutable $remindedBefore): array
+    {
+        return $this->createQueryBuilder('request')
+            ->addSelect('animal')
+            ->join('request.animal', 'animal')
+            ->where('request.status IN (:waiting)')
+            ->andWhere('request.lastAnswerAt < :before')
+            ->andWhere('request.remindedAt IS NULL OR request.remindedAt < request.lastAnswerAt OR request.remindedAt < :remindedBefore')
+            ->andWhere('animal.status != :deleted')
+            ->setParameter('waiting', [AdoptionRequestStatus::New, AdoptionRequestStatus::Reviewing])
+            ->setParameter('before', $before)
+            ->setParameter('remindedBefore', $remindedBefore)
+            ->setParameter('deleted', Animal::STATUS_DELETED)
+            ->orderBy('request.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Meetings planned before $until that nobody was reminded of yet (#134).
+     *
+     * @return list<AdoptionRequest>
+     */
+    public function findMeetingsToRemind(\DateTimeImmutable $now, \DateTimeImmutable $until): array
+    {
+        return $this->createQueryBuilder('request')
+            ->where('request.status = :meeting')
+            ->andWhere('request.meetingAt > :now AND request.meetingAt <= :until')
+            ->andWhere('request.meetingRemindedAt IS NULL')
+            ->setParameter('meeting', AdoptionRequestStatus::Meeting)
+            ->setParameter('now', $now)
+            ->setParameter('until', $until)
+            ->orderBy('request.meetingAt', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findOpenForAnimal(Animal $animal): array
     {
         return $this->createQueryBuilder('request')
