@@ -34,6 +34,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/adoption-request', name: 'adoption-request_')]
 class AdoptionRequestController extends AbstractController
 {
+    /** Requests per page of the work view (#106). */
+    public const int RECEIVED_PAGE_SIZE = 20;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly AdoptionRequestRepository $requests,
@@ -122,16 +125,50 @@ class AdoptionRequestController extends AbstractController
         ]);
     }
 
+    /** The association's fosters: in progress, and those being prepared (#120). */
+    #[Route('/fosters', name: 'fosters')]
+    public function fosters(Request $request, #[CurrentUser] User $user): Response
+    {
+        $all = $this->requests->findFostersReceivedBy($user);
+        $current = array_values(array_filter($all, fn (AdoptionRequest $r) => $r->status === AdoptionRequestStatus::Fostering));
+        $sort = $request->query->getString('sort');
+        if ($sort === 'animal') {
+            usort($current, fn (AdoptionRequest $a, AdoptionRequest $b) => strcasecmp($a->getAnimal()->getName(), $b->getAnimal()->getName()));
+        } elseif ($sort === 'family') {
+            usort($current, fn (AdoptionRequest $a, AdoptionRequest $b) => strcasecmp($a->getAdopter()->name . $a->getAdopter()->firstName, $b->getAdopter()->name . $b->getAdopter()->firstName));
+        }
+
+        return $this->render('adoption-request/fosters.html.twig', [
+            'current' => $current,
+            'upcoming' => array_values(array_filter($all, fn (AdoptionRequest $r) => $r->status !== AdoptionRequestStatus::Fostering)),
+            'sort' => in_array($sort, ['animal', 'family'], true) ? $sort : 'since',
+        ]);
+    }
+
+    /** The foster family's own fosters (#120). */
+    #[Route('/my-fosters', name: 'my_fosters')]
+    public function myFosters(#[CurrentUser] User $user): Response
+    {
+        return $this->render('adoption-request/my_fosters.html.twig', [
+            'fosters' => $this->requests->findFostersSentBy($user),
+        ]);
+    }
+
     /** Work view of the requests the user receives, for their animals or their organisation's. */
     #[Route('/received', name: 'received')]
     public function received(Request $request, #[CurrentUser] User $user): Response
     {
         $filter = ReceivedRequestsFilter::fromRequest($request);
         $counts = $this->requests->countReceivedByStatus($user, $filter->animalId);
+        $page = max(1, $request->query->getInt('page', 1));
+        $adoptionRequests = $this->requests->paginateReceivedBy($user, $filter, $page, self::RECEIVED_PAGE_SIZE);
 
         return $this->render('adoption-request/received.html.twig', [
             'filter' => $filter,
-            'adoptionRequests' => $this->requests->findReceivedBy($user, $filter),
+            'adoptionRequests' => $adoptionRequests,
+            'page' => $page,
+            'pageCount' => (int) ceil(count($adoptionRequests) / self::RECEIVED_PAGE_SIZE),
+            'resultCount' => count($adoptionRequests),
             'counts' => $counts,
             'openCount' => array_sum(array_map(fn ($status) => $counts[$status->value], AdoptionRequestStatus::open())),
             'animals' => $this->requests->findAnimalsWithRequestsReceivedBy($user),

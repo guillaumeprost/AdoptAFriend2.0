@@ -5,11 +5,13 @@ namespace App\Repository\AdoptionRequest;
 use SortDirection;
 use App\Entity\AdoptionRequest\AdoptionRequest;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
+use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
 use App\Model\ReceivedRequestsFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -29,6 +31,38 @@ class AdoptionRequestRepository extends ServiceEntityRepository
      */
     public function findReceivedBy(User $user, ReceivedRequestsFilter $filter = new ReceivedRequestsFilter(), ?int $limit = null): array
     {
+        $qb = $this->receivedQuery($user, $filter);
+        if ($limit !== null) {
+            $qb->setMaxResults($limit);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * One page of the received requests (#106): the work view can hold hundreds.
+     *
+     * @return Paginator<AdoptionRequest>
+     */
+    public function paginateReceivedBy(User $user, ReceivedRequestsFilter $filter, int $page, int $pageSize): Paginator
+    {
+        $query = $this->receivedQuery($user, $filter)->getQuery()
+            ->setFirstResult($pageSize * (max(1, $page) - 1))
+            ->setMaxResults($pageSize);
+
+        return new Paginator($query);
+    }
+
+    /** Number of received requests still to be handled (the "À traiter" steps). */
+    public function countOpenReceivedBy(User $user): int
+    {
+        $counts = $this->countReceivedByStatus($user);
+
+        return array_sum(array_map(fn (AdoptionRequestStatus $status) => $counts[$status->value], AdoptionRequestStatus::open()));
+    }
+
+    private function receivedQuery(User $user, ReceivedRequestsFilter $filter): QueryBuilder
+    {
         $qb = $this->receivedBy($user)
             ->addSelect('animal', 'adopter')
             ->join('request.adopter', 'adopter')
@@ -44,11 +78,8 @@ class AdoptionRequestRepository extends ServiceEntityRepository
         if ($filter->kind !== null) {
             $qb->andWhere('request.kind = :kind')->setParameter('kind', $filter->kind);
         }
-        if ($limit !== null) {
-            $qb->setMaxResults($limit);
-        }
 
-        return $qb->getQuery()->getResult();
+        return $qb;
     }
 
     /**
@@ -89,6 +120,56 @@ class AdoptionRequestRepository extends ServiceEntityRepository
             ->orderBy('animal.name', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Foster requests the user receives that are under way or being prepared (#120):
+     * fosters in progress first, the longest-running first; then the others, oldest first.
+     *
+     * @return list<AdoptionRequest>
+     */
+    public function findFostersReceivedBy(User $user): array
+    {
+        return $this->receivedBy($user)
+            ->addSelect('animal', 'adopter')
+            ->join('request.adopter', 'adopter')
+            ->andWhere('request.kind = :foster')
+            ->andWhere('request.status IN (:open)')
+            ->setParameter('foster', RequestKind::Foster)
+            ->setParameter('open', AdoptionRequestStatus::open())
+            ->addOrderBy('request.fosterStartedAt', SortDirection::Ascending)
+            ->addOrderBy('request.createdAt', SortDirection::Ascending)
+            ->addOrderBy('request.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The user's own foster requests (#120): in progress first, then the open ones, then the past ones.
+     *
+     * @return list<AdoptionRequest>
+     */
+    public function findFostersSentBy(User $user): array
+    {
+        $requests = $this->createQueryBuilder('request')
+            ->addSelect('animal')
+            ->join('request.animal', 'animal')
+            ->where('request.adopter = :user')
+            ->andWhere('request.kind = :foster')
+            ->setParameter('user', $user)
+            ->setParameter('foster', RequestKind::Foster)
+            ->orderBy('request.createdAt', SortDirection::Descending)
+            ->addOrderBy('request.id', SortDirection::Descending)
+            ->getQuery()
+            ->getResult();
+        $rank = fn (AdoptionRequest $request) => match (true) {
+            $request->status === AdoptionRequestStatus::Fostering => 0,
+            $request->isOpen() => 1,
+            default => 2,
+        };
+        usort($requests, fn (AdoptionRequest $a, AdoptionRequest $b) => $rank($a) <=> $rank($b));
+
+        return $requests;
     }
 
     /**

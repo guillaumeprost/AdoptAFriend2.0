@@ -81,9 +81,15 @@
                             <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_list' ? 'active' : '' }}" href="{{ path('adoption-request_list') }}">
                                 <i class="fas fa-paper-plane me-2"></i>Mes demandes
                             </a></li>
+                            <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_my_fosters' ? 'active' : '' }}" href="{{ path('adoption-request_my_fosters') }}">
+                                <i class="fas fa-house me-2"></i>Mes accueils
+                            </a></li>
                             {% if app.user.organisation or app.user.activeAnimals is not empty %}
                                 <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_received' ? 'active' : '' }}" href="{{ path('adoption-request_received') }}">
                                     <i class="fas fa-inbox me-2"></i>Demandes reçues
+                                </a></li>
+                                <li><a class="dropdown-item modern-dropdown-item {{ currentRoute == 'adoption-request_fosters' ? 'active' : '' }}" href="{{ path('adoption-request_fosters') }}">
+                                    <i class="fas fa-house-user me-2"></i>Accueils en cours
                                 </a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>

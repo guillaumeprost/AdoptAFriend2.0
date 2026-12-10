@@ -157,6 +157,31 @@ final class OrganisationRoleTest extends DatabaseWebTestCase
         self::assertSame(OrganisationRole::Volunteer, $this->reload($this->admin)->organisationRole);
     }
 
+    /** #109: the team's and candidates' emails are for the admins only. */
+    public function testOnlyAdminsSeeTheEmails(): void
+    {
+        $candidate = $this->createUser('candidate');
+        $this->em->persist(new \App\Entity\Membership\MembershipRequest($this->shelter, $candidate, null));
+        $this->em->flush();
+        $emails = [$this->admin->email, $this->volunteer->email, $candidate->email];
+
+        $this->client->loginUser($this->volunteer);
+        $this->client->request('GET', '/organisation/team');
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Candidate candidate', $page, 'the volunteer still sees who is there');
+        foreach ($emails as $email) {
+            self::assertStringNotContainsString($email, $page);
+        }
+
+        $this->client->loginUser($this->admin);
+        $this->client->request('GET', '/organisation/team');
+        $page = (string) $this->client->getResponse()->getContent();
+        foreach ($emails as $email) {
+            self::assertStringContainsString('mailto:' . $email, $page);
+        }
+    }
+
     /** #107: the member routes are behind the firewall like the rest of the team pages. */
     public function testAnonymousVisitorsCannotReachTheMemberRoutes(): void
     {
