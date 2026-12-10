@@ -38,6 +38,33 @@ class Organisation
     #[Column(type:'text', nullable:true)]
     private ?string $signature = null;
 
+    // Public showcase (#69): all optional, shown on the association's page when filled.
+    /** One sentence under the name in the banner. */
+    #[Column(length: 160, nullable: true)]
+    public ?string $mission = null;
+
+    #[Column(length: 180, nullable: true)]
+    public ?string $publicEmail = null;
+
+    #[Column(length: 30, nullable: true)]
+    public ?string $phone = null;
+
+    #[Column(length: 255, nullable: true)]
+    public ?string $website = null;
+
+    #[Column(length: 255, nullable: true)]
+    public ?string $facebook = null;
+
+    #[Column(length: 255, nullable: true)]
+    public ?string $instagram = null;
+
+    /** Where the association takes in animals, e.g. "Lyon et sa métropole". */
+    #[Column(length: 255, nullable: true)]
+    public ?string $interventionArea = null;
+
+    #[Column(type: 'text', nullable: true)]
+    public ?string $openingHours = null;
+
     #[OneToMany(mappedBy: 'organisation', targetEntity: Animal::class)]
     private Collection $animals;
 
@@ -101,6 +128,18 @@ class Organisation
     {
         $this->images = $images;
         return $this;
+    }
+
+    /** Whether the page has anything to show in its contact panel. */
+    public function hasPublicContact(): bool
+    {
+        foreach ([$this->publicEmail, $this->phone, $this->website, $this->facebook, $this->instagram, $this->interventionArea, $this->openingHours] as $value) {
+            if ($value !== null && trim($value) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getAddress(): Address
