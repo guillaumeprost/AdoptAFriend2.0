@@ -34,6 +34,7 @@
                 </span>
                 <div>
                     <h1 class="aaf-orgbanner__name">{{ organisation.name }}</h1>
+                    {% include 'organisation/include/_activity.html.twig' with {organisation: organisation} only %}
                     {% include 'components/recruiting_badge.html.twig' with {organisation: organisation} only %}
                     {% if organisation.mission %}<p class="aaf-orgbanner__desc">{{ organisation.mission }}</p>{% endif %}
                 </div>

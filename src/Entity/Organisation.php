@@ -36,6 +36,32 @@ class Organisation
     #[Assert\Regex(pattern: '/^(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/', message: 'Lettres minuscules sans accent, chiffres et tirets seulement (ex. les-amis-des-chats).')]
     public ?string $slug = null;
 
+    /** What kind of association (#72): optional, shown on its page and cards. */
+    #[Column(length: 30, nullable: true, enumType: AssociationKind::class)]
+    public ?AssociationKind $kind = null;
+
+    /** @var list<string> CaredSpecies values: the animals it takes care of (#72) */
+    #[Column(type: 'json', options: ['default' => '[]'])]
+    private array $caredSpecies = [];
+
+    /** @return list<CaredSpecies> in the enum's order */
+    public function getCaredSpecies(): array
+    {
+        return array_values(array_filter(CaredSpecies::cases(), fn (CaredSpecies $s) => in_array($s->value, $this->caredSpecies, true)));
+    }
+
+    /** @param iterable<CaredSpecies> $species */
+    public function setCaredSpecies(iterable $species): static
+    {
+        $values = [];
+        foreach ($species as $one) {
+            $values[] = $one->value;
+        }
+        $this->caredSpecies = array_values(array_unique($values));
+
+        return $this;
+    }
+
     /** @var list<string> earlier slugs, still redirected to the current one */
     #[Column(type: 'json', options: ['default' => '[]'])]
     public private(set) array $formerSlugs = [];

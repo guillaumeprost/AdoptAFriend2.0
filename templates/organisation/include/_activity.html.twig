@@ -1,0 +1,16 @@
+{# Type and animals cared for (#72). Params: organisation, compact (bool, for cards) #}
+{% set species = organisation.caredSpecies %}
+{% if organisation.kind or species|length > 0 %}
+    <ul class="aaf-org-activity list-unstyled d-flex flex-wrap gap-1 {{ compact|default(false) ? 'mb-1' : 'mb-2' }}" aria-label="Activité de l'association">
+        {% if organisation.kind %}
+            <li>{% include 'components/badge.html.twig' with { label: organisation.kind.label, tone: 'brand', size: 'sm' } only %}</li>
+        {% endif %}
+        {% set shown = compact|default(false) ? species|slice(0, 3) : species %}
+        {% for one in shown %}
+            <li>{% include 'components/badge.html.twig' with { label: one.label, tone: 'neutral', size: 'sm' } only %}</li>
+        {% endfor %}
+        {% if shown|length < species|length %}
+            <li>{% include 'components/badge.html.twig' with { label: '+' ~ (species|length - shown|length), tone: 'neutral', size: 'sm' } only %}</li>
+        {% endif %}
+    </ul>
+{% endif %}

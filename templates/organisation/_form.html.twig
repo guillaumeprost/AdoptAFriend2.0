@@ -86,6 +86,12 @@
             {{ form_row(form.openingHours) }}
         </section>
 
+        <section class="aaf-panel" aria-labelledby="org-activity">
+            <h2 class="aaf-panel__title" id="org-activity">{{ ui.icon('paw-print', 18) }} Activité</h2>
+            {{ form_row(form.kind) }}
+            {{ form_row(form.caredSpecies) }}
+        </section>
+
         <section class="aaf-panel" aria-labelledby="org-foster">
             <h2 class="aaf-panel__title" id="org-foster">{{ ui.icon('home', 18) }} Familles d'accueil</h2>
             {{ form_row(form.offersFoster) }}
