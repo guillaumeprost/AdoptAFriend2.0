@@ -235,6 +235,9 @@ final class AdoptionWorkflow
             AdoptionRequestStatus::Accepted => sprintf('Bonne nouvelle : ta demande pour %s est acceptée !', $animal->getName()),
             AdoptionRequestStatus::Adopted => sprintf('Félicitations, %s fait maintenant partie de ta famille !', $animal->getName()),
             AdoptionRequestStatus::Refused => sprintf('Ta demande pour %s n\'a pas été retenue', $animal->getName()),
+            // The two big moments of a foster (#119).
+            AdoptionRequestStatus::Fostering => sprintf('C\'est parti : l\'accueil de %s démarre !', $animal->getName()),
+            AdoptionRequestStatus::FosterEnded => sprintf('L\'accueil de %s est terminé : merci pour tout !', $animal->getName()),
             default => sprintf('Ta demande pour %s : %s', $animal->getName(), $to->label()),
         };
         $this->notifications->notify([$request->getAdopter()], $title, 'adoption-request_display', $link, $note, $actor);
