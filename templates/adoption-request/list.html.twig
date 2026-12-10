@@ -11,6 +11,9 @@
                 <h1 class="aaf-page-head__title">Mes demandes d'adoption</h1>
                 <p class="aaf-page-head__sub">Les demandes que tu as envoyées et leur avancement.</p>
             </div>
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('adoption-request_my_fosters') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('home', 16) }} Mes accueils</a>
+            </div>
         </div>
 
         {% if adoptionRequests is not empty %}

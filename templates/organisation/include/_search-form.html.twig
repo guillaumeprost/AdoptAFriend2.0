@@ -1,13 +1,11 @@
-
-{{ form_start(form) }}
-
-<div class="row">
-    {{ form_row(form.name) }}
+{{ form_start(form, {attr: {role: 'search', 'aria-label': 'Rechercher une association'}}) }}
+<div class="row g-3 align-items-end">
+    <div class="col-md-4">{{ form_row(form.name) }}</div>
+    <div class="col-md-5">{{ form_row(form.place) }}</div>
+    <div class="col-md-3">{{ form_row(form.radiusKm) }}</div>
 </div>
-
-<div class="row">
-    <div class="col">
-        {{ form_row(form.search) }}
-    </div>
+<div class="d-flex gap-2 mt-3">
+    <button type="submit" class="aaf-btn aaf-btn--primary">Rechercher</button>
+    <a class="aaf-btn aaf-btn--ghost" href="{{ path('organisation_search') }}">Effacer les critères</a>
 </div>
-{{ form_end(form) }}
+{{ form_end(form, {render_rest: false}) }}

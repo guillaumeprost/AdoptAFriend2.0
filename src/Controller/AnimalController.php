@@ -48,7 +48,7 @@ class AnimalController extends AbstractController
         // One form, for the species in the URL (#34).
         $species = Species::tryFrom($type) ?? throw $this->createNotFoundException('Espèce inconnue');
         $animal = $species->newAnimal();
-        $form = $this->createForm($species->formType(), $animal);
+        $form = $this->createForm($species->formType(), $animal, ['offers_foster' => $user->getOrganisation()->offersFoster ?? true]);
         if ($user->getOrganisation() instanceof Organisation) {
             $form->add('publishAs', ChoiceType::class, [
                 'label' => 'Publier au nom de',
@@ -106,7 +106,7 @@ class AnimalController extends AbstractController
     {
         $this->denyIfDeleted($animal);
 
-        $form = $this->createForm(Species::of($animal)->formType(), $animal);
+        $form = $this->createForm(Species::of($animal)->formType(), $animal, ['offers_foster' => $animal->getOrganisation()->offersFoster ?? true]);
         $form->add('update', SubmitType::class, [
                 'attr' => ['class' => 'btn btn-primary'],
             ]);

@@ -3,6 +3,17 @@
 
 {% block title %}{{ animal.name }} • Adopt a Friend{% endblock %}
 
+{# Link preview (#76): its first photo, or the site's share image (no SVG illustration). #}
+{% block share_title %}{{ animal.name }}{{ animal.forAdoption ? ' cherche une famille' : (animal.forFoster ? " cherche une famille d'accueil" : '') }}{% endblock %}
+{% block share_description -%}
+    {%- set sentence = animal.name ~ ', ' ~ constant('LABEL', animal)|lower ~ {male: ' mâle', female: ' femelle'}[animal.sex]|default('')
+        ~ (animal.address.city ? ', à ' ~ animal.address.city : '')
+        ~ (animal.organisation ? ', avec ' ~ animal.organisation.name : '') ~ '. ' -%}
+    {{ sentence ~ (animal.forAdoption ? 'Découvre son annonce et envoie ta demande d\'adoption sur Adopt a Friend.' : 'Découvre son annonce sur Adopt a Friend.') }}
+{%- endblock %}
+{% block share_image %}{{ animal.images ? absolute_url(animal_photo(animal)) : absolute_url(asset('images/share-default.png')) }}{% endblock %}
+{% block share_image_alt %}{{ animal.images ? 'Photo de ' ~ animal.name : 'Adopt a Friend' }}{% endblock %}
+
 {% block content %}
     {% set isManager = is_granted('ANIMAL_MANAGE', animal) %}
     {% set isAdopted = animal.status == constant('App\\Entity\\Animal\\Animal::STATUS_ADOPTED') %}
@@ -75,7 +86,7 @@
                         </p>
                     {% elseif not isAdopted %}
                         {% if animal.forAdoption %}
-                            <a href="{{ path('adoption-request_create', {'id': animal.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
+                            <a href="{{ path('adoption-request_create', {'id': animal.id, kind: 'adoption'}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
                                 {{ ui.icon('heart', 20) }} Envoyer ma demande
                             </a>
                         {% endif %}

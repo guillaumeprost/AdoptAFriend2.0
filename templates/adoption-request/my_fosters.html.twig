@@ -1,0 +1,65 @@
+{# The foster family's space (#120): their fosters, apart from their adoption requests. #}
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{% block title %}Mes accueils • Adopt a Friend{% endblock %}
+
+{% block content %}
+    <div class="container aaf-page">
+        <div class="aaf-page-head">
+            <div>
+                <span class="aaf-eyebrow">Famille d'accueil</span>
+                <h1 class="aaf-page-head__title">Mes accueils</h1>
+                <p class="aaf-page-head__sub">Les animaux que tu accueilles ou as proposé d'accueillir.</p>
+            </div>
+            <div class="aaf-page-head__actions">
+                <a href="{{ path('adoption-request_list') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">Toutes mes demandes</a>
+            </div>
+        </div>
+
+        {% if fosters is not empty %}
+            <div class="d-flex flex-column gap-3">
+                {% for foster in fosters %}
+                    {% set animal = foster.animal %}
+                    {% set association = animal.organisation %}
+                    <article class="aaf-panel" aria-label="Accueil de {{ animal.name }}">
+                        <div class="d-flex flex-wrap gap-3 align-items-start">
+                            <img src="{{ animal_photo(animal) }}" alt="" width="88" height="88" class="rounded object-fit-cover">
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <h2 class="h5 mb-0">{{ animal.name }}</h2>
+                                    {% include 'components/badge.html.twig' with { label: foster.status.label, tone: foster.status.tone, size: 'sm' } only %}
+                                </div>
+                                <p class="mb-1 mt-1">
+                                    {% if association %}Avec <a href="{{ path('organisation_display', {id: association.id}) }}">{{ association.name }}</a>{% else %}Avec {{ animal.manager.firstName }} {{ animal.manager.name }}{% endif %}
+                                </p>
+                                {% if foster.fosterStartedAt %}
+                                    <p class="text-muted small mb-0">
+                                        Depuis le {{ foster.fosterStartedAt|date('d/m/Y') }}{% if foster.fosterEndedAt %}, jusqu'au {{ foster.fosterEndedAt|date('d/m/Y') }}{% elseif foster.fosterPlannedEndAt %} · fin prévue le {{ foster.fosterPlannedEndAt|date('d/m/Y') }}{% endif %}
+                                        · {{ foster.fosterDays }} jour{{ foster.fosterDays > 1 ? 's' }}
+                                    </p>
+                                {% else %}
+                                    <p class="text-muted small mb-0">Proposition envoyée le {{ foster.createdAt|date('d/m/Y') }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                <a href="{{ path('adoption-request_display', {id: foster.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--sm">Voir le suivi</a>
+                                {% if foster.status.value == 'fostering' %}
+                                    {# A problem, or asking to bring the animal back: a message on the request reaches the association. #}
+                                    <a href="{{ path('adoption-request_display', {id: foster.id}) }}#messages" class="aaf-btn aaf-btn--outline aaf-btn--sm">Signaler un problème ou demander le retour</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="aaf-empty">
+                <div class="aaf-empty__icon">{{ ui.icon('home', 26) }}</div>
+                <h3>Tu n'accueilles pas encore d'animal</h3>
+                <p>Des associations cherchent des familles d'accueil : héberger un animal quelque temps l'aide à trouver sa famille.</p>
+                <a href="{{ path('animal_search', {listing: 'foster'}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">{{ ui.icon('search', 18) }} Animaux à accueillir</a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
