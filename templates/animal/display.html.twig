@@ -123,6 +123,7 @@
                             url: url('animal_display', {id: animal.id}),
                             text: animal.name ~ (animal.forAdoption ? ' cherche une famille' : (animal.forFoster ? ' cherche une famille d\'accueil' : '')) ~ (animal.organisation ? ' avec ' ~ animal.organisation.name : '') ~ ' : découvre son annonce.',
                             title: animal.name ~ ' – Adopt a Friend',
+                            qr: {png: path('animal_qr_code', {id: animal.id, format: 'png'}), svg: path('animal_qr_code', {id: animal.id, format: 'svg'})},
                         } only %}
                     </div>
                     {% if not isManager %}

@@ -23,6 +23,8 @@ use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use App\Share\QrCodeGenerator;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -242,6 +244,19 @@ class AnimalController extends AbstractController
         }
 
         return [$form, $searchAnimal, $placeNotFound];
+    }
+
+    /** QR code of the animal's page, for a poster at the shelter or on a stand (#78). */
+    #[Route('/display/{id}/qr-code.{format}', name: 'qr_code', requirements: ['id' => '\d+', 'format' => 'png|svg'], methods: ['GET'])]
+    public function qrCode(Animal $animal, string $format, QrCodeGenerator $qrCodes): Response
+    {
+        $this->denyIfDeleted($animal);
+
+        return $qrCodes->response(
+            $this->generateUrl('animal_display', ['id' => $animal->getId()], UrlGeneratorInterface::ABSOLUTE_URL),
+            $format,
+            'qr-code-' . $animal->getId(),
+        );
     }
 
     #[Route('/display/{id}', name: 'display')]

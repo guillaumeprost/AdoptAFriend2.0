@@ -1,5 +1,6 @@
 {# Share buttons (#77): plain share links, no third-party script nor tracker.
-   Params: url (absolute), text (the message), title (subject of the email / native share) #}
+   Params: url (absolute), text (the message), title (subject of the email / native share),
+   qr (optional): {png, svg} URLs of the page's QR code (#78) #}
 {% set enc_url = url|url_encode %}
 {% set message = text ~ ' ' ~ url %}
 <div class="aaf-share d-flex flex-wrap align-items-center gap-2" data-controller="share"
@@ -18,3 +19,17 @@
     </button>
     <span class="visually-hidden" role="status" aria-live="polite" data-share-target="status"></span>
 </div>
+{% if qr is defined and qr %}
+    {# QR code to print (#78) #}
+    <details class="aaf-qr mt-2">
+        <summary class="small"><i class="fas fa-qrcode me-1" aria-hidden="true"></i>QR code à imprimer</summary>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+            <img src="{{ qr.png }}" alt="QR code menant à cette page" width="160" height="160" loading="lazy" class="aaf-qr__image">
+            <div class="small">
+                <p class="mb-2">Pour une affiche, un flyer ou un stand : on le scanne avec son téléphone pour arriver ici.</p>
+                <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ qr.png }}" download>Télécharger (PNG)</a>
+                <a class="aaf-btn aaf-btn--ghost aaf-btn--sm aaf-btn--pill" href="{{ qr.svg }}" download>SVG, pour l'impression</a>
+            </div>
+        </div>
+    </details>
+{% endif %}
