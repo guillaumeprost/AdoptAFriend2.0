@@ -21,6 +21,7 @@ final class AdoptionWorkflow
 {
     public const string CLOSED_BECAUSE_ADOPTED = 'L\'animal a été adopté par une autre famille. Merci pour ta demande !';
     public const string FOSTER_ENDED_BECAUSE_ADOPTED = 'L\'animal a été adopté : l\'accueil se termine. Merci pour tout !';
+    public const string REACTIVATED_BECAUSE_ACCEPTANCE_FELL = 'L\'adoption prévue ne se fait pas : ta demande est de nouveau à l\'étude. L\'association va revenir vers toi.';
     public const string CLOSED_BECAUSE_FOSTERED = 'L\'animal a trouvé une famille d\'accueil. Merci pour ta proposition !';
     public const string WAITLISTED_BECAUSE_ACCEPTED = 'Une autre demande a été acceptée pour cet animal. Ta demande est gardée en liste d\'attente : si l\'adoption ne se fait pas, nous reviendrons vers toi.';
 
@@ -65,6 +66,10 @@ final class AdoptionWorkflow
     {
         if (AnimalVoter::canManage($user, $request->getAnimal())) {
             $steps = $request->status->nextSteps($request->kind);
+            // One accepted family at a time (#132).
+            if ($this->acceptedElsewhere($request) !== null) {
+                $steps = array_values(array_filter($steps, fn ($step) => $step !== AdoptionRequestStatus::Accepted));
+            }
             // Reopening a foster (#121) only while no other one has started.
             $current = $request->getAnimal()->currentFoster();
             if ($request->status === AdoptionRequestStatus::FosterEnded && $current !== null && $current !== $request) {
@@ -91,6 +96,14 @@ final class AdoptionWorkflow
      */
     public function move(AdoptionRequest $request, AdoptionRequestStatus $to, User $user, ?string $note = null): void
     {
+        if ($to === AdoptionRequestStatus::Accepted && ($other = $this->acceptedElsewhere($request)) !== null) {
+            throw new \DomainException(sprintf(
+                'La demande de %s %s est déjà acceptée pour %s : refuse-la ou reviens à l\'étape « Rencontre » avant d\'en accepter une autre.',
+                $other->getAdopter()->firstName,
+                $other->getAdopter()->name,
+                $request->getAnimal()->getName(),
+            ));
+        }
         if (!in_array($to, $this->availableSteps($request, $user), true)) {
             throw new \DomainException(sprintf('Impossible de passer de « %s » à « %s ».', $request->status->label(), $to->label()));
         }
@@ -99,10 +112,14 @@ final class AdoptionWorkflow
         }
 
         $note = $note !== null && trim($note) !== '' ? trim($note) : null;
+        $from = $request->status;
         $request->moveTo($to, $user, $note);
 
         if ($to === AdoptionRequestStatus::Accepted) {
             $this->onAccepted($request);
+        }
+        if ($from === AdoptionRequestStatus::Accepted && $to !== AdoptionRequestStatus::Adopted) {
+            $this->onAcceptanceWithdrawn($request);
         }
         if ($to === AdoptionRequestStatus::Adopted) {
             $this->onAdopted($request);
@@ -113,6 +130,18 @@ final class AdoptionWorkflow
         $this->notifyMove($request, $to, $user, $note);
 
         $this->em->flush();
+    }
+
+    /** The other adoption request already accepted for the same animal, if any (#132). */
+    public function acceptedElsewhere(AdoptionRequest $request): ?AdoptionRequest
+    {
+        foreach ($this->requests->findOpenForAnimal($request->getAnimal()) as $other) {
+            if ($other !== $request && $other->status === AdoptionRequestStatus::Accepted) {
+                return $other;
+            }
+        }
+
+        return null;
     }
 
     /** @return list<AdoptionRequest> the animal's waiting list, oldest request first */
@@ -141,6 +170,38 @@ final class AdoptionWorkflow
                 'adoption-request_display',
                 ['id' => $other->getId()],
                 self::WAITLISTED_BECAUSE_ACCEPTED,
+            );
+        }
+    }
+
+    /**
+     * The accepted family will not adopt after all (refused, cancelled, back to a
+     * meeting): the waiting list is studied again, as promised to those families (#131).
+     */
+    private function onAcceptanceWithdrawn(AdoptionRequest $withdrawn): void
+    {
+        $animal = $withdrawn->getAnimal();
+        $reactivated = 0;
+        foreach ($this->requests->findWaitlisted($animal) as $waiting) {
+            if ($waiting === $withdrawn) {
+                continue;
+            }
+            $waiting->moveTo(AdoptionRequestStatus::Reviewing, null, self::REACTIVATED_BECAUSE_ACCEPTANCE_FELL);
+            $this->notifications->notify(
+                [$waiting->getAdopter()],
+                sprintf('Ta demande pour %s est de nouveau à l\'étude', $animal->getName()),
+                'adoption-request_display',
+                ['id' => $waiting->getId()],
+                self::REACTIVATED_BECAUSE_ACCEPTANCE_FELL,
+            );
+            ++$reactivated;
+        }
+        if ($reactivated > 0) {
+            $this->notifications->notify(
+                $this->managersOf($animal),
+                sprintf('%s cherche de nouveau une famille : %d demande%s de la liste d\'attente à étudier', $animal->getName(), $reactivated, $reactivated > 1 ? 's' : ''),
+                'adoption-request_received',
+                ['animal' => $animal->getId(), 'step' => AdoptionRequestStatus::Reviewing->value],
             );
         }
     }

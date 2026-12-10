@@ -224,6 +224,7 @@ class AdoptionRequestController extends AbstractController
             'adoptionRequest' => $adoptionRequest,
             'isManager' => $isManager,
             'waitingList' => $this->workflow->waitingList($adoptionRequest->getAnimal()),
+            'acceptedElsewhere' => $isManager ? $this->workflow->acceptedElsewhere($adoptionRequest) : null,
             'timeline' => $this->timeline($adoptionRequest, $isManager),
             'commentForm' => $commentForm,
             'moveForm' => $this->createMoveForm($adoptionRequest, $user),
