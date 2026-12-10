@@ -2,6 +2,7 @@
 
 namespace App\Entity\AdoptionRequest;
 
+use App\Entity\ValueObject\Address;
 use App\Entity\AdoptionRequest\Questionnaire\FosterDuration;
 use SortDirection;
 use App\Entity\AdoptionRequest\Questionnaire\Questionnaire;
@@ -80,6 +81,22 @@ class AdoptionRequest
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $meetingRemindedAt = null;
 
+    /** The adopter's postal address, given for the contract (#133). */
+    #[ORM\Embedded(class: Address::class, columnPrefix: 'adopter_address_')]
+    public Address $adopterAddress;
+
+    /** The identity document the association checked (#133): its type only, never its number. */
+    #[ORM\Column(length: 30, nullable: true, enumType: IdentityDocument::class)]
+    public private(set) ?IdentityDocument $identityDocument = null;
+
+    #[ORM\Column(nullable: true)]
+    public private(set) ?\DateTimeImmutable $identityCheckedAt = null;
+
+    /** @var Collection<int, ContractSnapshot> frozen contract versions (#133), oldest first */
+    #[ORM\OneToMany(targetEntity: ContractSnapshot::class, mappedBy: 'adoptionRequest')]
+    #[ORM\OrderBy(['version' => 'ASC'])]
+    private Collection $contracts;
+
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $fosterStartedAt = null;
 
@@ -124,6 +141,8 @@ class AdoptionRequest
     public function __construct()
     {
         $this->comments = new ArrayCollection();
+        $this->contracts = new ArrayCollection();
+        $this->adopterAddress = new Address();
         $this->statusChanges = new ArrayCollection();
         $this->questionnaire = new Questionnaire();
     }
@@ -230,6 +249,41 @@ class AdoptionRequest
     public function isFoster(): bool
     {
         return $this->kind === RequestKind::Foster;
+    }
+
+    public function checkIdentity(?IdentityDocument $document): void
+    {
+        $this->identityDocument = $document;
+        $this->identityCheckedAt = $document !== null ? new \DateTimeImmutable() : null;
+    }
+
+    public function hasAdopterAddress(): bool
+    {
+        return trim((string) $this->adopterAddress->line1) !== '' && trim((string) $this->adopterAddress->postalCode) !== '' && trim((string) $this->adopterAddress->city) !== '';
+    }
+
+    /** @return Collection<int, ContractSnapshot> */
+    public function getContracts(): Collection
+    {
+        return $this->contracts;
+    }
+
+    /** The latest frozen version of the document titled $title, if any. */
+    public function latestContract(string $title): ?ContractSnapshot
+    {
+        $latest = null;
+        foreach ($this->contracts as $contract) {
+            if ($contract->title === $title && ($latest === null || $contract->version > $latest->version)) {
+                $latest = $contract;
+            }
+        }
+
+        return $latest;
+    }
+
+    public function addContract(ContractSnapshot $contract): void
+    {
+        $this->contracts->add($contract);
     }
 
     /** Plans (or clears) the meeting; a new date gets its own reminder. */

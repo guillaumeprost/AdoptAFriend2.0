@@ -2,7 +2,12 @@
 
 namespace App\Service;
 
+use App\Contract\AdoptionContract;
+use App\Contract\ContractArchive;
 use App\Entity\AdoptionRequest\AdoptionRequest;
+use App\Entity\AdoptionRequest\ContractSnapshot;
+use App\Entity\AdoptionRequest\IdentityDocument;
+use App\Entity\ValueObject\Address;
 use App\Entity\AdoptionRequest\AdoptionRequestStatus;
 use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\Animal\Animal;
@@ -30,6 +35,7 @@ final class AdoptionWorkflow
         private readonly AdoptionRequestRepository $requests,
         private readonly NotificationCenter $notifications,
         private readonly UserRepository $users,
+        private readonly ContractArchive $contracts,
     ) {
     }
 
@@ -127,6 +133,10 @@ final class AdoptionWorkflow
         if ($to === AdoptionRequestStatus::Fostering) {
             $this->onFostering($request);
         }
+        // The contract is frozen as it stands at these steps (#133).
+        if (in_array($to, [AdoptionRequestStatus::Accepted, AdoptionRequestStatus::Adopted, AdoptionRequestStatus::Fostering], true)) {
+            $this->contracts->freeze($request, $user);
+        }
         $this->notifyMove($request, $to, $user, $note);
 
         $this->em->flush();
@@ -214,6 +224,113 @@ final class AdoptionWorkflow
     private static function formatMeeting(\DateTimeImmutable $at): string
     {
         return $at->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('d/m/Y à H\hi');
+    }
+
+    /**
+     * The adopter gives their postal address for the contract, which gets a new version (#133).
+     *
+     * @throws \DomainException
+     */
+    public function giveAddress(AdoptionRequest $request, Address $address, User $user): ContractSnapshot
+    {
+        $this->assertContractParty($request, $user);
+        foreach (['line1' => 'l\'adresse', 'postalCode' => 'le code postal', 'city' => 'la ville'] as $field => $label) {
+            if (trim((string) $address->$field) === '') {
+                throw new \DomainException(sprintf('Indique %s.', $label));
+            }
+        }
+        $request->adopterAddress->line1 = trim((string) $address->line1);
+        $request->adopterAddress->line2 = trim((string) $address->line2) ?: null;
+        $request->adopterAddress->postalCode = trim((string) $address->postalCode);
+        $request->adopterAddress->city = trim((string) $address->city);
+        $snapshot = $this->contracts->freeze($request, $user);
+        $this->em->flush();
+
+        return $snapshot;
+    }
+
+    /**
+     * The association notes the identity document it checked (type only), or clears it;
+     * the contract gets a new version (#133).
+     *
+     * @throws \DomainException
+     */
+    public function checkIdentity(AdoptionRequest $request, ?IdentityDocument $document, User $user): ContractSnapshot
+    {
+        $this->assertContractManager($request, $user);
+        $request->checkIdentity($document);
+        $snapshot = $this->contracts->freeze($request, $user);
+        $this->em->flush();
+
+        return $snapshot;
+    }
+
+    /**
+     * The association regenerates the contract, e.g. after correcting the animal's details (#133).
+     *
+     * @throws \DomainException
+     */
+    public function refreshContract(AdoptionRequest $request, User $user): ContractSnapshot
+    {
+        $this->assertContractManager($request, $user);
+        $snapshot = $this->contracts->freeze($request, $user);
+        $this->em->flush();
+
+        return $snapshot;
+    }
+
+    /**
+     * The adopter agrees online to the latest version of the contract, the one
+     * they read: an older version cannot be agreed to (#133).
+     *
+     * @throws \DomainException
+     */
+    public function agreeToContract(AdoptionRequest $request, int $version, User $user, string $ip): ContractSnapshot
+    {
+        $this->assertContractParty($request, $user);
+        $latest = $request->latestContract(AdoptionContract::title($request));
+        if ($latest === null || $latest->version !== $version) {
+            throw new \DomainException('Le contrat a changé depuis que tu l\'as ouvert : relis la dernière version avant de t\'engager.');
+        }
+        if (!$request->hasAdopterAddress()) {
+            throw new \DomainException('Indique d\'abord ton adresse : elle figure au contrat.');
+        }
+        if ($latest->agreedAt !== null) {
+            return $latest;
+        }
+        $latest->agree($ip);
+        $animal = $request->getAnimal();
+        $this->notifications->notify(
+            $this->managersOf($animal),
+            sprintf('%s %s a accepté %s de %s', $user->firstName, $user->name, mb_strtolower(mb_substr($latest->title, 0, 1)) . mb_substr($latest->title, 1), $animal->getName()),
+            'adoption-request_display',
+            ['id' => $request->getId()],
+            sprintf('Version %d, acceptée en ligne le %s.', $latest->version, $latest->agreedAt?->format('d/m/Y à H\hi')),
+            $user,
+        );
+        $this->em->flush();
+
+        return $latest;
+    }
+
+    private function assertContractParty(AdoptionRequest $request, User $user): void
+    {
+        if ($request->getAdopter() !== $user) {
+            throw new \DomainException('Seul l\'adoptant peut faire cela.');
+        }
+        if (!AdoptionContract::isAvailable($request)) {
+            throw new \DomainException('Le contrat n\'est pas encore disponible pour cette demande.');
+        }
+    }
+
+    private function assertContractManager(AdoptionRequest $request, User $user): void
+    {
+        if (!AnimalVoter::canManage($user, $request->getAnimal())) {
+            throw new \DomainException('Seule l\'association peut faire cela.');
+        }
+        if (!AdoptionContract::isAvailable($request)) {
+            throw new \DomainException('Le contrat n\'est pas encore disponible pour cette demande.');
+        }
     }
 
     /** The other adoption request already accepted for the same animal, if any (#132). */

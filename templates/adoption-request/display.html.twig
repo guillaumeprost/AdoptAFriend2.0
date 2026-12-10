@@ -102,6 +102,10 @@
                     </div>
                 {% endif %}
 
+                {% if contract is not null or status.value in ['accepted', 'adopted', 'fostering', 'foster_ended'] %}
+                    {% include 'adoption-request/include/_contract_panel.html.twig' with { adoptionRequest: adoptionRequest, contract: contract, isManager: isManager, isAdopter: adoptionRequest.adopter == app.user, identityDocuments: identityDocuments } only %}
+                {% endif %}
+
                 {# The meeting with the family (#134) #}
                 {% if status.value == 'meeting' %}
                     <section class="aaf-panel" aria-labelledby="meeting-title">

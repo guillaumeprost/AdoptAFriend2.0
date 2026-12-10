@@ -11,8 +11,8 @@ use Twig\Environment;
 
 /**
  * The adoption contract (#44), or the foster agreement of a foster (#122),
- * pre-filled from the request. Generated on the fly from a Twig template, so it
- * always shows the current data.
+ * pre-filled from the request. Frozen and stored by ContractArchive (#133), which
+ * calls pdf() once per version.
  */
 final class AdoptionContract
 {
@@ -41,7 +41,7 @@ final class AdoptionContract
         return self::isFosterAgreement($request) ? 'Convention d\'accueil' : 'Contrat d\'adoption';
     }
 
-    public function html(AdoptionRequest $request, \DateTimeInterface $date = new \DateTimeImmutable()): string
+    public function html(AdoptionRequest $request, \DateTimeInterface $date = new \DateTimeImmutable(), ?int $version = null): string
     {
         $foster = self::isFosterAgreement($request);
 
@@ -52,10 +52,13 @@ final class AdoptionContract
             'family' => $request->getAdopter(),
             'organisation' => $request->getAnimal()->getOrganisation(),
             'date' => $date,
+            'version' => $version,
+            // Where it is signed: the association's town, or the individual's (#133).
+            'place' => $request->getAnimal()->getOrganisation()?->getAddress()->city ?: $request->getAnimal()->getAddress()->city,
         ]);
     }
 
-    public function pdf(AdoptionRequest $request): string
+    public function pdf(AdoptionRequest $request, \DateTimeInterface $date = new \DateTimeImmutable(), ?int $version = null): string
     {
         $options = new Options();
         $options->setIsRemoteEnabled(false); // no outside resources in the document
@@ -63,7 +66,7 @@ final class AdoptionContract
         $options->setChroot(sys_get_temp_dir());
 
         $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($this->html($request), 'UTF-8');
+        $dompdf->loadHtml($this->html($request, $date, $version), 'UTF-8');
         $dompdf->setPaper('A4');
         $dompdf->render();
 
