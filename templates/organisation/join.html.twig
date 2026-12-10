@@ -32,7 +32,12 @@
             </ul>
         </section>
 
-        {% if not app.user.isVerified %}
+        {% if not organisation.openToMembers %}
+            <div class="aaf-panel" role="status">
+                <h2 class="aaf-panel__title">{{ ui.icon('mail', 18) }} Cette association recrute sur invitation</h2>
+                <p class="mb-0">{{ organisation.name }} n'accepte pas de demandes d'adhésion pour l'instant. Si tu connais l'équipe, demande-lui un lien d'invitation.</p>
+            </div>
+        {% elseif not app.user.isVerified %}
             <div class="aaf-panel" role="status">
                 <h2 class="aaf-panel__title">{{ ui.icon('mail', 18) }} Confirme d'abord ton adresse e-mail</h2>
                 <p>Pour envoyer une demande d'adhésion, ton compte doit être vérifié. Clique sur le lien envoyé à <strong>{{ app.user.email }}</strong>, puis reviens sur cette page.</p>

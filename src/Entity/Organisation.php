@@ -38,6 +38,10 @@ class Organisation
     #[Column(type:'text', nullable:true)]
     private ?string $signature = null;
 
+    /** Whether anyone may ask to join (#113); closed, the team grows through invitation links only. */
+    #[Column(options: ['default' => true])]
+    public bool $openToMembers = true;
+
     // Public showcase (#69): all optional, shown on the association's page when filled.
     /** One sentence under the name in the banner. */
     #[Column(length: 160, nullable: true)]

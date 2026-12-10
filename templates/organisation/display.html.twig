@@ -43,8 +43,10 @@
                             <span class="aaf-badge aaf-badge--warning">Demande envoyée le {{ myJoinRequest.createdAt|date('d/m/Y') }}</span>
                             <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill">Annuler ma demande</button>
                         </form>
-                    {% elseif canJoin %}
+                    {% elseif canJoin and organisation.openToMembers %}
                         <a href="{{ path('organisation_join', {id: organisation.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--pill">Rejoindre l'association</a>
+                    {% elseif canJoin %}
+                        <span class="aaf-badge">Recrute sur invitation</span>
                     {% endif %}
                     {% if isMember %}
                         <a href="{{ path('organisation_update', {id: organisation.id}) }}" class="aaf-btn aaf-btn--soft aaf-btn--pill">
