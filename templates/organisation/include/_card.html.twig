@@ -9,6 +9,7 @@
     </div>
     <div class="aaf-orgcard__body">
         <h3 class="aaf-orgcard__name">{{ organisation.name }}</h3>
+        {% include 'organisation/include/_activity.html.twig' with {organisation: organisation, compact: true} only %}
         {% include 'components/recruiting_badge.html.twig' with {organisation: organisation} only %}
         {% if distanceKm|default(null) is not null %}
             {# Distance from the searched place (#73) #}

@@ -2,6 +2,8 @@
 
 namespace App\DataFixtures;
 
+use App\Entity\AssociationKind;
+use App\Entity\CaredSpecies;
 use App\Entity\Organisation;
 use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -27,6 +29,13 @@ class OrganisationFixtures extends Fixture implements OrderedFixtureInterface
         for ($i = 1; $i < 10; $i++) {
             $organisation = new Organisation();
             $organisation->setName('Association ' . $i);
+            // Type and animals cared for (#72), varied for the search filters.
+            $organisation->kind = AssociationKind::cases()[$i % count(AssociationKind::cases())];
+            $organisation->setCaredSpecies(match ($i % 3) {
+                0 => [CaredSpecies::Dog, CaredSpecies::Cat],
+                1 => [CaredSpecies::Dog],
+                default => [CaredSpecies::Cat, CaredSpecies::SmallPets],
+            });
             $organisation->setDescription(
                 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
             Suspendisse sed tristique justo. Morbi luctus, eros a fringilla fringilla, leo ligula dignissim arcu, at congue ipsum arcu ac ante. 

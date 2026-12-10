@@ -3,6 +3,9 @@
 namespace App\Form\Type;
 
 use App\Entity\Organisation;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use App\Entity\CaredSpecies;
+use App\Entity\AssociationKind;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormEvent;
@@ -120,6 +123,23 @@ class OrganisationType extends AbstractType
                 'required' => false,
                 'attr' => ['rows' => 3, 'maxlength' => 1000, 'placeholder' => "Ex. Mercredi et samedi, 14 h – 18 h\nSur rendez-vous en semaine"],
                 'constraints' => [new Length(max: 1000)],
+            ])
+            // Type and specialities (#72)
+            ->add('kind', EnumType::class, [
+                'class' => AssociationKind::class,
+                'label' => 'Type d\'association',
+                'required' => false,
+                'placeholder' => 'Non précisé',
+                'choice_label' => fn (AssociationKind $kind) => $kind->label(),
+            ])
+            ->add('caredSpecies', EnumType::class, [
+                'class' => CaredSpecies::class,
+                'label' => 'Animaux pris en charge',
+                'required' => false,
+                'multiple' => true,
+                'expanded' => true,
+                'choice_label' => fn (CaredSpecies $species) => $species->label(),
+                'help' => 'Affichés sur ta page et utilisés par la recherche d\'associations.',
             ])
             ->add('offersFoster', CheckboxType::class, [
                 'label' => 'Nous proposons l\'accueil en famille d\'accueil',
