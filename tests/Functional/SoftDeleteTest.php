@@ -65,7 +65,7 @@ final class SoftDeleteTest extends DatabaseWebTestCase
 
     public function testHiddenFromDashboardsAndOrganisationPage(): void
     {
-        foreach (['/user/animals', '/user/dashboard', '/organisation/dashboard', '/organisation/' . $this->shelter->getId()] as $url) {
+        foreach (['/user/animals', '/user/dashboard', '/organisation/dashboard', '/organisation/' . $this->shelter->slug] as $url) {
             // Animal cards only: the received-requests tables still list the deleted animal on purpose.
             $names = $this->client->request('GET', $url)->filter('.aaf-petcard__name')->each(fn ($n) => trim($n->text()));
             self::assertResponseIsSuccessful();

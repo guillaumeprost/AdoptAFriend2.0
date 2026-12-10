@@ -4,11 +4,19 @@ namespace App\Repository;
 
 use SortDirection;
 use App\Model\SearchOrganisation;
-use Doctrine\ORM\EntityRepository;
+use App\Entity\Organisation;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 
-class OrganisationRepository extends EntityRepository
+/** @extends ServiceEntityRepository<Organisation> */
+class OrganisationRepository extends ServiceEntityRepository
 {
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Organisation::class);
+    }
+
     public function findBySearch(
         SearchOrganisation $searchOrganisation,
         int $page = 1,
@@ -49,5 +57,21 @@ class OrganisationRepository extends EntityRepository
             ->setMaxResults($pageSize)
             ->getQuery()
             ->getResult();
+    }
+
+    public function findOneBySlug(string $slug): ?Organisation
+    {
+        return $this->findOneBy(['slug' => $slug]);
+    }
+
+    /** The association that used this slug before changing it (#71). */
+    public function findOneByFormerSlug(string $slug): ?Organisation
+    {
+        $id = $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT id FROM organisation WHERE jsonb_exists(formerSlugs::jsonb, :slug) LIMIT 1',
+            ['slug' => $slug],
+        );
+
+        return $id === false ? null : $this->find((int) $id);
     }
 }

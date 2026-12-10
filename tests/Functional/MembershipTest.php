@@ -48,7 +48,7 @@ final class MembershipTest extends DatabaseWebTestCase
         $this->client->loginUser($this->candidate);
         $this->askToJoin($this->shelter, 'Bénévole depuis 2 ans, je veux aider aux promenades.');
 
-        self::assertResponseRedirects('/organisation/' . $this->shelter->getId());
+        self::assertResponseRedirects('/organisation/' . $this->shelter->slug);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-success', 'Ta demande a été envoyée');
         self::assertSelectorTextContains('body', 'Demande envoyée le');
@@ -89,7 +89,7 @@ final class MembershipTest extends DatabaseWebTestCase
     {
         // #111
         $this->client->loginUser($this->candidate);
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSame('/organisation/' . $this->shelter->getId() . '/rejoindre', $crawler->selectLink('Rejoindre l\'association')->attr('href'));
 
         $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
@@ -124,7 +124,7 @@ final class MembershipTest extends DatabaseWebTestCase
 
     public function testVisitorsAreSentToLogin(): void
     {
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertCount(1, $crawler->selectLink('Rejoindre l\'association'));
         $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
         self::assertResponseRedirects('/login');
@@ -206,7 +206,7 @@ final class MembershipTest extends DatabaseWebTestCase
     {
         $this->client->loginUser($this->candidate);
         $this->askToJoin($this->shelter);
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         $this->client->submit($crawler->selectButton('Annuler ma demande')->form());
 
         self::assertSame(MembershipRequestStatus::Cancelled, $this->pendingOrAny()->status);
@@ -215,7 +215,7 @@ final class MembershipTest extends DatabaseWebTestCase
     public function testMembersCannotAskToJoinAgain(): void
     {
         $this->client->loginUser($this->member);
-        $crawler = $this->client->request('GET', '/organisation/' . $this->otherShelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->otherShelter->slug);
         self::assertCount(0, $crawler->selectLink('Rejoindre l\'association'));
 
         $this->client->request('GET', '/organisation/' . $this->otherShelter->getId() . '/rejoindre');
@@ -291,7 +291,7 @@ final class MembershipTest extends DatabaseWebTestCase
     private function token(): string
     {
         foreach ([$this->shelter, $this->otherShelter] as $organisation) {
-            $crawler = $this->client->request('GET', '/organisation/' . $organisation->getId());
+            $crawler = $this->client->request('GET', '/organisation/' . $organisation->slug);
             $input = $crawler->filter('form[action*="/join-request/"] input[name="_token"]');
             if ($input->count() > 0) {
                 return (string) $input->attr('value');

@@ -5,6 +5,7 @@ namespace App\Controller;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
 use App\Repository\MembershipRequestRepository;
+use App\Repository\OrganisationRepository;
 use App\Entity\Organisation;
 use App\Repository\Animal\AnimalRepository;
 use App\Entity\OrganisationRole;
@@ -150,7 +151,7 @@ class OrganisationController extends AbstractController
             $this->doctrine->getManager()->flush();
 
             $this->addFlash('success', sprintf('L\'association « %s » est créée : tu en es l\'administrateur.', $organisation->getName()));
-            return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
+            return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug]);
         }
 
         return $this->render('organisation/create.html.twig', [
@@ -165,7 +166,8 @@ class OrganisationController extends AbstractController
     {
         // The title keeps the saved name while the form shows an invalid one.
         $savedName = $organisation->getName();
-        $form = $this->createForm(OrganisationType::class, $organisation);
+        $savedSlug = (string) $organisation->slug;
+        $form = $this->createForm(OrganisationType::class, $organisation, ['with_slug' => true]);
 
 
         $form->handleRequest($request);
@@ -174,6 +176,7 @@ class OrganisationController extends AbstractController
 
             $this->storeUploads($form, $organisation);
             $located = $this->organisationGeocoder->locate($organisation); // for the search by distance (#73)
+            $organisation->rememberSlug($savedSlug); // links already shared keep working (#71)
 
             $this->doctrine->getManager()->flush();
 
@@ -187,6 +190,8 @@ class OrganisationController extends AbstractController
         return $this->render('organisation/update.html.twig', [
             'organisation' => $organisation,
             'savedName' => $savedName,
+            'savedSlug' => $savedSlug, // links keep the saved address while the form shows an invalid one
+
             'form' => $form->createView(),
         ]);
     }
@@ -210,9 +215,23 @@ class OrganisationController extends AbstractController
         ));
     }
 
-    #[Route('/{id}', name: 'display', requirements: ['id' => '\d+'])]
-    public function display(Organisation $organisation, MembershipRequestRepository $membershipRequests): Response
+    /** Old address by id, and former slugs: moved for good to the current page (#71). */
+    #[Route('/{id}', name: 'display_by_id', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function displayById(Organisation $organisation): Response
     {
+        return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug], Response::HTTP_MOVED_PERMANENTLY);
+    }
+
+    // Lowest priority: the site's own pages under /organisation/ come first (#71).
+    #[Route('/{slug}', name: 'display', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'], priority: -10)]
+    public function display(string $slug, OrganisationRepository $organisations, MembershipRequestRepository $membershipRequests): Response
+    {
+        $organisation = $organisations->findOneBySlug($slug);
+        if ($organisation === null) {
+            $moved = $organisations->findOneByFormerSlug($slug) ?? throw $this->createNotFoundException('Association introuvable.');
+
+            return $this->redirectToRoute('organisation_display', ['slug' => $moved->slug], Response::HTTP_MOVED_PERMANENTLY);
+        }
         $user = $this->getUser();
 
         return $this->render('organisation/display.html.twig', [

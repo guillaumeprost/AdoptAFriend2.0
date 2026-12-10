@@ -31,7 +31,7 @@ final class OrganisationFormTest extends DatabaseWebTestCase
             self::assertAnySelectorTextContains('.aaf-panel__title', $section);
         }
         self::assertSelectorTextContains('main', 'Ajoutée au bas des contrats d\'adoption en PDF');
-        self::assertSelectorExists('a.aaf-btn[href="/organisation/' . $this->shelter->getId() . '"]', 'Annuler goes back to the page');
+        self::assertSelectorExists('a.aaf-btn[href="/organisation/' . $this->shelter->slug . '"]', 'Annuler goes back to the page');
         self::assertSelectorExists('select[name="organisation[country]"] option[value="FR"][selected]');
     }
 
@@ -90,7 +90,7 @@ final class OrganisationFormTest extends DatabaseWebTestCase
         $this->em->clear();
         self::assertSame('#c0392b', $this->em->find(Organisation::class, $this->shelter->getId())?->getColor());
 
-        $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSelectorExists('.aaf-org-page--themed[style*="--org-accent: #c0392b;"]');
         $this->client->request('GET', '/organisation/search');
         self::assertSelectorExists('.aaf-orgcard--themed[style*="--org-accent: #c0392b;"]');
@@ -103,7 +103,7 @@ final class OrganisationFormTest extends DatabaseWebTestCase
         self::assertTrue($useColor->hasValue());
         $useColor->untick();
         $this->client->submit($form);
-        $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSelectorNotExists('.aaf-org-page--themed');
     }
 

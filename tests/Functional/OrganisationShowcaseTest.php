@@ -40,7 +40,7 @@ final class OrganisationShowcaseTest extends DatabaseWebTestCase
         self::assertResponseRedirects();
 
         $this->client->request('GET', '/logout');
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSelectorTextSame('.aaf-orgbanner__desc', 'Sauver les chats de la Drôme.');
         self::assertCount(2, $crawler->filter('.aaf-org-about p'), 'one paragraph per blank line');
         $contact = $crawler->filter('aside[aria-labelledby="org-contact"]');
@@ -59,7 +59,7 @@ final class OrganisationShowcaseTest extends DatabaseWebTestCase
         $this->shelter->setDescription(null);
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertSelectorNotExists('.aaf-orgbanner__desc');
         self::assertSelectorNotExists('#org-about');
         self::assertSelectorNotExists('#org-contact');

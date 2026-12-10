@@ -130,7 +130,7 @@ class UserController extends AbstractController
             return $this->redirectToRoute('organisation_create');
         }
 
-        return $this->redirectToRoute('organisation_display', ['id' => $user->getOrganisation()->getId()]);
+        return $this->redirectToRoute('organisation_display', ['slug' => $user->getOrganisation()->slug]);
     }
     #[Route('/list', name: 'organisations')]
     public function list(): Response

@@ -11,14 +11,14 @@
                 <p class="aaf-page-head__sub">Ce que les adoptants voient sur la fiche de ton association.</p>
             </div>
             <div class="aaf-page-head__actions">
-                <a class="aaf-btn aaf-btn--soft aaf-btn--pill" href="{{ path('organisation_display', {id: organisation.id}) }}">Voir la fiche</a>
+                <a class="aaf-btn aaf-btn--soft aaf-btn--pill" href="{{ path('organisation_display', {slug: savedSlug}) }}">Voir la fiche</a>
             </div>
         </div>
 
         {{ include('organisation/_form.html.twig', {
             organisation: organisation,
             submit: 'Enregistrer les modifications',
-            cancel: path('organisation_display', {id: organisation.id}),
+            cancel: path('organisation_display', {slug: savedSlug}),
         }) }}
     </div>
 {% endblock %}

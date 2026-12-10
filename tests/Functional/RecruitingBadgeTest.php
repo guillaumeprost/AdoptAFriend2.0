@@ -14,9 +14,9 @@ final class RecruitingBadgeTest extends DatabaseWebTestCase
         $closed->openToMembers = false;
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/organisation/' . $open->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $open->slug);
         self::assertSelectorTextContains('.aaf-orgbanner .aaf-recruiting', 'Recrute des bénévoles');
-        $this->client->request('GET', '/organisation/' . $closed->getId());
+        $this->client->request('GET', '/organisation/' . $closed->slug);
         self::assertSelectorNotExists('.aaf-recruiting');
 
         $crawler = $this->client->request('GET', '/organisation/search');

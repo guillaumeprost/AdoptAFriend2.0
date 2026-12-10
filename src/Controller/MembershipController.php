@@ -40,12 +40,12 @@ class MembershipController extends AbstractController
                 ? 'Tu fais déjà partie de cette association.'
                 : 'Tu fais déjà partie d\'une association. Quitte-la avant d\'en rejoindre une autre.');
 
-            return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
+            return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug]);
         }
         if ($requests->findPendingOf($user, $organisation) !== null) {
             $this->addFlash('info', sprintf('Ta demande pour rejoindre %s est en cours d\'examen.', $organisation->getName()));
 
-            return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
+            return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug]);
         }
 
         $form = $this->createForm(MembershipApplicationType::class);
@@ -64,7 +64,7 @@ class MembershipController extends AbstractController
                 $this->membership->request($user, $organisation, null, $answers);
                 $this->addFlash('success', sprintf('Ta demande a été envoyée à %s. Elle sera examinée par un administrateur de l\'association.', $organisation->getName()));
 
-                return $this->redirectToRoute('organisation_display', ['id' => $organisation->getId()]);
+                return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug]);
             } catch (\DomainException $e) {
                 $this->addFlash('warning', $e->getMessage());
             }
@@ -146,7 +146,7 @@ class MembershipController extends AbstractController
             $this->addFlash('warning', $e->getMessage());
         }
 
-        return $this->redirectToRoute('organisation_display', ['id' => $joinRequest->organisation->getId()]);
+        return $this->redirectToRoute('organisation_display', ['slug' => $joinRequest->organisation->slug]);
     }
 
     #[Route('/team', name: 'team')]

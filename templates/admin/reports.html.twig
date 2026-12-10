@@ -25,7 +25,7 @@
                             {% else %}<a href="{{ path('animal_display', {id: animal.id}) }}">{{ report.targetLabel }}</a>{% endif %}
                             <div class="small text-muted">{{ animal.organisation ? animal.organisation.name : (animal.manager ? animal.manager.email) }}</div>
                         {% elseif report.organisation %}
-                            <a href="{{ path('organisation_display', {id: report.organisation.id}) }}">{{ report.targetLabel }}</a>
+                            <a href="{{ path('organisation_display', {slug: report.organisation.slug}) }}">{{ report.targetLabel }}</a>
                         {% endif %}
                     </td>
                     <td>{{ report.reason.shortLabel }}</td>

@@ -56,7 +56,7 @@ final class ReportTest extends DatabaseWebTestCase
 
     public function testAVisitorCanReportAnAssociationAndLeaveAnEmail(): void
     {
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         $crawler = $this->client->click($crawler->selectLink('Signaler')->link());
         $form = $crawler->selectButton('Envoyer le signalement')->form();
 
@@ -65,7 +65,7 @@ final class ReportTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('body', 'Explique en quelques mots ce qui ne va pas.');
 
         $this->client->submit($form, ['report[reason]' => 'other', 'report[message]' => 'Fausse association.', 'report[contactEmail]' => 'temoin@example.org']);
-        self::assertResponseRedirects('/organisation/' . $this->shelter->getId());
+        self::assertResponseRedirects('/organisation/' . $this->shelter->slug);
 
         $report = $this->em->getRepository(Report::class)->findOneBy([]);
         self::assertNull($report?->reporter);
@@ -82,11 +82,11 @@ final class ReportTest extends DatabaseWebTestCase
         $this->client->loginUser($this->member);
         $crawler = $this->client->request('GET', '/animal/display/' . $this->rex->getId());
         self::assertCount(0, $crawler->selectLink('Signaler cette annonce'));
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertCount(0, $crawler->selectLink('Signaler'));
 
         $this->client->loginUser($volunteer);
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->slug);
         self::assertCount(0, $crawler->selectLink('Signaler'));
     }
 

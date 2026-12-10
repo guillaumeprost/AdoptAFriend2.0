@@ -216,12 +216,24 @@ class OrganisationType extends AbstractType
                 ]);
             }
         });
+
+        if ($options['with_slug']) {
+            $builder->add('slug', TextType::class, [
+                'label' => 'Adresse de la page',
+                'constraints' => [new \Symfony\Component\Validator\Constraints\NotBlank(message: 'Indique l\'adresse de la page.')],
+                'help' => 'Ta page est à /organisation/… suivi de cette adresse. Les anciens liens continuent de mener à ta page.',
+                'attr' => ['maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*', 'autocapitalize' => 'off', 'spellcheck' => 'false'],
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => Organisation::class
+            'data_class' => Organisation::class,
+            // The page's address (#71): given from the name on creation, editable afterwards.
+            'with_slug' => false,
         ]);
+        $resolver->setAllowedTypes('with_slug', 'bool');
     }
 }
