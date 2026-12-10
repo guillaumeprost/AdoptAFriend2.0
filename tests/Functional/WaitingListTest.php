@@ -89,14 +89,59 @@ final class WaitingListTest extends DatabaseWebTestCase
         $this->client->loginUser($this->member);
         $this->moveThroughUi($chosen, Step::Accepted);
 
+        self::assertSame(Step::Waitlisted, $this->reload($next)->status);
+
+        // The accepted family withdraws: the waiting list is studied again by itself (#131).
         $this->client->loginUser($this->first);
         $this->moveThroughUi($chosen, Step::Cancelled);
         self::assertSame(Step::Cancelled, $this->reload($chosen)->status);
+        $reactivated = $this->reload($next);
+        self::assertSame(Step::Reviewing, $reactivated->status);
+        self::assertSame(AdoptionWorkflow::REACTIVATED_BECAUSE_ACCEPTANCE_FELL, $reactivated->getStatusChanges()->last()->note);
+        self::assertNull($reactivated->getStatusChanges()->last()->author, 'done automatically');
+
+        $titles = fn (User $user) => array_map(fn (Notification $n) => $n->title, $this->em->getRepository(Notification::class)->findBy(['recipient' => $user->getId()]));
+        self::assertContains('Ta demande pour Rex est de nouveau à l\'étude', $titles($this->second));
+        self::assertContains('Rex cherche de nouveau une famille : 1 demande de la liste d\'attente à étudier', $titles($this->member));
+    }
+
+    public function testRefusingOrGoingBackFromAnAcceptanceReactivatesTheListToo(): void
+    {
+        $chosen = $this->request($this->first, [Step::Reviewing]);
+        $this->request($this->second);
+        $this->request($this->third);
+        $this->client->loginUser($this->member);
+        $this->moveThroughUi($chosen, Step::Accepted);
+        $this->moveThroughUi($chosen, Step::Meeting);
+
+        $statuses = array_map(fn (AdoptionRequest $r) => $r->status, $this->em->getRepository(AdoptionRequest::class)->findBy([], ['id' => 'ASC']));
+        self::assertSame([Step::Meeting, Step::Reviewing, Step::Reviewing], $statuses);
+    }
+
+    public function testOnlyOneAcceptedFamilyAtATime(): void
+    {
+        // #132
+        $chosen = $this->request($this->first, [Step::Reviewing, Step::Accepted]);
+        $other = $this->request($this->second, [Step::Reviewing]);
+        $workflow = static::getContainer()->get(AdoptionWorkflow::class);
+        self::assertNotContains(Step::Accepted, $workflow->availableSteps($other, $this->member));
 
         $this->client->loginUser($this->member);
-        $this->moveThroughUi($next, Step::Reviewing);
-        self::assertResponseRedirects('/adoption-request/' . $next->getId());
-        self::assertSame(Step::Reviewing, $this->reload($next)->status);
+        $crawler = $this->client->request('GET', '/adoption-request/' . $other->getId());
+        self::assertCount(0, $crawler->filter('input[name="adoption_request_move[to]"][value="accepted"]'));
+        self::assertSelectorTextContains('main', 'La demande de First first est déjà acceptée');
+
+        try {
+            $workflow->move($this->reload($other), Step::Accepted, $this->em->find(User::class, $this->member->getId()));
+            self::fail('a second acceptance must be refused');
+        } catch (\DomainException $e) {
+            self::assertStringContainsString('est déjà acceptée pour Rex', $e->getMessage());
+        }
+
+        // Once the first one is refused, the other can be accepted.
+        $this->moveThroughUi($chosen, Step::Refused);
+        $this->moveThroughUi($other, Step::Accepted);
+        self::assertSame(Step::Accepted, $this->reload($other)->status);
     }
 
     public function testTheAssociationCanWaitlistByHandAndTheAdoptionClosesTheList(): void
