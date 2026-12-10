@@ -259,6 +259,29 @@ class AdoptionRequestController extends AbstractController
         return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
     }
 
+    /** The association plans or clears the meeting date at the "Rencontre" step (#134). */
+    #[Route('/{id}/meeting', name: 'meeting', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::MANAGE, subject: 'adoptionRequest')]
+    public function meeting(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
+    {
+        if (!$this->isCsrfTokenValid('meeting-' . $adoptionRequest->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+        $value = $request->getPayload()->getString('at');
+        $at = $request->getPayload()->has('clear') || $value === '' ? null : \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        try {
+            if ($at === false) {
+                throw new \DomainException('Indique une date et une heure.');
+            }
+            $this->workflow->planMeeting($adoptionRequest, $at, $user);
+            $this->addFlash('success', $at === null ? 'Date de rencontre retirée.' : sprintf('Rencontre prévue le %s : la famille est prévenue.', $at->format('d/m/Y à H\hi')));
+        } catch (\DomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+    }
+
     #[Route('/{id}/move', name: 'move', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
     public function move(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response

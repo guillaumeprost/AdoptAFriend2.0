@@ -59,6 +59,27 @@ class AdoptionRequest
     public private(set) ?array $answers = null;
 
     /** A foster's dates (#121): set when it starts, ends, or by the association for the planned end. */
+    /** Days without an answer from the association before a request counts as dormant (#134). */
+    public const int DORMANT_AFTER_DAYS = 7;
+
+    /**
+     * Last time the association answered: the request was sent, moved by someone
+     * else than the adopter, or got a message from the association (#134).
+     */
+    #[ORM\Column(nullable: true)]
+    public private(set) ?\DateTimeImmutable $lastAnswerAt = null;
+
+    /** Last reminder sent to the association about this dormant request. */
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $remindedAt = null;
+
+    /** Planned meeting with the family, at the "Rencontre" step (#134). */
+    #[ORM\Column(nullable: true)]
+    public private(set) ?\DateTimeImmutable $meetingAt = null;
+
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $meetingRemindedAt = null;
+
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $fosterStartedAt = null;
 
@@ -118,6 +139,12 @@ class AdoptionRequest
         $this->statusChanges->add($change);
         $this->status = $to;
         $this->recordFosterDates($from, $to);
+        if ($from === null || !isset($this->adopter) || $author !== $this->adopter) {
+            $this->lastAnswerAt = $change->createdAt;
+        }
+        if ($to !== AdoptionRequestStatus::Meeting) {
+            $this->meetingAt = null;
+        }
 
         return $change;
     }
@@ -205,6 +232,30 @@ class AdoptionRequest
         return $this->kind === RequestKind::Foster;
     }
 
+    /** Plans (or clears) the meeting; a new date gets its own reminder. */
+    public function planMeeting(?\DateTimeImmutable $at): void
+    {
+        $this->meetingAt = $at;
+        $this->meetingRemindedAt = null;
+    }
+
+    /** Whether the request waits for the association's answer: sent or under study, untouched for a while. */
+    public function isDormant(?\DateTimeImmutable $now = null): bool
+    {
+        return $this->dormantDays($now) !== null;
+    }
+
+    /** Days the family has been waiting for an answer, when the request is dormant (#134); null otherwise. */
+    public function dormantDays(?\DateTimeImmutable $now = null): ?int
+    {
+        if ($this->lastAnswerAt === null || !in_array($this->status, [AdoptionRequestStatus::New, AdoptionRequestStatus::Reviewing], true)) {
+            return null;
+        }
+        $days = (int) $this->lastAnswerAt->diff($now ?? new \DateTimeImmutable())->days;
+
+        return $days >= self::DORMANT_AFTER_DAYS ? $days : null;
+    }
+
     public function isOpen(): bool
     {
         return $this->status->isOpen();
@@ -256,6 +307,9 @@ class AdoptionRequest
         if (!$this->comments->contains($comment)) {
             $this->comments->add($comment);
             $comment->setAdoptionRequest($this);
+            if (!$comment->internal && $comment->getAuthor() !== $this->adopter) {
+                $this->lastAnswerAt = new \DateTimeImmutable();
+            }
         }
         return $this;
     }

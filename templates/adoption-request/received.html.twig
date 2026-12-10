@@ -99,7 +99,10 @@
                                     </div>
                                 </td>
                                 <td>{{ adoptionRequest.animal.name }}{% if adoptionRequest.animal.deleted %} <span class="text-muted small">(supprimé)</span>{% endif %}</td>
-                                <td>{% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}</td>
+                                <td>
+                                    {% include 'components/badge.html.twig' with { label: adoptionRequest.status.label, tone: adoptionRequest.status.tone, size: 'sm' } only %}
+                                    {% if adoptionRequest.dormantDays %}{% include 'adoption-request/include/_dormant_badge.html.twig' with { days: adoptionRequest.dormantDays } only %}{% endif %}
+                                </td>
                                 <td>
                                     {% if adoptionRequest.answers is not null %}
                                         <span class="text-muted small">{{ ui.icon('clipboard-list', 14) }} Formulaire de l'association, {{ adoptionRequest.answers|length }} réponse{{ adoptionRequest.answers|length > 1 ? 's' }}</span>
