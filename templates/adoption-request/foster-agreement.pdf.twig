@@ -1,0 +1,85 @@
+{# Foster agreement (#122), rendered to PDF by dompdf: plain HTML and CSS 2.1 only. #}
+{% set giver = organisation ? organisation.name : (animal.manager ? animal.manager.firstName ~ ' ' ~ animal.manager.name : '') %}
+{% set q = request.questionnaire %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Convention d'accueil – {{ animal.name }}</title>
+    {% include 'adoption-request/include/_pdf_style.html.twig' %}
+</head>
+<body>
+    <div class="footer">Convention d'accueil – {{ animal.name }} – demande n° {{ request.id }} – générée le {{ date|date('d/m/Y') }} via Adopt a Friend</div>
+
+    <h1>Convention de famille d'accueil</h1>
+    <p class="sub">Entre {{ giver }} et {{ family.firstName }} {{ family.name }}</p>
+
+    <h2>1. L'association</h2>
+    <table class="facts">
+        {% if organisation %}
+            <tr><td class="k">Association</td><td>{{ organisation.name }}</td></tr>
+            {% set address = organisation.address %}
+            {% if address and address.city %}<tr><td class="k">Adresse</td><td>{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.postalCode }} {{ address.city }}</td></tr>{% endif %}
+        {% else %}
+            <tr><td class="k">Particulier</td><td>{{ giver }}</td></tr>
+            <tr><td class="k">E-mail</td><td>{{ animal.manager ? animal.manager.email }}</td></tr>
+        {% endif %}
+        <tr><td class="k">Propriétaire de l'animal</td><td>{{ giver }}, qui le reste pendant tout l'accueil</td></tr>
+    </table>
+
+    <h2>2. La famille d'accueil</h2>
+    <table class="facts">
+        <tr><td class="k">Nom et prénom</td><td>{{ family.name }} {{ family.firstName }}</td></tr>
+        <tr><td class="k">E-mail</td><td>{{ family.email }}</td></tr>
+        <tr><td class="k">Téléphone</td><td>{% if q.phone %}{{ q.phone }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
+        <tr><td class="k">Adresse de l'accueil</td><td><span class="blank">&nbsp;</span></td></tr>
+    </table>
+
+    <h2>3. L'animal</h2>
+    <table class="facts">
+        <tr><td class="k">Nom</td><td>{{ animal.name }}</td></tr>
+        <tr><td class="k">Espèce</td><td>{{ constant('LABEL', animal) }}</td></tr>
+        <tr><td class="k">Sexe</td><td>{{ {male: 'Mâle', female: 'Femelle'}[animal.sex]|default('Inconnu') }}</td></tr>
+        <tr><td class="k">Date de naissance</td><td>{{ animal.birthDate ? animal.birthDate|date('d/m/Y') : 'Inconnue' }}</td></tr>
+        <tr><td class="k">Identification (puce / tatouage)</td><td>{% if animal.identification %}{{ animal.identification }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
+        <tr><td class="k">Vacciné / stérilisé / vermifugé</td><td>{{ animal.vaccination ? 'oui' : 'non' }} / {{ animal.sterilized ? 'oui' : 'non' }} / {{ animal.dewormed ? 'oui' : 'non' }}</td></tr>
+    </table>
+
+    <h2>4. Durée de l'accueil</h2>
+    <table class="facts">
+        <tr><td class="k">Début</td><td>{% if request.fosterStartedAt %}le {{ request.fosterStartedAt|date('d/m/Y') }}{% else %}<span class="blank">&nbsp;</span>{% endif %}</td></tr>
+        <tr><td class="k">Fin prévue</td><td>{% if request.fosterPlannedEndAt %}le {{ request.fosterPlannedEndAt|date('d/m/Y') }}{% else %}jusqu'à l'adoption de l'animal ou d'un commun accord{% endif %}</td></tr>
+        {% if q.fosterDuration %}<tr><td class="k">Durée proposée par la famille</td><td>{{ q.fosterDuration.label }}</td></tr>{% endif %}
+    </table>
+    <p>Chaque partie peut mettre fin à l'accueil en prévenant l'autre dans un délai raisonnable, sauf urgence.</p>
+
+    <h2>5. Engagements de la famille d'accueil</h2>
+    <ol>
+        <li>Héberger l'animal à l'adresse indiquée, lui offrir des conditions de vie conformes à ses besoins, une alimentation adaptée et de l'attention.</li>
+        <li>Prévenir l'association de tout problème de santé ou de comportement, et ne faire pratiquer de soins vétérinaires, hors urgence, qu'avec son accord et chez le vétérinaire qu'elle indique.</li>
+        <li>Ne pas céder, confier durablement à un tiers, vendre ni faire adopter l'animal : l'adoption reste décidée par l'association.</li>
+        <li>Présenter l'animal aux adoptants que l'association lui adresse, aux dates convenues.</li>
+        <li>Restituer l'animal à l'association à la fin de l'accueil ou à sa demande, avec ses documents et le matériel prêté.</li>
+    </ol>
+
+    <h2>6. Engagements de l'association</h2>
+    <ol start="6">
+        <li>Prendre en charge les frais vétérinaires qu'elle a acceptés ainsi que les frais d'urgence, sur justificatif.</li>
+        <li>Informer la famille de ce qu'elle sait du caractère, de la santé et des besoins de l'animal, et lui remettre ses documents de santé.</li>
+        <li>Rester joignable pendant l'accueil et reprendre l'animal si la famille ne peut plus le garder.</li>
+    </ol>
+    <p>Frais de nourriture et de matériel : <span class="blank">&nbsp;</span> (à la charge de la famille, sauf accord contraire).</p>
+    {% if organisation and organisation.signature %}
+        <p><em>{{ organisation.signature|nl2br }}</em></p>
+    {% endif %}
+
+    <p>Fait en deux exemplaires, le <span class="blank" style="min-width: 90pt">&nbsp;</span> à <span class="blank" style="min-width: 120pt">&nbsp;</span></p>
+
+    <table class="sign">
+        <tr>
+            <td>Pour l'association – {{ giver }}<br><small>« Lu et approuvé », signature</small><div class="box"></div></td>
+            <td>La famille d'accueil – {{ family.firstName }} {{ family.name }}<br><small>« Lu et approuvé », signature</small><div class="box"></div></td>
+        </tr>
+    </table>
+</body>
+</html>

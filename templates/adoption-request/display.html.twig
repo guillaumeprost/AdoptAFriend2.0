@@ -29,8 +29,8 @@
                 <p class="aaf-page-head__sub">Envoyée le {{ adoptionRequest.createdAt|date('d/m/Y à H:i') }}</p>
             </div>
             <div class="aaf-page-head__actions">
-                {% if status.value in ['accepted', 'adopted'] %}
-                    <a href="{{ path('adoption-request_contract', {id: adoptionRequest.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--sm">{{ ui.icon('clipboard-list', 16) }} Contrat d'adoption (PDF)</a>
+                {% if status.value in ['accepted', 'adopted', 'fostering', 'foster_ended'] %}
+                    <a href="{{ path('adoption-request_contract', {id: adoptionRequest.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--sm">{{ ui.icon('clipboard-list', 16) }} {{ status.value in ['fostering', 'foster_ended'] ? "Convention d'accueil" : "Contrat d'adoption" }} (PDF)</a>
                 {% endif %}
                 {% if isManager %}
                     <a href="{{ path('adoption-request_received') }}" class="aaf-btn aaf-btn--outline aaf-btn--sm">{{ ui.icon('arrow-left', 16) }} Demandes reçues</a>
