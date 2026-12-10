@@ -60,6 +60,12 @@ class OrganisationType extends AbstractType
                 'help' => 'La couleur de ton association, celle de ton logo par exemple : elle colore le bandeau, le logo et les boutons de ta fiche.',
                 'constraints' => [new Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'Choisis une couleur.')],
             ])
+            ->add('offersFoster', CheckboxType::class, [
+                'label' => 'Nous proposons l\'accueil en famille d\'accueil',
+                'required' => false,
+                'row_attr' => ['class' => 'form-switch'],
+                'help' => 'Décoché, tes annonces ne proposent plus l\'accueil : ni case « Famille d\'accueil », ni bouton « Proposer un accueil ». Les accueils en cours continuent.',
+            ])
             ->add('signature', TextareaType::class, [
                 'label' => 'Signature des contrats',
                 'required' => false,

@@ -38,6 +38,10 @@ class Organisation
     #[Column(type:'text', nullable:true)]
     private ?string $signature = null;
 
+    /** Whether the association places animals in foster families (#125); off hides fostering for its animals. */
+    #[Column(options: ['default' => true])]
+    public bool $offersFoster = true;
+
     #[OneToMany(mappedBy: 'organisation', targetEntity: Animal::class)]
     private Collection $animals;
 
