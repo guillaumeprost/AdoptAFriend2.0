@@ -68,12 +68,24 @@ class AdoptionRequestController extends AbstractController
             return $this->redirectToRoute('adoption-request_display', ['id' => $existing->getId()]);
         }
 
-        // Adoption or foster (#33): the visitor chooses when the listing offers both.
-        $kind = RequestKind::tryFrom($request->query->getString('kind')) ?? RequestKind::Adoption;
+        // Adoption or foster (#33): the visitor chooses when the listing offers both,
+        // on an explicit screen rather than an adoption by default (#123).
+        $takesFosterOffers = $animal->isForFoster() && $animal->currentFoster() === null;
+        $kind = RequestKind::tryFrom($request->query->getString('kind'));
+        if ($kind === null && $animal->isForAdoption() && $takesFosterOffers) {
+            return $this->render('adoption-request/choose.html.twig', ['animal' => $animal]);
+        }
+        $kind ??= $animal->isForAdoption() ? RequestKind::Adoption : RequestKind::Foster;
         if ($kind === RequestKind::Adoption && !$animal->isForAdoption() && $animal->isForFoster()) {
             $kind = RequestKind::Foster;
         } elseif ($kind === RequestKind::Foster && !$animal->isForFoster()) {
             $kind = RequestKind::Adoption;
+        }
+        // One foster family at a time (#123): no new offer while a foster is in progress.
+        if ($kind === RequestKind::Foster && !$takesFosterOffers) {
+            $this->addFlash('info', sprintf('%s est déjà en famille d\'accueil : les propositions d\'accueil sont closes pour le moment.', $animal->getName()));
+
+            return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
         }
 
         $adoptionRequest = (new AdoptionRequest())->setKind($kind);

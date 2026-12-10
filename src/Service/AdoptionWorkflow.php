@@ -20,6 +20,7 @@ final class AdoptionWorkflow
 {
     public const string CLOSED_BECAUSE_ADOPTED = 'L\'animal a été adopté par une autre famille. Merci pour ta demande !';
     public const string FOSTER_ENDED_BECAUSE_ADOPTED = 'L\'animal a été adopté : l\'accueil se termine. Merci pour tout !';
+    public const string CLOSED_BECAUSE_FOSTERED = 'L\'animal a trouvé une famille d\'accueil. Merci pour ta proposition !';
     public const string WAITLISTED_BECAUSE_ACCEPTED = 'Une autre demande a été acceptée pour cet animal. Ta demande est gardée en liste d\'attente : si l\'adoption ne se fait pas, nous reviendrons vers toi.';
 
     public function __construct(
@@ -99,6 +100,9 @@ final class AdoptionWorkflow
         if ($to === AdoptionRequestStatus::Adopted) {
             $this->onAdopted($request);
         }
+        if ($to === AdoptionRequestStatus::Fostering) {
+            $this->onFostering($request);
+        }
         $this->notifyMove($request, $to, $user, $note);
 
         $this->em->flush();
@@ -130,6 +134,28 @@ final class AdoptionWorkflow
                 'adoption-request_display',
                 ['id' => $other->getId()],
                 self::WAITLISTED_BECAUSE_ACCEPTED,
+            );
+        }
+    }
+
+    /**
+     * A foster starts: the animal has one foster family, so the other foster offers
+     * still open are closed, each family told why (#123). Adoption requests go on.
+     */
+    private function onFostering(AdoptionRequest $fostering): void
+    {
+        $animal = $fostering->getAnimal();
+        foreach ($this->requests->findOpenForAnimal($animal) as $other) {
+            if ($other === $fostering || $other->kind !== RequestKind::Foster) {
+                continue;
+            }
+            $other->moveTo(AdoptionRequestStatus::Refused, null, self::CLOSED_BECAUSE_FOSTERED);
+            $this->notifications->notify(
+                [$other->getAdopter()],
+                sprintf('%s a trouvé une famille d\'accueil', $animal->getName()),
+                'adoption-request_display',
+                ['id' => $other->getId()],
+                self::CLOSED_BECAUSE_FOSTERED,
             );
         }
     }

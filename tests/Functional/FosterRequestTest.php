@@ -58,8 +58,15 @@ final class FosterRequestTest extends DatabaseWebTestCase
         $this->client->request('GET', '/adoption-request/create/' . $this->both->getId() . '?kind=foster');
         self::assertSelectorExists('[name="adoption_request_demand[questionnaire][fosterDuration]"]');
         self::assertSelectorTextContains('title', 'Demande d\'accueil • Both');
-        $this->client->request('GET', '/adoption-request/create/' . $this->both->getId());
+        $this->client->request('GET', '/adoption-request/create/' . $this->both->getId() . '?kind=adoption');
         self::assertSelectorNotExists('[name="adoption_request_demand[questionnaire][fosterDuration]"]');
+
+        // #123: offering both and no kind given: an explicit choice, not an adoption by default.
+        $crawler = $this->client->request('GET', '/adoption-request/create/' . $this->both->getId());
+        self::assertSelectorTextContains('h1', 'Adopter ou accueillir Both ?');
+        self::assertSelectorNotExists('form[name="adoption_request_demand"]');
+        self::assertSame('/adoption-request/create/' . $this->both->getId() . '?kind=adoption', $crawler->selectLink('Demander à adopter')->attr('href'));
+        self::assertSame('/adoption-request/create/' . $this->both->getId() . '?kind=foster', $crawler->selectLink('Proposer un accueil')->attr('href'));
     }
 
     public function testAFosterRequestHasItsOwnQuestionnaire(): void
@@ -151,6 +158,35 @@ final class FosterRequestTest extends DatabaseWebTestCase
         );
         self::assertContains('C\'est parti : l\'accueil de Both démarre !', $titles);
         self::assertContains('L\'accueil de Both est terminé : merci pour tout !', $titles);
+    }
+
+    /** #123: one foster family at a time. */
+    public function testStartingAFosterClosesTheOtherFosterOffers(): void
+    {
+        $chosen = $this->request($this->fosterer, $this->both, RequestKind::Foster, [Step::Reviewing]);
+        $other = $this->request($this->createUser('other'), $this->both, RequestKind::Foster);
+        $adoption = $this->request($this->adopter, $this->both, RequestKind::Adoption);
+
+        $this->client->loginUser($this->member);
+        $this->move($chosen, Step::Fostering);
+
+        self::assertSame(Step::Refused, $this->reload($other)->status, 'the other foster offer is closed');
+        self::assertSame(Step::New, $this->reload($adoption)->status, 'the adoption requests go on');
+        $notification = $this->em->getRepository(\App\Entity\Notification\Notification::class)->findOneBy(['recipient' => $this->reload($other)->getAdopter()]);
+        self::assertInstanceOf(\App\Entity\Notification\Notification::class, $notification);
+        self::assertSame('Both a trouvé une famille d\'accueil', $notification->title);
+
+        // No new foster offer while it lasts, even through the URL; no choice screen either.
+        $late = $this->createUser('late');
+        $this->em->flush();
+        $this->client->loginUser($late);
+        $this->client->request('GET', '/adoption-request/create/' . $this->both->getId() . '?kind=foster');
+        self::assertResponseRedirects('/animal/display/' . $this->both->getId());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-info', 'Both est déjà en famille d\'accueil');
+        $this->client->request('GET', '/adoption-request/create/' . $this->both->getId());
+        self::assertSelectorExists('form[name="adoption_request_demand"]');
+        self::assertSelectorNotExists('[name="adoption_request_demand[questionnaire][fosterDuration]"]');
     }
 
     public function testAnAdoptionEndsTheFosterInProgress(): void

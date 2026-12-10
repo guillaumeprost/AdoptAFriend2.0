@@ -75,7 +75,7 @@
                         </p>
                     {% elseif not isAdopted %}
                         {% if animal.forAdoption %}
-                            <a href="{{ path('adoption-request_create', {'id': animal.id}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
+                            <a href="{{ path('adoption-request_create', {'id': animal.id, kind: 'adoption'}) }}" class="aaf-btn aaf-btn--primary aaf-btn--lg aaf-btn--block aaf-btn--pill">
                                 {{ ui.icon('heart', 20) }} Envoyer ma demande
                             </a>
                         {% endif %}
