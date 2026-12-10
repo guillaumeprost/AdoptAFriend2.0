@@ -152,7 +152,7 @@ class AdoptionRequestController extends AbstractController
     public function contract(AdoptionRequest $adoptionRequest, AdoptionContract $contract): Response
     {
         if (!AdoptionContract::isAvailable($adoptionRequest)) {
-            throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée.');
+            throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée, la convention d\'accueil pendant l\'accueil.');
         }
 
         return new Response($contract->pdf($adoptionRequest), 200, [
