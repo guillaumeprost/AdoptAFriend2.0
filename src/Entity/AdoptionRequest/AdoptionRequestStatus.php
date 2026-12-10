@@ -104,6 +104,8 @@ enum AdoptionRequestStatus: string
                 self::Meeting => [self::Fostering, self::Reviewing, self::Refused],
                 // The foster family often ends up adopting: no new request needed.
                 self::Fostering => [self::FosterEnded, self::Adopted],
+                // Ended by mistake: the association reopens it (#121).
+                self::FosterEnded => [self::Fostering],
                 self::Refused => [self::Reviewing],
                 default => [],
             };

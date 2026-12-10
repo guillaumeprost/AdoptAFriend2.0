@@ -43,6 +43,13 @@ class MembershipRequest
         #[ORM\Column(type: 'text', nullable: true)]
         #[Assert\Length(max: 1000)]
         public private(set) ?string $message = null,
+        /**
+         * Answers to the application form (#111), in order; older requests only have a message.
+         *
+         * @var list<array{label: string, value: string}>|null
+         */
+        #[ORM\Column(type: 'json', nullable: true)]
+        public private(set) ?array $answers = null,
     ) {
         $this->createdAt = new \DateTimeImmutable();
     }

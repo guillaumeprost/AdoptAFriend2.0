@@ -127,9 +127,10 @@ abstract class Animal
         return $this;
     }
 
+    /** Looks for a foster family, and its association offers fostering (#125). */
     public function isForFoster(): bool
     {
-        return $this->forFoster;
+        return $this->forFoster && ($this->organisation->offersFoster ?? true);
     }
 
     public function setForFoster(bool $forFoster): static
@@ -178,6 +179,7 @@ abstract class Animal
     #[Assert\IsTrue(message: "Indiquez si l'animal cherche une famille adoptive, une famille d'accueil, ou les deux.")]
     public function isLookingForAFamily(): bool
     {
+        // The stored flag: an animal listed for fostering before its association turned it off stays valid.
         // An adopted animal no longer looks for one (#135).
         return $this->status === self::STATUS_ADOPTED || $this->forAdoption || $this->forFoster;
     }

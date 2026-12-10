@@ -68,12 +68,24 @@ class AdoptionRequestController extends AbstractController
             return $this->redirectToRoute('adoption-request_display', ['id' => $existing->getId()]);
         }
 
-        // Adoption or foster (#33): the visitor chooses when the listing offers both.
-        $kind = RequestKind::tryFrom($request->query->getString('kind')) ?? RequestKind::Adoption;
+        // Adoption or foster (#33): the visitor chooses when the listing offers both,
+        // on an explicit screen rather than an adoption by default (#123).
+        $takesFosterOffers = $animal->isForFoster() && $animal->currentFoster() === null;
+        $kind = RequestKind::tryFrom($request->query->getString('kind'));
+        if ($kind === null && $animal->isForAdoption() && $takesFosterOffers) {
+            return $this->render('adoption-request/choose.html.twig', ['animal' => $animal]);
+        }
+        $kind ??= $animal->isForAdoption() ? RequestKind::Adoption : RequestKind::Foster;
         if ($kind === RequestKind::Adoption && !$animal->isForAdoption() && $animal->isForFoster()) {
             $kind = RequestKind::Foster;
         } elseif ($kind === RequestKind::Foster && !$animal->isForFoster()) {
             $kind = RequestKind::Adoption;
+        }
+        // One foster family at a time (#123): no new offer while a foster is in progress.
+        if ($kind === RequestKind::Foster && !$takesFosterOffers) {
+            $this->addFlash('info', sprintf('%s est déjà en famille d\'accueil : les propositions d\'accueil sont closes pour le moment.', $animal->getName()));
+
+            return $this->redirectToRoute('animal_display', ['id' => $animal->getId()]);
         }
 
         $adoptionRequest = (new AdoptionRequest())->setKind($kind);
@@ -113,6 +125,35 @@ class AdoptionRequestController extends AbstractController
         ]);
     }
 
+    /** The association's fosters: in progress, and those being prepared (#120). */
+    #[Route('/fosters', name: 'fosters')]
+    public function fosters(Request $request, #[CurrentUser] User $user): Response
+    {
+        $all = $this->requests->findFostersReceivedBy($user);
+        $current = array_values(array_filter($all, fn (AdoptionRequest $r) => $r->status === AdoptionRequestStatus::Fostering));
+        $sort = $request->query->getString('sort');
+        if ($sort === 'animal') {
+            usort($current, fn (AdoptionRequest $a, AdoptionRequest $b) => strcasecmp($a->getAnimal()->getName(), $b->getAnimal()->getName()));
+        } elseif ($sort === 'family') {
+            usort($current, fn (AdoptionRequest $a, AdoptionRequest $b) => strcasecmp($a->getAdopter()->name . $a->getAdopter()->firstName, $b->getAdopter()->name . $b->getAdopter()->firstName));
+        }
+
+        return $this->render('adoption-request/fosters.html.twig', [
+            'current' => $current,
+            'upcoming' => array_values(array_filter($all, fn (AdoptionRequest $r) => $r->status !== AdoptionRequestStatus::Fostering)),
+            'sort' => in_array($sort, ['animal', 'family'], true) ? $sort : 'since',
+        ]);
+    }
+
+    /** The foster family's own fosters (#120). */
+    #[Route('/my-fosters', name: 'my_fosters')]
+    public function myFosters(#[CurrentUser] User $user): Response
+    {
+        return $this->render('adoption-request/my_fosters.html.twig', [
+            'fosters' => $this->requests->findFostersSentBy($user),
+        ]);
+    }
+
     /** Work view of the requests the user receives, for their animals or their organisation's. */
     #[Route('/received', name: 'received')]
     public function received(Request $request, #[CurrentUser] User $user): Response
@@ -148,7 +189,7 @@ class AdoptionRequestController extends AbstractController
     public function contract(AdoptionRequest $adoptionRequest, AdoptionContract $contract): Response
     {
         if (!AdoptionContract::isAvailable($adoptionRequest)) {
-            throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée.');
+            throw $this->createNotFoundException('Le contrat est disponible une fois la demande acceptée, la convention d\'accueil pendant l\'accueil.');
         }
 
         return new Response($contract->pdf($adoptionRequest), 200, [
@@ -187,6 +228,34 @@ class AdoptionRequestController extends AbstractController
             'commentForm' => $commentForm,
             'moveForm' => $this->createMoveForm($adoptionRequest, $user),
         ]);
+    }
+
+    /** The association sets or changes the planned end of a foster (#121). */
+    #[Route('/{id}/foster-end', name: 'foster_end', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::MANAGE, subject: 'adoptionRequest')]
+    public function fosterEnd(AdoptionRequest $adoptionRequest, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('foster-end-' . $adoptionRequest->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+        if ($adoptionRequest->status !== AdoptionRequestStatus::Fostering) {
+            $this->addFlash('warning', 'La fin prévue se règle pendant l\'accueil.');
+
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+        }
+
+        $value = $request->getPayload()->getString('plannedEnd');
+        $date = $value === '' ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($date === false || ($date !== null && $adoptionRequest->fosterStartedAt !== null && $date < $adoptionRequest->fosterStartedAt)) {
+            $this->addFlash('danger', 'Choisis une date de fin postérieure au début de l\'accueil.');
+
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+        }
+        $adoptionRequest->fosterPlannedEndAt = $date;
+        $this->em->flush();
+        $this->addFlash('success', $date === null ? 'Fin prévue retirée : accueil sans date de fin.' : sprintf('Fin prévue de l\'accueil : le %s.', $date->format('d/m/Y')));
+
+        return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
     }
 
     #[Route('/{id}/move', name: 'move', requirements: ['id' => '\d+'], methods: ['POST'])]

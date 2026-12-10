@@ -41,7 +41,7 @@
                                 <h2 class="aaf-panel__title">{{ ui.icon('paw-print', 18) }} Identité</h2>
                                 <div class="d-flex flex-wrap column-gap-4 mb-2">
                                     {{ form_row(data.form.forAdoption) }}
-                                    {{ form_row(data.form.forFoster) }}
+                                    {% if data.form.forFoster is defined %}{{ form_row(data.form.forFoster) }}{% endif %}
                                 </div>
                                 {{ form_row(data.form.name) }}
                                 <div class="row g-3">

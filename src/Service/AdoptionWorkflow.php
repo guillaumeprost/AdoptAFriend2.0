@@ -21,6 +21,7 @@ final class AdoptionWorkflow
 {
     public const string CLOSED_BECAUSE_ADOPTED = 'L\'animal a été adopté par une autre famille. Merci pour ta demande !';
     public const string FOSTER_ENDED_BECAUSE_ADOPTED = 'L\'animal a été adopté : l\'accueil se termine. Merci pour tout !';
+    public const string CLOSED_BECAUSE_FOSTERED = 'L\'animal a trouvé une famille d\'accueil. Merci pour ta proposition !';
     public const string WAITLISTED_BECAUSE_ACCEPTED = 'Une autre demande a été acceptée pour cet animal. Ta demande est gardée en liste d\'attente : si l\'adoption ne se fait pas, nous reviendrons vers toi.';
 
     public function __construct(
@@ -41,12 +42,14 @@ final class AdoptionWorkflow
         $this->em->persist($request);
         $this->em->flush();
 
+        // A foster offer is announced as such, not as an adoption (#118).
+        $foster = $request->kind === RequestKind::Foster;
         $this->notifications->notify(
             $this->managersOf($animal),
-            sprintf('Nouvelle demande d\'adoption pour %s', $animal->getName()),
+            sprintf($foster ? 'Nouvelle demande d\'accueil pour %s' : 'Nouvelle demande d\'adoption pour %s', $animal->getName()),
             'adoption-request_display',
             ['id' => $request->getId()],
-            sprintf('%s %s souhaite adopter %s.', $adopter->firstName, $adopter->name, $animal->getName()),
+            sprintf($foster ? '%s %s propose d\'accueillir %s.' : '%s %s souhaite adopter %s.', $adopter->firstName, $adopter->name, $animal->getName()),
             $adopter,
         );
         $this->em->flush();
@@ -62,6 +65,11 @@ final class AdoptionWorkflow
     {
         if (AnimalVoter::canManage($user, $request->getAnimal())) {
             $steps = $request->status->nextSteps($request->kind);
+            // Reopening a foster (#121) only while no other one has started.
+            $current = $request->getAnimal()->currentFoster();
+            if ($request->status === AdoptionRequestStatus::FosterEnded && $current !== null && $current !== $request) {
+                $steps = array_values(array_filter($steps, fn ($step) => $step !== AdoptionRequestStatus::Fostering));
+            }
             // Once the animal is adopted (through another request), only closing makes sense.
             if ($request->getAnimal()->status === Animal::STATUS_ADOPTED) {
                 $steps = array_values(array_filter($steps, fn ($step) => in_array($step, [AdoptionRequestStatus::Refused, AdoptionRequestStatus::FosterEnded], true)));
@@ -99,6 +107,9 @@ final class AdoptionWorkflow
         if ($to === AdoptionRequestStatus::Adopted) {
             $this->onAdopted($request);
         }
+        if ($to === AdoptionRequestStatus::Fostering) {
+            $this->onFostering($request);
+        }
         $this->notifyMove($request, $to, $user, $note);
 
         $this->em->flush();
@@ -130,6 +141,28 @@ final class AdoptionWorkflow
                 'adoption-request_display',
                 ['id' => $other->getId()],
                 self::WAITLISTED_BECAUSE_ACCEPTED,
+            );
+        }
+    }
+
+    /**
+     * A foster starts: the animal has one foster family, so the other foster offers
+     * still open are closed, each family told why (#123). Adoption requests go on.
+     */
+    private function onFostering(AdoptionRequest $fostering): void
+    {
+        $animal = $fostering->getAnimal();
+        foreach ($this->requests->findOpenForAnimal($animal) as $other) {
+            if ($other === $fostering || $other->kind !== RequestKind::Foster) {
+                continue;
+            }
+            $other->moveTo(AdoptionRequestStatus::Refused, null, self::CLOSED_BECAUSE_FOSTERED);
+            $this->notifications->notify(
+                [$other->getAdopter()],
+                sprintf('%s a trouvé une famille d\'accueil', $animal->getName()),
+                'adoption-request_display',
+                ['id' => $other->getId()],
+                self::CLOSED_BECAUSE_FOSTERED,
             );
         }
     }
@@ -211,6 +244,11 @@ final class AdoptionWorkflow
             AdoptionRequestStatus::Accepted => sprintf('Bonne nouvelle : ta demande pour %s est acceptée !', $animal->getName()),
             AdoptionRequestStatus::Adopted => sprintf('Félicitations, %s fait maintenant partie de ta famille !', $animal->getName()),
             AdoptionRequestStatus::Refused => sprintf('Ta demande pour %s n\'a pas été retenue', $animal->getName()),
+            // The two big moments of a foster (#119).
+            AdoptionRequestStatus::Fostering => $request->lastChange()?->from === AdoptionRequestStatus::FosterEnded
+                ? sprintf('L\'accueil de %s reprend', $animal->getName())
+                : sprintf('C\'est parti : l\'accueil de %s démarre !', $animal->getName()),
+            AdoptionRequestStatus::FosterEnded => sprintf('L\'accueil de %s est terminé : merci pour tout !', $animal->getName()),
             default => sprintf('Ta demande pour %s : %s', $animal->getName(), $to->label()),
         };
         $this->notifications->notify([$request->getAdopter()], $title, 'adoption-request_display', $link, $note, $actor);

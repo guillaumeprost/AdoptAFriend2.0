@@ -51,8 +51,16 @@ final class OrganisationRoleTest extends DatabaseWebTestCase
         $candidate = $this->createUser('candidate');
         $this->em->flush();
         $this->client->loginUser($candidate);
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
-        $this->client->submit($crawler->filter('form[action$="/join"]')->form());
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
+        $this->client->submit($crawler->selectButton('Envoyer ma demande d\'adhésion')->form([
+            'membership_application[motivation]' => 'J\'aimerais aider aux promenades et aux soins.',
+            'membership_application[availability]' => 'Le samedi',
+            'membership_application[experience]' => 'Aucune',
+            'membership_application[area]' => 'Lyon',
+            'membership_application[canTravel]' => 'Oui',
+            'membership_application[phone]' => '0612345678',
+            'membership_application[commitment]' => '1',
+        ]));
 
         $this->client->loginUser($this->admin);
         $crawler = $this->client->request('GET', '/organisation/team');

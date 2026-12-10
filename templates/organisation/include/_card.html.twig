@@ -9,6 +9,11 @@
     </div>
     <div class="aaf-orgcard__body">
         <h3 class="aaf-orgcard__name">{{ organisation.name }}</h3>
+        {% include 'components/recruiting_badge.html.twig' with {organisation: organisation} only %}
+        {% if distanceKm|default(null) is not null %}
+            {# Distance from the searched place (#73) #}
+            <p class="aaf-orgcard__distance small text-muted mb-1"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>{{ organisation.address.city ? organisation.address.city ~ ' · ' }}{{ distanceKm < 1 ? 'moins de 1 km' : 'à ' ~ distanceKm|round(distanceKm < 10 ? 1 : 0)|number_format(distanceKm < 10 ? 1 : 0, ',', ' ') ~ ' km' }}</p>
+        {% endif %}
         <p class="aaf-orgcard__desc">{{ organisation.description }}</p>
         <div class="aaf-orgcard__actions">
             <span class="aaf-btn aaf-btn--secondary aaf-btn--sm aaf-btn--pill">Voir son profil</span>

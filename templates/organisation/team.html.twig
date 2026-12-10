@@ -31,6 +31,17 @@
                                     {# Emails: for the admins only, who decide and manage the team (RGPD, #109). #}
                                     <span class="text-muted small">{% if isAdmin %}· <a href="mailto:{{ candidate.email }}">{{ candidate.email }}</a> {% endif %}· le {{ joinRequest.createdAt|date('d/m/Y') }}</span>
                                     {% if joinRequest.message %}<p class="mb-0 mt-2">{{ joinRequest.message|nl2br }}</p>{% endif %}
+                                    {# The application form (#111); the phone number for the admins only. #}
+                                    {% if joinRequest.answers %}
+                                        <dl class="aaf-application mb-0 mt-2">
+                                            {% for answer in joinRequest.answers %}
+                                                {% if answer.label != 'Téléphone' or isAdmin %}
+                                                    <dt class="small text-muted">{{ answer.label }}</dt>
+                                                    <dd class="mb-2">{% if answer.label == 'Téléphone' %}<a href="tel:{{ answer.value|replace({' ': '', '.': ''}) }}">{{ answer.value }}</a>{% else %}{{ answer.value|nl2br }}{% endif %}</dd>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </dl>
+                                    {% endif %}
                                 </div>
                                 {% if isAdmin %}
                                 <div class="d-flex gap-2">
@@ -53,6 +64,65 @@
                 <p class="text-muted mb-0">Aucune demande en attente.</p>
             {% endif %}
         </section>
+
+        {% if isAdmin %}
+            {# Who can join (#113): open requests, or invitation links only. #}
+            <section class="aaf-panel mb-4" aria-labelledby="invitations-title">
+                <h2 id="invitations-title" class="aaf-panel__title">{{ ui.icon('mail', 18) }} Recrutement</h2>
+                <form method="post" action="{{ path('organisation_membership_policy') }}" class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    {% if organisation.openToMembers %}
+                        <span>{% include 'components/badge.html.twig' with { label: 'Demandes ouvertes', tone: 'success' } only %} Tout le monde peut demander à rejoindre l'association.</span>
+                        <input type="hidden" name="open" value="0">
+                        <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm">Fermer les demandes (sur invitation uniquement)</button>
+                    {% else %}
+                        <span>{% include 'components/badge.html.twig' with { label: 'Sur invitation', tone: 'neutral' } only %} Seules les personnes invitées peuvent rejoindre l'association.</span>
+                        <input type="hidden" name="open" value="1">
+                        <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm">Ouvrir les demandes d'adhésion</button>
+                    {% endif %}
+                </form>
+
+                <h3 class="h6">Liens d'invitation</h3>
+                <p class="small text-muted">Un lien sert à <strong>une seule personne</strong> et reste valable {{ constant('App\\Entity\\Membership\\OrganisationInvitation::VALID_DAYS') }} jours. La personne qui l'ouvre rejoint l'équipe comme bénévole, sans validation de ta part.</p>
+                <form method="post" action="{{ path('organisation_invite') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <div>
+                        <label for="invitation-note" class="form-label small mb-1">Pour qui ? (note pour l'équipe, facultatif)</label>
+                        <input type="text" id="invitation-note" name="note" maxlength="120" class="form-control form-control-sm" placeholder="Ex. Camille, rencontrée au forum">
+                    </div>
+                    <button type="submit" class="aaf-btn aaf-btn--primary aaf-btn--sm">{{ ui.icon('plus', 16) }} Créer un lien d'invitation</button>
+                </form>
+                {% if invitations is not empty %}
+                    <ul class="list-unstyled d-flex flex-column gap-2 mb-0" aria-label="Invitations récentes">
+                        {% for invitation in invitations %}
+                            {% set link = url('organisation_invitation', {token: invitation.token}) %}
+                            <li class="aaf-feed__message d-flex flex-wrap align-items-center gap-2">
+                                <span class="flex-grow-1">
+                                    <strong>{{ invitation.note ?: 'Invitation' }}</strong>
+                                    <span class="text-muted small">· créée le {{ invitation.createdAt|date('d/m/Y') }}{{ invitation.createdBy ? ' par ' ~ invitation.createdBy.firstName }}</span><br>
+                                    {% if invitation.usable %}
+                                        <input type="text" readonly value="{{ link }}" class="form-control form-control-sm mt-1" aria-label="Lien d'invitation{{ invitation.note ? ' pour ' ~ invitation.note }}" onclick="this.select()">
+                                        <span class="small text-muted">Valable jusqu'au {{ invitation.expiresAt|date('d/m/Y') }}</span>
+                                    {% elseif invitation.usedAt %}
+                                        <span class="small">Utilisée le {{ invitation.usedAt|date('d/m/Y') }}{{ invitation.usedBy ? ' par ' ~ invitation.usedBy.firstName ~ ' ' ~ invitation.usedBy.name }}</span>
+                                    {% elseif invitation.revokedAt %}
+                                        <span class="small text-muted">Révoquée le {{ invitation.revokedAt|date('d/m/Y') }}</span>
+                                    {% else %}
+                                        <span class="small text-muted">Expirée le {{ invitation.expiresAt|date('d/m/Y') }}</span>
+                                    {% endif %}
+                                </span>
+                                {% if invitation.usable %}
+                                    <form method="post" action="{{ path('organisation_invitation_revoke', {id: invitation.id}) }}" onsubmit="return confirm('Révoquer ce lien ? Il ne fonctionnera plus.');">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button type="submit" class="aaf-btn aaf-btn--outline aaf-btn--sm" aria-label="Révoquer l'invitation{{ invitation.note ? ' pour ' ~ invitation.note }}">Révoquer</button>
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        {% endif %}
 
         <section class="aaf-panel mb-4" aria-labelledby="members-title">
             <h2 id="members-title" class="aaf-panel__title">{{ ui.icon('users', 18) }} Membres ({{ organisation.users|length }})</h2>
