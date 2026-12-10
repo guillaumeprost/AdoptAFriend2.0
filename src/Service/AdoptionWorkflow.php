@@ -63,6 +63,11 @@ final class AdoptionWorkflow
     {
         if (AnimalVoter::canManage($user, $request->getAnimal())) {
             $steps = $request->status->nextSteps($request->kind);
+            // Reopening a foster (#121) only while no other one has started.
+            $current = $request->getAnimal()->currentFoster();
+            if ($request->status === AdoptionRequestStatus::FosterEnded && $current !== null && $current !== $request) {
+                $steps = array_values(array_filter($steps, fn ($step) => $step !== AdoptionRequestStatus::Fostering));
+            }
             // Once the animal is adopted (through another request), only closing makes sense.
             if ($request->getAnimal()->status === Animal::STATUS_ADOPTED) {
                 $steps = array_values(array_filter($steps, fn ($step) => in_array($step, [AdoptionRequestStatus::Refused, AdoptionRequestStatus::FosterEnded], true)));
@@ -236,7 +241,9 @@ final class AdoptionWorkflow
             AdoptionRequestStatus::Adopted => sprintf('Félicitations, %s fait maintenant partie de ta famille !', $animal->getName()),
             AdoptionRequestStatus::Refused => sprintf('Ta demande pour %s n\'a pas été retenue', $animal->getName()),
             // The two big moments of a foster (#119).
-            AdoptionRequestStatus::Fostering => sprintf('C\'est parti : l\'accueil de %s démarre !', $animal->getName()),
+            AdoptionRequestStatus::Fostering => $request->lastChange()?->from === AdoptionRequestStatus::FosterEnded
+                ? sprintf('L\'accueil de %s reprend', $animal->getName())
+                : sprintf('C\'est parti : l\'accueil de %s démarre !', $animal->getName()),
             AdoptionRequestStatus::FosterEnded => sprintf('L\'accueil de %s est terminé : merci pour tout !', $animal->getName()),
             default => sprintf('Ta demande pour %s : %s', $animal->getName(), $to->label()),
         };

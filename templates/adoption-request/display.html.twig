@@ -99,6 +99,33 @@
                     </div>
                 {% endif %}
 
+                {# The foster's dates (#121) #}
+                {% if adoptionRequest.fosterStartedAt %}
+                    {% set fostering = adoptionRequest.status.value == 'fostering' %}
+                    <section class="aaf-panel" aria-labelledby="foster-dates-title">
+                        <h2 class="aaf-panel__title" id="foster-dates-title">{{ ui.icon('home', 18) }} Accueil</h2>
+                        <dl class="mb-0">
+                            <dt>Début</dt><dd>le {{ adoptionRequest.fosterStartedAt|date('d/m/Y') }}</dd>
+                            {% if adoptionRequest.fosterEndedAt %}
+                                <dt>Fin</dt><dd>le {{ adoptionRequest.fosterEndedAt|date('d/m/Y') }}</dd>
+                            {% else %}
+                                <dt>Fin prévue</dt><dd>{{ adoptionRequest.fosterPlannedEndAt ? 'le ' ~ adoptionRequest.fosterPlannedEndAt|date('d/m/Y') : 'pas de date fixée' }}</dd>
+                            {% endif %}
+                            <dt>Durée</dt><dd>{{ adoptionRequest.fosterDays }} jour{{ adoptionRequest.fosterDays > 1 ? 's' }}{{ fostering ? ' pour l\'instant' }}</dd>
+                        </dl>
+                        {% if isManager and fostering %}
+                            <form method="post" action="{{ path('adoption-request_foster_end', {id: adoptionRequest.id}) }}" class="d-flex flex-wrap align-items-end gap-2 mt-3">
+                                <input type="hidden" name="_token" value="{{ csrf_token('foster-end-' ~ adoptionRequest.id) }}">
+                                <div>
+                                    <label for="foster-planned-end" class="form-label small mb-1">Fin prévue</label>
+                                    <input type="date" id="foster-planned-end" name="plannedEnd" class="form-control form-control-sm" min="{{ adoptionRequest.fosterStartedAt|date('Y-m-d') }}" value="{{ adoptionRequest.fosterPlannedEndAt ? adoptionRequest.fosterPlannedEndAt|date('Y-m-d') }}">
+                                </div>
+                                <button type="submit" class="aaf-btn aaf-btn--soft aaf-btn--sm">Enregistrer</button>
+                            </form>
+                        {% endif %}
+                    </section>
+                {% endif %}
+
                 {% set q = adoptionRequest.questionnaire %}
                 {% if adoptionRequest.answers is not null %}
                     <div class="aaf-panel">
