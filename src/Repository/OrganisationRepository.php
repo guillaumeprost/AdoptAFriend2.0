@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use SortDirection;
 use App\Model\SearchOrganisation;
+use App\Entity\Animal\Animal;
 use App\Entity\Organisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -28,6 +29,30 @@ class OrganisationRepository extends ServiceEntityRepository
             $queryBuilder->andWhere('LOWER(organisation.name) LIKE :name')
                 ->setParameter('name', '%' . mb_strtolower(addcslashes(trim((string) $searchOrganisation->name), '%_')) . '%');
         }
+        // What they do (#74)
+        if ($searchOrganisation->species !== null) {
+            $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+                'SELECT id FROM organisation WHERE jsonb_exists(caredSpecies::jsonb, :species)',
+                ['species' => $searchOrganisation->species->value],
+            );
+            $queryBuilder->andWhere('organisation.id IN (:speciesIds)')->setParameter('speciesIds', $ids === [] ? [0] : $ids);
+        }
+        if ($searchOrganisation->kind !== null) {
+            $queryBuilder->andWhere('organisation.kind = :kind')->setParameter('kind', $searchOrganisation->kind);
+        }
+        if ($searchOrganisation->offersFoster) {
+            $queryBuilder->andWhere('organisation.offersFoster = true');
+        }
+        if ($searchOrganisation->recruiting) {
+            $queryBuilder->andWhere('organisation.openToMembers = true');
+        }
+        if ($searchOrganisation->hasAnimals) {
+            $queryBuilder->andWhere(sprintf(
+                'EXISTS (SELECT available.id FROM %s available WHERE available.organisation = organisation AND available.status NOT IN (:gone) AND (available.forAdoption = true OR available.forFoster = true))',
+                Animal::class,
+            ))->setParameter('gone', [Animal::STATUS_ADOPTED, Animal::STATUS_DELETED]);
+        }
+
         // Within the radius, nearest first (#73), as the animals search does.
         if ($searchOrganisation->hasCoordinates()) {
             $point = "ST_GeogFromText(CONCAT('SRID=4326;POINT(', organisation.location.lng, ' ', organisation.location.lat, ')'))";

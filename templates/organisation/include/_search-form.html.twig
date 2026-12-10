@@ -4,6 +4,19 @@
     <div class="col-md-5">{{ form_row(form.place) }}</div>
     <div class="col-md-3">{{ form_row(form.radiusKm) }}</div>
 </div>
+{# What they do (#74) #}
+<details class="aaf-search-filters mt-3"{{ search.hasFilters ? ' open' }}>
+    <summary>Filtres{% if search.hasFilters %} <span class="text-muted small">(actifs)</span>{% endif %}</summary>
+    <div class="row g-3 align-items-end mt-1">
+        <div class="col-md-4">{{ form_row(form.species) }}</div>
+        <div class="col-md-4">{{ form_row(form.kind) }}</div>
+        <div class="col-md-4">
+            {{ form_row(form.offersFoster) }}
+            {{ form_row(form.hasAnimals) }}
+            {{ form_row(form.recruiting) }}
+        </div>
+    </div>
+</details>
 <div class="d-flex gap-2 mt-3">
     <button type="submit" class="aaf-btn aaf-btn--primary">Rechercher</button>
     <a class="aaf-btn aaf-btn--ghost" href="{{ path('organisation_search') }}">Effacer les critères</a>

@@ -2,7 +2,11 @@
 
 namespace App\Form\Type\Search;
 
+use App\Entity\AssociationKind;
+use App\Entity\CaredSpecies;
 use App\Model\SearchOrganisation;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -31,7 +35,25 @@ class OrganisationType extends AbstractType
                 'required' => false,
                 'placeholder' => false,
                 'choices' => array_combine(array_map(fn (int $km) => $km . ' km', SearchOrganisation::RADII), SearchOrganisation::RADII),
-            ]);
+            ])
+            // What they do (#74)
+            ->add('species', EnumType::class, [
+                'class' => CaredSpecies::class,
+                'label' => 'Animaux pris en charge',
+                'required' => false,
+                'placeholder' => 'Tous',
+                'choice_label' => fn (CaredSpecies $species) => $species->label(),
+            ])
+            ->add('kind', EnumType::class, [
+                'class' => AssociationKind::class,
+                'label' => 'Type d\'association',
+                'required' => false,
+                'placeholder' => 'Tous',
+                'choice_label' => fn (AssociationKind $kind) => $kind->label(),
+            ])
+            ->add('offersFoster', CheckboxType::class, ['label' => 'Propose des familles d\'accueil', 'required' => false])
+            ->add('hasAnimals', CheckboxType::class, ['label' => 'A des animaux à l\'adoption', 'required' => false])
+            ->add('recruiting', CheckboxType::class, ['label' => 'Recrute des bénévoles', 'required' => false]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
