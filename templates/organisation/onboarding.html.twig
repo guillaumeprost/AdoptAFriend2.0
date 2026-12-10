@@ -1,0 +1,141 @@
+{% extends 'base.html.twig' %}
+{% import 'components/icon.html.twig' as ui %}
+
+{# Guided creation of an association (#126). Params: step, steps, position, next, form (null on
+   the steps without fields), organisation (null on the first step). #}
+{% set intro = {
+    identite: "Commençons par l'essentiel : qui vous êtes et quels animaux vous aidez. Le reste peut se compléter ensuite.",
+    adresse: "Elle s'affiche sur ta page, sert à te trouver dans la recherche par distance et figure sur les contrats d'adoption.",
+    apparence: "Un logo et quelques photos rendent ta page bien plus accueillante. La première photo sert de bannière.",
+    adoption: "Dis si vous cherchez des familles d'accueil, et prépare la signature qui figurera au bas de tes contrats d'adoption.",
+    adhesion: "Les bénévoles peuvent-ils demander à rejoindre l'association depuis sa page ?",
+    contact: "Comment le public peut-il vous joindre ? Rien n'est obligatoire : seuls les champs remplis s'affichent.",
+    formulaires: "Les adoptants répondent à un questionnaire avec leur demande. Le questionnaire standard convient à la plupart des associations ; tu pourras le personnaliser quand tu voudras.",
+    termine: "Ton association est en ligne. Voici où tu en es ; tout reste modifiable depuis ton tableau de bord.",
+} %}
+
+{% block title %}{{ steps[step].title }} • Créer mon association • Adopt a Friend{% endblock %}
+
+{% block content %}
+<div class="container aaf-page aaf-form aaf-onboarding" style="padding-bottom:6rem">
+    <div class="aaf-page-head">
+        <div>
+            <span class="aaf-eyebrow">Créer mon association · étape {{ position }} sur {{ steps|length }}</span>
+            <h1 class="aaf-page-head__title">{{ steps[step].title }}</h1>
+            <p class="aaf-page-head__sub">{{ intro[step] }}</p>
+        </div>
+    </div>
+
+    <nav aria-label="Étapes de la création">
+        <div class="aaf-onboarding__bar" role="progressbar" aria-valuemin="1" aria-valuemax="{{ steps|length }}" aria-valuenow="{{ position }}" aria-label="Progression">
+            <span style="width: {{ (position / steps|length * 100)|round }}%"></span>
+        </div>
+        <ol class="aaf-onboarding__steps">
+            {% for key, s in steps %}
+                <li class="{{ loop.index < position ? 'is-done' : (key == step ? 'is-current') }}"{{ key == step ? ' aria-current="step"' }}>
+                    {% if organisation and loop.index > 1 and key != step %}
+                        <a href="{{ path('organisation_onboarding', {step: key}) }}">{{ s.title }}</a>
+                    {% else %}
+                        <span>{{ s.title }}</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+        {% if form %}
+            {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            <section class="aaf-panel">
+                {% if step == 'identite' %}
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.description) }}
+                    {{ form_row(form.kind) }}
+                    {{ form_row(form.caredSpecies) }}
+                {% elseif step == 'adresse' %}
+                    {{ form_row(form.addressLine1) }}
+                    {{ form_row(form.addressLine2) }}
+                    <div class="row g-3">
+                        <div class="col-sm-5">{{ form_row(form.postalCode) }}</div>
+                        <div class="col-sm-7">{{ form_row(form.city) }}</div>
+                    </div>
+                    {{ form_row(form.country) }}
+                {% elseif step == 'apparence' %}
+                    <div class="aaf-logo-field" data-controller="image-preview" data-action="change->image-preview#show">
+                        <div class="aaf-logo-field__current" data-image-preview-target="replaces">
+                            <img src="{{ organisation.logo ? organisation_logo(organisation) : asset('/images/defaults/organisation-logo.svg') }}" alt="{{ organisation.logo ? 'Logo actuel' : 'Pas encore de logo' }}">
+                        </div>
+                        <div class="aaf-upload-preview aaf-logo-field__new" data-image-preview-target="preview"></div>
+                        <div class="flex-grow-1">
+                            {{ form_row(form.logoFile) }}
+                            {% if form.removeLogo is defined %}{{ form_row(form.removeLogo) }}{% endif %}
+                        </div>
+                    </div>
+                    <div class="aaf-color-field">
+                        {{ form_row(form.useColor) }}
+                        {{ form_row(form.color, {attr: {class: 'form-control form-control-color'}}) }}
+                    </div>
+                    {% if form.removeImages is defined %}{{ form_row(form.removeImages) }}{% endif %}
+                    <div data-controller="image-preview" data-action="change->image-preview#show">
+                        {{ form_row(form.newImages) }}
+                        <div class="aaf-upload-preview" data-image-preview-target="preview"></div>
+                    </div>
+                {% elseif step == 'adoption' %}
+                    {{ form_row(form.offersFoster) }}
+                    {{ form_row(form.signature) }}
+                {% elseif step == 'adhesion' %}
+                    {{ form_row(form.openToMembers) }}
+                {% else %}
+                    {{ form_rest(form) }}
+                {% endif %}
+            </section>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                <button type="submit" class="aaf-btn aaf-btn--primary">{{ step == 'identite' ? 'Créer mon association' : 'Enregistrer et continuer' }}</button>
+                {% if step == 'identite' %}
+                    <a class="aaf-btn aaf-btn--ghost" href="{{ path('user_dashboard') }}">Annuler</a>
+                {% else %}
+                    <a class="aaf-btn aaf-btn--ghost" href="{{ path('organisation_onboarding', {step: next}) }}">Passer cette étape</a>
+                {% endif %}
+            </div>
+            {{ form_end(form) }}
+        {% elseif step == 'formulaires' %}
+            <section class="aaf-panel">
+                <p>Sans rien faire, tes annonces utilisent le <strong>questionnaire standard</strong> : situation, logement, expérience avec les animaux, motivations.</p>
+                <p class="mb-0">Tu peux aussi créer tes propres questionnaires, pour l'adoption et pour l'accueil, depuis la page <strong>Formulaires</strong>.</p>
+            </section>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="aaf-btn aaf-btn--primary" href="{{ path('organisation_onboarding', {step: next}) }}">Garder le questionnaire standard</a>
+                <a class="aaf-btn aaf-btn--soft" href="{{ path('organisation_forms') }}">Personnaliser mes formulaires</a>
+            </div>
+        {% else %}
+            {% set address = organisation.address %}
+            {% set checks = [
+                {done: address.city or address.postalCode, label: 'Adresse', step: 'adresse'},
+                {done: organisation.logo is not empty, label: 'Logo', step: 'apparence'},
+                {done: organisation.images is not empty, label: 'Photos', step: 'apparence'},
+                {done: organisation.signature is not empty, label: 'Signature des contrats', step: 'adoption'},
+                {done: organisation.hasPublicContact, label: 'Contact public', step: 'contact'},
+            ] %}
+            <section class="aaf-panel">
+                <ul class="aaf-onboarding__checklist list-unstyled mb-0">
+                    {% for check in checks %}
+                        <li class="{{ check.done ? 'is-done' }}">
+                            {{ ui.icon(check.done ? 'check' : 'plus', 16) }}
+                            {{ check.label }}
+                            {% if not check.done %}<a class="small ms-1" href="{{ path('organisation_onboarding', {step: check.step}) }}">Compléter</a>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="aaf-btn aaf-btn--primary" href="{{ path('organisation_display', {slug: organisation.slug}) }}">Voir la page de l'association</a>
+                <a class="aaf-btn aaf-btn--soft" href="{{ path('animal_create', {type: constant('App\\Entity\\Animal\\Dog::DISCRIMINATOR')}) }}">Publier une première annonce</a>
+                <a class="aaf-btn aaf-btn--ghost" href="{{ path('organisation_dashboard') }}">Tableau de bord</a>
+            </div>
+        {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -134,31 +134,89 @@ class OrganisationController extends AbstractController
             return $this->redirectToRoute('organisation_dashboard');
         }
 
+        // Guided creation (#126): the association exists from the first step, the
+        // next ones fill it in and can all be skipped and done later.
         $organisation = new Organisation();
-        $form = $this->createForm(OrganisationType::class, $organisation);
-
+        $form = $this->createForm(OrganisationType::class, $organisation, ['fields' => self::ONBOARDING['identite']['fields']]);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $organisation = $form->getData();
-
-            $this->storeUploads($form, $organisation);
-
             // Its creator administers it (#32).
             $organisation->addUser($user, OrganisationRole::Admin);
-            $this->organisationGeocoder->locate($organisation); // for the search by distance (#73)
-
 
             $this->doctrine->getManager()->persist($organisation);
             $this->doctrine->getManager()->flush();
 
-            $this->addFlash('success', sprintf('L\'association « %s » est créée : tu en es l\'administrateur.', $organisation->getName()));
-            return $this->redirectToRoute('organisation_display', ['slug' => $organisation->slug]);
+            $this->addFlash('success', sprintf('L\'association « %s » est créée : tu en es l\'administrateur. Encore quelques étapes pour compléter sa page.', $organisation->getName()));
+
+            return $this->redirectToRoute('organisation_onboarding', ['step' => 'adresse']);
         }
 
-        return $this->render('organisation/create.html.twig', [
-            'form' => $form->createView(),
-        ]);
+        return $this->renderOnboarding('identite', $form, null);
+    }
+
+    /** Steps of the guided creation (#126), in order. Only the first one is required. */
+    public const array ONBOARDING = [
+        'identite' => ['title' => 'Identité', 'fields' => ['name', 'description', 'kind', 'caredSpecies']],
+        'adresse' => ['title' => 'Localisation', 'fields' => ['addressLine1', 'addressLine2', 'postalCode', 'city', 'country']],
+        'apparence' => ['title' => 'Logo et photos', 'fields' => ['logoFile', 'useColor', 'color', 'newImages']],
+        'adoption' => ['title' => 'Adoption et accueil', 'fields' => ['offersFoster', 'signature']],
+        'adhesion' => ['title' => 'Bénévoles', 'fields' => ['openToMembers']],
+        'contact' => ['title' => 'Contact', 'fields' => ['mission', 'publicEmail', 'phone', 'website', 'facebook', 'instagram', 'interventionArea', 'openingHours']],
+        'formulaires' => ['title' => 'Formulaires', 'fields' => null],
+        'termine' => ['title' => 'C\'est prêt', 'fields' => null],
+    ];
+
+    #[Route('/bienvenue/{step}', name: 'onboarding', requirements: ['step' => 'adresse|apparence|adoption|adhesion|contact|formulaires|termine'])]
+    public function onboarding(string $step, Request $request): Response
+    {
+        $user = $this->getUser();
+        assert($user instanceof User);
+        $organisation = $user->getOrganisation();
+        if (!$organisation instanceof Organisation) {
+            return $this->redirectToRoute('organisation_create');
+        }
+        $this->denyAccessUnlessGranted(OrganisationVoter::EDIT, $organisation);
+
+        $fields = self::ONBOARDING[$step]['fields'];
+        if ($fields === null) {
+            return $this->renderOnboarding($step, null, $organisation);
+        }
+
+        $form = $this->createForm(OrganisationType::class, $organisation, ['fields' => $fields]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->storeUploads($form, $organisation);
+            if ($step === 'adresse') {
+                $this->organisationGeocoder->locate($organisation); // for the search by distance (#73)
+            }
+            $this->doctrine->getManager()->flush();
+
+            return $this->redirectToRoute('organisation_onboarding', ['step' => $this->nextStep($step)]);
+        }
+
+        return $this->renderOnboarding($step, $form, $organisation);
+    }
+
+    private function nextStep(string $step): string
+    {
+        $steps = array_keys(self::ONBOARDING);
+
+        return $steps[array_search($step, $steps, true) + 1] ?? 'termine';
+    }
+
+    private function renderOnboarding(string $step, ?FormInterface $form, ?Organisation $organisation): Response
+    {
+        $steps = array_keys(self::ONBOARDING);
+
+        return $this->render('organisation/onboarding.html.twig', [
+            'step' => $step,
+            'steps' => self::ONBOARDING,
+            'position' => array_search($step, $steps, true) + 1,
+            'next' => $step === 'termine' ? null : $this->nextStep($step),
+            'form' => $form?->createView(),
+            'organisation' => $organisation,
+        ], new Response(status: $form !== null && $form->isSubmitted() && !$form->isValid() ? 422 : 200));
     }
 
 
@@ -201,6 +259,9 @@ class OrganisationController extends AbstractController
     /** Logo and photos come from unmapped fields (#14): the entity stores file names. */
     private function storeUploads(FormInterface $form, Organisation $organisation): void
     {
+        if (!$form->has('logoFile')) {
+            return;
+        }
         $logo = $form->get('logoFile')->getData();
         if ($logo instanceof UploadedFile) {
             $organisation->setLogo($this->fileService->replace($organisation->getLogo(), $logo, 'organisation/logo'));
