@@ -57,6 +57,7 @@ final class FosterRequestTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('h1', 'Propose d\'accueillir Fosty');
         $this->client->request('GET', '/adoption-request/create/' . $this->both->getId() . '?kind=foster');
         self::assertSelectorExists('[name="adoption_request_demand[questionnaire][fosterDuration]"]');
+        self::assertSelectorTextContains('title', 'Demande d\'accueil • Both');
         $this->client->request('GET', '/adoption-request/create/' . $this->both->getId());
         self::assertSelectorNotExists('[name="adoption_request_demand[questionnaire][fosterDuration]"]');
     }
@@ -98,10 +99,17 @@ final class FosterRequestTest extends DatabaseWebTestCase
         self::assertSame(FosterDuration::Months, $request->questionnaire->fosterDuration);
         self::assertTrue($request->questionnaire->canTravel);
 
+        // #118: announced as a foster offer, not as an adoption.
+        $notification = $this->em->getRepository(\App\Entity\Notification\Notification::class)->findOneBy(['recipient' => $this->member]);
+        self::assertInstanceOf(\App\Entity\Notification\Notification::class, $notification);
+        self::assertSame('Nouvelle demande d\'accueil pour Both', $notification->title);
+        self::assertSame('Fosterer fosterer propose d\'accueillir Both.', $notification->body);
+
         // The association reads it, filtered as a foster request.
         $this->client->loginUser($this->member);
         $this->client->request('GET', '/adoption-request/' . $request->getId());
         self::assertSelectorTextContains('body', '1 à 3 mois');
+        self::assertSelectorTextContains('title', 'Demande d\'accueil pour Both');
         self::assertSelectorTextContains('body', 'Deux chats pour une autre association.');
         self::assertSame(['Fosterer'], $this->adoptersOnReceived('?kind=foster'));
         self::assertSame([], $this->adoptersOnReceived('?kind=adoption'));

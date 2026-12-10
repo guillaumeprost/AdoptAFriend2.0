@@ -39,12 +39,14 @@ final class AdoptionWorkflow
         $this->em->persist($request);
         $this->em->flush();
 
+        // A foster offer is announced as such, not as an adoption (#118).
+        $foster = $request->kind === RequestKind::Foster;
         $this->notifications->notify(
             $this->managersOf($animal),
-            sprintf('Nouvelle demande d\'adoption pour %s', $animal->getName()),
+            sprintf($foster ? 'Nouvelle demande d\'accueil pour %s' : 'Nouvelle demande d\'adoption pour %s', $animal->getName()),
             'adoption-request_display',
             ['id' => $request->getId()],
-            sprintf('%s %s souhaite adopter %s.', $adopter->firstName, $adopter->name, $animal->getName()),
+            sprintf($foster ? '%s %s propose d\'accueillir %s.' : '%s %s souhaite adopter %s.', $adopter->firstName, $adopter->name, $animal->getName()),
             $adopter,
         );
         $this->em->flush();

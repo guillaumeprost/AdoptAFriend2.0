@@ -5,7 +5,7 @@
 {% set adopter = adoptionRequest.adopter %}
 {% set status = adoptionRequest.status %}
 
-{% block title %}Demande pour {{ animal.name }} • Adopt a Friend{% endblock %}
+{% block title %}{{ adoptionRequest.foster ? "Demande d'accueil" : "Demande d'adoption" }} pour {{ animal.name }} • Adopt a Friend{% endblock %}
 
 {% block content %}
     {% set mainPath = adoptionRequest.mainPath %}
