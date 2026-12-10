@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import 'components/icon.html.twig' as ui %}
 
-{% block title %}Demande d'adoption • {{ animal.name }}{% endblock %}
+{% block title %}{{ kind.value == 'foster' ? "Demande d'accueil" : "Demande d'adoption" }} • {{ animal.name }}{% endblock %}
 
 {% block content %}
     <div class="container aaf-page">

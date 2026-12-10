@@ -88,19 +88,38 @@ final class AdoptionContractTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testNoContractWhileFosteredButOneWhenTheFosterFamilyAdopts(): void
+    public function testAFosterGetsAFosterAgreementAndAFosterFamilyThatAdoptsAContract(): void
     {
+        // #122
         $this->rex->setForFoster(true);
         $milo = $this->createDog('Milo', $this->member, $this->shelter)->setForFoster(true);
         $this->em->flush();
+        $offer = $this->request([Step::Reviewing], kind: RequestKind::Foster);
         $foster = $this->request([Step::Reviewing, Step::Fostering], kind: RequestKind::Foster);
         $adoptedByFoster = $this->request([Step::Reviewing, Step::Fostering, Step::Adopted], $milo, RequestKind::Foster);
 
         $this->client->loginUser($this->member);
-        $crawler = $this->client->request('GET', '/adoption-request/' . $foster->getId());
-        self::assertCount(0, $crawler->selectLink('Contrat d\'adoption (PDF)'));
-        $this->client->request('GET', '/adoption-request/' . $foster->getId() . '/contract');
-        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/adoption-request/' . $offer->getId() . '/contract');
+        self::assertResponseStatusCodeSame(404, 'no agreement before the foster starts');
+
+        foreach ([$this->member, $this->adopter] as $user) {
+            $this->client->loginUser($user);
+            $crawler = $this->client->request('GET', '/adoption-request/' . $foster->getId());
+            self::assertCount(0, $crawler->selectLink('Contrat d\'adoption (PDF)'));
+            $this->client->click($crawler->selectLink('Convention d\'accueil (PDF)')->link());
+            self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+            self::assertStringContainsString('filename=convention-accueil-rex-' . $foster->getId() . '.pdf', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+        }
+
+        $html = static::getContainer()->get(AdoptionContract::class)->html($foster, new \DateTimeImmutable('2026-12-09'));
+        foreach (['Convention de famille d\'accueil', 'Refuge des Collines', 'Adopter adopter', 'Rex', 'Début', 'le ' . (new \DateTimeImmutable('today'))->format('d/m/Y'),
+            'Restituer l\'animal', 'frais vétérinaires', 'La famille d\'accueil'] as $expected) {
+            self::assertStringContainsString($expected, $html);
+        }
+        self::assertStringNotContainsString('Frais d\'adoption', $html);
+        self::assertSame('Convention d\'accueil', AdoptionContract::title($foster));
+
+        $this->client->loginUser($this->member);
 
         $crawler = $this->client->request('GET', '/adoption-request/' . $adoptedByFoster->getId());
         $this->client->click($crawler->selectLink('Contrat d\'adoption (PDF)')->link());
