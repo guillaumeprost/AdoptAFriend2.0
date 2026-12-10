@@ -193,6 +193,34 @@ class AdoptionRequestController extends AbstractController
         ]);
     }
 
+    /** The association sets or changes the planned end of a foster (#121). */
+    #[Route('/{id}/foster-end', name: 'foster_end', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(AdoptionRequestVoter::MANAGE, subject: 'adoptionRequest')]
+    public function fosterEnd(AdoptionRequest $adoptionRequest, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('foster-end-' . $adoptionRequest->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+        if ($adoptionRequest->status !== AdoptionRequestStatus::Fostering) {
+            $this->addFlash('warning', 'La fin prévue se règle pendant l\'accueil.');
+
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+        }
+
+        $value = $request->getPayload()->getString('plannedEnd');
+        $date = $value === '' ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($date === false || ($date !== null && $adoptionRequest->fosterStartedAt !== null && $date < $adoptionRequest->fosterStartedAt)) {
+            $this->addFlash('danger', 'Choisis une date de fin postérieure au début de l\'accueil.');
+
+            return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+        }
+        $adoptionRequest->fosterPlannedEndAt = $date;
+        $this->em->flush();
+        $this->addFlash('success', $date === null ? 'Fin prévue retirée : accueil sans date de fin.' : sprintf('Fin prévue de l\'accueil : le %s.', $date->format('d/m/Y')));
+
+        return $this->redirectToRoute('adoption-request_display', ['id' => $adoptionRequest->getId()]);
+    }
+
     #[Route('/{id}/move', name: 'move', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted(AdoptionRequestVoter::VIEW, subject: 'adoptionRequest')]
     public function move(AdoptionRequest $adoptionRequest, Request $request, #[CurrentUser] User $user): Response
