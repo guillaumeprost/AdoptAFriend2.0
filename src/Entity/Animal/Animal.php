@@ -178,7 +178,8 @@ abstract class Animal
     #[Assert\IsTrue(message: "Indiquez si l'animal cherche une famille adoptive, une famille d'accueil, ou les deux.")]
     public function isLookingForAFamily(): bool
     {
-        return $this->forAdoption || $this->forFoster;
+        // An adopted animal no longer looks for one (#135).
+        return $this->status === self::STATUS_ADOPTED || $this->forAdoption || $this->forFoster;
     }
 
     /**

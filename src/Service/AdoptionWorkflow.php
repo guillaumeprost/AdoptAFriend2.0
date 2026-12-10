@@ -8,6 +8,7 @@ use App\Entity\AdoptionRequest\RequestKind;
 use App\Entity\Animal\Animal;
 use App\Entity\User;
 use App\Repository\AdoptionRequest\AdoptionRequestRepository;
+use App\Repository\UserRepository;
 use App\Notification\NotificationCenter;
 use App\Security\Voter\AnimalVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,6 +27,7 @@ final class AdoptionWorkflow
         private readonly EntityManagerInterface $em,
         private readonly AdoptionRequestRepository $requests,
         private readonly NotificationCenter $notifications,
+        private readonly UserRepository $users,
     ) {
     }
 
@@ -137,6 +139,8 @@ final class AdoptionWorkflow
     {
         $animal = $adopted->getAnimal();
         $animal->setStatus(Animal::STATUS_ADOPTED);
+        // No longer offered: the listing must not say otherwise (#135).
+        $animal->setForAdoption(false)->setForFoster(false);
 
         foreach ($this->requests->findOpenForAnimal($animal) as $other) {
             if ($other === $adopted) {
@@ -226,8 +230,10 @@ final class AdoptionWorkflow
 
         // Same rule as the voter (#11): an association's animal is followed by its
         // current members only, not by a member who published it and has left.
-        $managers = array_filter($managers, fn ($user) => $user instanceof User && AnimalVoter::canManage($user, $animal));
+        $managers = array_values(array_unique(array_filter($managers, fn ($user) => $user instanceof User && AnimalVoter::canManage($user, $animal)), SORT_REGULAR));
 
-        return array_values(array_unique($managers, SORT_REGULAR));
+        // Nobody left to follow the animal (association without members): the
+        // platform team hears about it instead of nobody (#135).
+        return $managers !== [] ? $managers : $this->users->findPlatformAdmins();
     }
 }

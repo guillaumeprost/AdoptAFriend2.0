@@ -172,7 +172,7 @@
                                             {% if event.from is null %}
                                                 <strong>{{ event.author ? event.author.firstName : 'L\'adoptant' }}</strong> a envoyé la demande
                                             {% elseif event.author is null %}
-                                                Demande passée automatiquement à {% include 'components/badge.html.twig' with { label: event.to.label, tone: event.to.tone, size: 'sm' } only %}
+                                                {% include 'components/badge.html.twig' with { label: 'Automatique', tone: 'neutral', size: 'sm' } only %} Demande passée à {% include 'components/badge.html.twig' with { label: event.to.label, tone: event.to.tone, size: 'sm' } only %}
                                             {% else %}
                                                 <strong>{{ event.author.firstName }}</strong> a passé la demande à {% include 'components/badge.html.twig' with { label: event.to.label, tone: event.to.tone, size: 'sm' } only %}
                                             {% endif %}

@@ -61,4 +61,20 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         ;
     }
     */
+
+    /**
+     * The platform team (ROLE_SUPER_ADMIN): the last resort when nobody in an
+     * association can follow a request any more (#135).
+     *
+     * @return list<User>
+     */
+    public function findPlatformAdmins(): array
+    {
+        $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT id FROM "user" WHERE roles::text LIKE :role ORDER BY id',
+            ['role' => '%"ROLE_SUPER_ADMIN"%'],
+        );
+
+        return $ids === [] ? [] : array_values($this->findBy(['id' => $ids], ['id' => 'ASC']));
+    }
 }
