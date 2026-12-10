@@ -1,97 +1,53 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Associations{{ search.hasPlace and not placeNotFound ? ' près de ' ~ search.place }} • Adopt a Friend{% endblock %}
+
 {% block content %}
     <section class="organisations-list-page py-5 px-4">
         <div class="container-fluid">
 
-            <!-- En-tête de section -->
             <div class="organisations-hero mb-4 p-4 rounded-4 shadow-sm">
                 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                     <div>
                         <h1 class="h2 mb-1">Associations</h1>
-                        <p class="text-muted mb-0">Découvrez nos associations partenaires</p>
+                        <p class="text-muted mb-0">Trouve une association de protection animale près de chez toi.</p>
                     </div>
                     <span class="badge bg-primary-subtle text-primary-emphasis px-3 py-2">
-                        <i class="fas fa-building me-2"></i>{{ total }} trouvées
+                        <i class="fas fa-building me-2"></i>{{ total }} trouvée{{ total > 1 ? 's' }}
                     </span>
                 </div>
             </div>
 
-            <!-- Barre de filtres -->
+            {% if placeNotFound %}
+                <div class="alert alert-warning" role="alert">Lieu « {{ search.place }} » introuvable : les résultats ne sont pas filtrés par distance. Essaie avec un code postal ou une ville.</div>
+            {% endif %}
+
             <div class="filters-bar mb-4 p-4 bg-body-tertiary border rounded-4 shadow-sm">
                 {{ include('organisation/include/_search-form.html.twig') }}
             </div>
 
-            <!-- Grille d'associations -->
+            {% if search.hasCoordinates and total > 0 %}
+                <p class="text-muted small">Les plus proches d'abord, dans un rayon de {{ search.radiusKm }} km autour de {{ search.place }}.</p>
+            {% endif %}
+
             <div class="organisations-grid row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
                 {% for organisation in organisations %}
                     <div class="col">
-                        {% include '/organisation/include/_card.html.twig' %}
+                        {% include 'organisation/include/_card.html.twig' with {organisation: organisation, distanceKm: distances[organisation.id] ?? null} %}
                     </div>
                 {% else %}
                     <div class="col-12">
                         <div class="empty-state text-center p-5 bg-white border rounded-4 shadow-sm">
                             <div class="display-6 mb-3">🏢</div>
-                            <h3 class="mb-2">Aucune association trouvée</h3>
-                            <p class="text-muted mb-4">Essayez d'ajuster vos critères ou réinitialisez la recherche.</p>
-                            <a href="{{ path('organisation_search') }}" class="btn btn-primary">Réinitialiser la recherche</a>
+                            <h2 class="h3 mb-2">Aucune association trouvée</h2>
+                            <p class="text-muted mb-4">{{ search.hasCoordinates ? 'Élargis le rayon de recherche ou essaie une autre ville.' : 'Essaie d\'ajuster tes critères ou efface la recherche.' }}</p>
+                            <a href="{{ path('organisation_search') }}" class="btn btn-primary">Effacer les critères</a>
                         </div>
                     </div>
                 {% endfor %}
             </div>
 
-            <!-- Pagination -->
-            <hr class="my-4">
-            <nav aria-label="Pagination associations">
-                {% if pageCount > 1 %}
-                <ul class="pagination pagination-lg justify-content-center organisations-pagination">
-                    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
-                        <a class="page-link" href="{{ path('organisation_search', {'page': page > 1 ? page-1 : 1}) }}" aria-label="Précédent" tabindex="{% if page <= 1 %}-1{% else %}0{% endif %}">
-                            <span aria-hidden="true">&laquo;</span>
-                        </a>
-                    </li>
-
-                    {# Calcule la fenêtre sans |max / |min #}
-                    {% set start = page - 2 %}
-                    {% if start < 1 %}{% set start = 1 %}{% endif %}
-                    {% set end = page + 2 %}
-                    {% if end > pageCount %}{% set end = pageCount %}{% endif %}
-
-                    {% if (end - start) < 4 %}
-                        {% set start = end - 4 %}
-                        {% if start < 1 %}{% set start = 1 %}{% endif %}
-                        {% set end = start + 4 %}
-                        {% if end > pageCount %}{% set end = pageCount %}{% endif %}
-                    {% endif %}
-
-                    {% if start > 1 %}
-                        <li class="page-item"><a class="page-link" href="{{ path('organisation_search', {'page': 1}) }}">1</a></li>
-                        {% if start > 2 %}
-                            <li class="page-item disabled"><span class="page-link">…</span></li>
-                        {% endif %}
-                    {% endif %}
-
-                    {% for pageNumber in start..end %}
-                        <li class="page-item {% if page == pageNumber %}active{% endif %}">
-                            <a class="page-link" href="{{ path('organisation_search', {'page': pageNumber}) }}">{{ pageNumber }}</a>
-                        </li>
-                    {% endfor %}
-
-                    {% if end < pageCount %}
-                        {% if end < pageCount - 1 %}
-                            <li class="page-item disabled"><span class="page-link">…</span></li>
-                        {% endif %}
-                        <li class="page-item"><a class="page-link" href="{{ path('organisation_search', {'page': pageCount}) }}">{{ pageCount }}</a></li>
-                    {% endif %}
-
-                    <li class="page-item {% if page >= pageCount %}disabled{% endif %}">
-                        <a class="page-link" href="{{ path('organisation_search', {'page': page < pageCount ? page+1 : pageCount}) }}" aria-label="Suivant">
-                            <span aria-hidden="true">&raquo;</span>
-                        </a>
-                    </li>
-                </ul>
-                {% endif %}
-            </nav>
+            {% include 'components/pagination.html.twig' with {page: page, pageCount: pageCount, total: total, route: 'organisation_search', params: search.toQuery, label: 'Pagination des associations'} only %}
         </div>
     </section>
 {% endblock %}
