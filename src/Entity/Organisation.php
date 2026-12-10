@@ -112,6 +112,36 @@ class Organisation
         return $this->address;
     }
 
+    /** Coordinates of its address, geocoded when it is saved (#73). */
+    public function getLocation(): GeoPoint
+    {
+        return $this->location;
+    }
+
+    /** The address as one line for the geocoder, null when there is no city or postal code. */
+    public function geocodingQuery(): ?string
+    {
+        $address = $this->address;
+        if (trim((string) $address->city) === '' && trim((string) $address->postalCode) === '') {
+            return null;
+        }
+
+        return implode(', ', array_filter([$address->line1, trim($address->postalCode . ' ' . $address->city), $address->country ?? 'FR'], fn ($part) => $part !== null && trim($part) !== ''));
+    }
+
+    /** Distance in km from a point, as the crow flies (haversine); null when the association is not located. */
+    public function distanceKmFrom(float $lat, float $lng): ?float
+    {
+        if ($this->location->lat === null || $this->location->lng === null) {
+            return null;
+        }
+        $rad = M_PI / 180;
+        $a = sin(($this->location->lat - $lat) * $rad / 2) ** 2
+            + cos($lat * $rad) * cos($this->location->lat * $rad) * sin(($this->location->lng - $lng) * $rad / 2) ** 2;
+
+        return 6371 * 2 * asin(min(1, sqrt($a)));
+    }
+
     public function setAddress(Address $address): self
     {
         $this->address = $address;
