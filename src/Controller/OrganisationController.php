@@ -12,11 +12,11 @@ use App\Entity\User;
 use App\Form\Type\OrganisationType;
 use App\Model\SearchOrganisation;
 use App\Service\FileService;
+use App\Service\GeocoderService;
+use App\Service\OrganisationGeocoder;
 use App\Security\Voter\OrganisationVoter;
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,8 +30,13 @@ class OrganisationController extends AbstractController
     /** Animals per page of the association's dashboard (#106). */
     public const int DASHBOARD_ANIMALS_PAGE_SIZE = 12;
 
-    public function __construct(private readonly ManagerRegistry $doctrine, private readonly FileService $fileService)
-    {
+    public const SEARCH_PAGE_SIZE = 18;
+
+    public function __construct(
+        private readonly ManagerRegistry $doctrine,
+        private readonly FileService $fileService,
+        private readonly OrganisationGeocoder $organisationGeocoder,
+    ) {
     }
     #[Route('/dashboard', name: 'dashboard')]
     public function dashboard(Request $request, #[CurrentUser] User $user, AdoptionRequestRepository $requests, MembershipRequestRepository $membershipRequests): Response
@@ -61,54 +66,51 @@ class OrganisationController extends AbstractController
         ]);
     }
 
-    #[Route('/search/{page}', name: 'search')]
-    public function search(Request $request, int $page = 1): Response
+    /** The associations, by name and around a place (#73): GET criteria, so pages and links keep them. */
+    #[Route('/search/{page}', name: 'search', requirements: ['page' => '\d+'])]
+    public function search(Request $request, GeocoderService $geocoder, int $page = 1): Response
     {
-        $entityManager = $this->doctrine->getManager();
-
-        $pageSize = $request->query->get('pageSize', 20);
         $searchOrganisation = new SearchOrganisation();
-
         $form = $this->createForm(\App\Form\Type\Search\OrganisationType::class, $searchOrganisation);
-        $form->add('search', SubmitType::class, [
-            'attr' => ['class' => 'btn btn-primary'],
-            'label' => 'Rechercher'
-        ]);
         $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            /** @var Paginator $organisationPaginator */
-            $organisationPaginator = $entityManager
-                ->getRepository(Organisation::class)
-                ->findBySearch(
-                    $searchOrganisation,
-                    $page,
-                    $pageSize
-                );
-
-            return $this->render('organisation/list.html.twig', [
-                'form' => $form->createView(),
-                'organisations' => $organisationPaginator,
-                'total' => count($organisationPaginator),
-                'pageCount' => intval(ceil(count($organisationPaginator) / $pageSize)),
-                'page' => $page
-            ]);
+        if ($form->isSubmitted() && !$form->isValid()) {
+            // A hand-edited radius: keep the other criteria with the default radius.
+            $searchOrganisation->radiusKm = 50;
         }
 
-        /** @var Paginator $animalsPaginator */
-        $organisationPaginator = $entityManager
-            ->getRepository(Organisation::class)
-            ->search(
-                $page,
-                $pageSize
-            );
+        $placeNotFound = false;
+        if ($searchOrganisation->hasPlace()) {
+            $point = $geocoder->geocode($searchOrganisation->place . ', France');
+            if ($point !== null) {
+                $searchOrganisation->geoLat = $point['lat'];
+                $searchOrganisation->geoLng = $point['lng'];
+            } else {
+                $placeNotFound = true;
+            }
+        }
 
+        $page = max(1, $page);
+        $repository = $this->doctrine->getRepository(Organisation::class);
+        assert($repository instanceof \App\Repository\OrganisationRepository);
+        $organisations = $repository->findBySearch($searchOrganisation, $page, self::SEARCH_PAGE_SIZE);
+        $total = count($organisations);
+
+        $distances = [];
+        if ($searchOrganisation->hasCoordinates()) {
+            foreach ($organisations as $organisation) {
+                $distances[$organisation->getId()] = $organisation->distanceKmFrom((float) $searchOrganisation->geoLat, (float) $searchOrganisation->geoLng);
+            }
+        }
 
         return $this->render('organisation/list.html.twig', [
             'form' => $form->createView(),
-            'organisations' => $organisationPaginator,
-            'total' => count($organisationPaginator),
-            'pageCount' => intval(ceil(count($organisationPaginator) / $pageSize)),
-            'page' => $page
+            'search' => $searchOrganisation,
+            'organisations' => $organisations,
+            'distances' => $distances,
+            'placeNotFound' => $placeNotFound,
+            'total' => $total,
+            'pageCount' => max(1, (int) ceil($total / self::SEARCH_PAGE_SIZE)),
+            'page' => $page,
         ]);
     }
 
@@ -141,6 +143,7 @@ class OrganisationController extends AbstractController
 
             // Its creator administers it (#32).
             $organisation->addUser($user, OrganisationRole::Admin);
+            $this->organisationGeocoder->locate($organisation); // for the search by distance (#73)
 
 
             $this->doctrine->getManager()->persist($organisation);
@@ -170,10 +173,14 @@ class OrganisationController extends AbstractController
             $organisation = $form->getData();
 
             $this->storeUploads($form, $organisation);
+            $located = $this->organisationGeocoder->locate($organisation); // for the search by distance (#73)
 
             $this->doctrine->getManager()->flush();
 
             $this->addFlash('success', 'Les informations de l\'association sont enregistrées.');
+            if (!$located) {
+                $this->addFlash('warning', 'Adresse introuvable sur la carte : ton association n\'apparaîtra pas dans la recherche par ville. Vérifie le code postal et la ville.');
+            }
             return $this->redirectToRoute('organisation_update', ['id' => $organisation->getId()]);
         }
 

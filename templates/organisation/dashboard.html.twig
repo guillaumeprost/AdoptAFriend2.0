@@ -40,6 +40,7 @@
                         <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ path('organisation_forms') }}">{{ ui.icon('clipboard-list', 16) }} Formulaires de demande</a>
                     {% endif %}
                     <a class="aaf-btn aaf-btn--soft aaf-btn--sm aaf-btn--pill" href="{{ path('adoption-request_received') }}">Toutes les demandes {{ ui.icon('arrow-right', 16) }}</a>
+                    <a class="aaf-btn aaf-btn--ghost aaf-btn--sm aaf-btn--pill" href="{{ path('adoption-request_fosters') }}">{{ ui.icon('home', 16) }} Accueils en cours</a>
                 </div>
             </div>
             {% if openReceived is not empty %}

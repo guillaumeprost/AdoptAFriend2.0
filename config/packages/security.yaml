@@ -52,7 +52,7 @@ security:
         # Anonymous visitors get a friendly redirect to registration from the controller.
         - { path: ^/adoption-request/create, roles: PUBLIC_ACCESS }
         - { path: ^/adoption-request, roles: ROLE_USER }
-        - { path: ^/organisation/(dashboard|forms|create|update|team|member|leave|join-request|\d+/join), roles: ROLE_USER }
+        - { path: ^/organisation/(dashboard|forms|create|update|team|member|leave|join-request|invitation|\d+/rejoindre), roles: ROLE_USER }
         - { path: ^/favorite, roles: ROLE_USER }
         # The emails' unsubscribe link works logged out (signed URL, #37).
         - { path: ^/alerts/\d+/unsubscribe, roles: PUBLIC_ACCESS }

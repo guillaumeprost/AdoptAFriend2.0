@@ -1,16 +1,27 @@
 import { expect, test } from '@playwright/test';
-import { MEMBER, SHELTER, openAccountMenu, signUpAndLogIn } from './support';
+import { MEMBER, SHELTER, lastEmailTo, openAccountMenu, signUpAndLogIn } from './support';
 
 test("rejoindre une association : la demande est validée par un membre", async ({ browser }) => {
   const candidate = await (await browser.newContext()).newPage();
   const member = await (await browser.newContext({ storageState: MEMBER.state })).newPage();
 
-  // A volunteer asks to join, with a message.
-  await signUpAndLogIn(candidate, 'Lou', 'Bénévole');
+  // A volunteer asks to join, on the application page (#111): a verified account first.
+  const email = await signUpAndLogIn(candidate, 'Lou', 'Bénévole');
   await candidate.getByRole('navigation').getByRole('link', { name: 'Associations' }).click();
   await candidate.getByRole('link', { name: new RegExp(SHELTER) }).first().click();
   await candidate.getByRole('link', { name: "Rejoindre l'association" }).click();
-  await candidate.getByRole('textbox', { name: /Un mot pour te présenter/ }).fill('Je promène les chiens du refuge le samedi.');
+  await expect(candidate.getByRole('heading', { name: "Confirme d'abord ton adresse e-mail" })).toBeVisible();
+  await candidate.goto((await lastEmailTo(email, 'Confirme ton adresse e-mail')).link);
+  await candidate.goBack();
+  await candidate.reload();
+
+  await candidate.getByRole('textbox', { name: /Pourquoi veux-tu rejoindre/ }).fill('Je promène les chiens du refuge le samedi.');
+  await candidate.getByRole('textbox', { name: /Tes disponibilités/ }).fill('Le samedi matin, chaque semaine.');
+  await candidate.getByRole('textbox', { name: /Ton expérience/ }).fill('Deux chiens à la maison depuis dix ans.');
+  await candidate.getByRole('textbox', { name: /Où habites-tu/ }).fill('Villeurbanne');
+  await candidate.getByRole('textbox', { name: /Téléphone/ }).fill('06 12 34 56 78');
+  await candidate.getByRole('radio', { name: 'Oui' }).check();
+  await candidate.getByRole('checkbox', { name: /je m'engage/ }).check();
   await candidate.getByRole('button', { name: "Envoyer ma demande d'adhésion" }).click();
   await expect(candidate.getByRole('alert')).toContainText('Ta demande a été envoyée');
   await expect(candidate.getByText(/Demande envoyée le/)).toBeVisible();

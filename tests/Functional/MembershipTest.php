@@ -37,15 +37,16 @@ final class MembershipTest extends DatabaseWebTestCase
         $this->client->request('GET', '/organisation/join/' . $this->shelter->getId());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/join');
-        self::assertResponseStatusCodeSame(405);
+        // #111: the one-click request from the public page is gone too.
+        $this->client->request('POST', '/organisation/' . $this->shelter->getId() . '/join', ['message' => 'Coucou']);
+        self::assertResponseStatusCodeSame(404);
         self::assertNull($this->reloadUser($this->candidate)->getOrganisation());
     }
 
     public function testAskingToJoinDoesNotMakeYouAMember(): void
     {
         $this->client->loginUser($this->candidate);
-        $this->askToJoin($this->shelter, 'Bénévole depuis 2 ans');
+        $this->askToJoin($this->shelter, 'Bénévole depuis 2 ans, je veux aider aux promenades.');
 
         self::assertResponseRedirects('/organisation/' . $this->shelter->getId());
         $this->client->followRedirect();
@@ -54,7 +55,9 @@ final class MembershipTest extends DatabaseWebTestCase
 
         self::assertNull($this->reloadUser($this->candidate)->getOrganisation());
         $request = $this->pendingRequest();
-        self::assertSame('Bénévole depuis 2 ans', $request->message);
+        self::assertNull($request->message);
+        self::assertSame(['label' => 'Pourquoi veux-tu rejoindre cette association ?', 'value' => 'Bénévole depuis 2 ans, je veux aider aux promenades.'], $request->answers[0] ?? null);
+        self::assertCount(6, $request->answers ?? []);
 
         // Still no access to the organisation's pages
         $this->client->request('GET', '/organisation/team');
@@ -73,23 +76,84 @@ final class MembershipTest extends DatabaseWebTestCase
     public function testJoiningNeedsAValidCsrfToken(): void
     {
         $this->client->loginUser($this->candidate);
-        $this->client->request('POST', '/organisation/' . $this->shelter->getId() . '/join', ['_token' => 'nope']);
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
+        $form = $crawler->selectButton('Envoyer ma demande d\'adhésion')->form($this->application('Une motivation assez longue pour passer.'));
+        $form['membership_application[_token]'] = 'nope';
+        $this->client->submit($form);
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->em->getRepository(MembershipRequest::class)->count([]));
+    }
+
+    public function testTheApplicationIsRequiredAndCommits(): void
+    {
+        // #111
+        $this->client->loginUser($this->candidate);
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        self::assertSame('/organisation/' . $this->shelter->getId() . '/rejoindre', $crawler->selectLink('Rejoindre l\'association')->attr('href'));
+
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
+        self::assertSelectorTextContains('#role-title', 'Le rôle d\'un bénévole');
+        self::assertSelectorTextContains('main', 'confidentialité');
+        $values = $this->application('Trop court');
+        unset($values['membership_application[commitment]']);
+        $values['membership_application[availability]'] = '';
+        $this->client->submit($crawler->selectButton('Envoyer ma demande d\'adhésion')->form($values));
+        self::assertResponseStatusCodeSame(422);
+        foreach (['30 caractères au moins', 'Indique tes disponibilités.', 'Coche cette case pour confirmer ton engagement.'] as $error) {
+            self::assertSelectorTextContains('form', $error);
+        }
+        self::assertSame(0, $this->em->getRepository(MembershipRequest::class)->count([]));
+    }
+
+    public function testAnUnverifiedAccountMustConfirmItsEmailFirst(): void
+    {
+        $unverified = $this->createUser('unverified')->setIsVerified(false);
+        $this->em->flush();
+        $this->client->loginUser($unverified);
+
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
+        self::assertSelectorTextContains('main', 'Confirme d\'abord ton adresse e-mail');
+        self::assertCount(0, $crawler->selectButton('Envoyer ma demande d\'adhésion'));
+        self::assertCount(1, $crawler->filter('.aaf-panel form[action="/verify/email/resend"]'));
+
+        // Posting anyway changes nothing.
+        $this->client->request('POST', '/organisation/' . $this->shelter->getId() . '/rejoindre', ['membership_application' => ['motivation' => str_repeat('x', 40)]]);
+        self::assertSame(0, $this->em->getRepository(MembershipRequest::class)->count([]));
+    }
+
+    public function testVisitorsAreSentToLogin(): void
+    {
+        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
+        self::assertCount(1, $crawler->selectLink('Rejoindre l\'association'));
+        $this->client->request('GET', '/organisation/' . $this->shelter->getId() . '/rejoindre');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testTheTeamReadsTheApplication(): void
+    {
+        $this->client->loginUser($this->candidate);
+        $this->askToJoin($this->shelter, 'Je veux aider le refuge le week-end, avec plaisir.');
+
+        $this->client->loginUser($this->member);
+        $crawler = $this->client->request('GET', '/organisation/team');
+        $application = $crawler->filter('.aaf-application');
+        self::assertStringContainsString('Le samedi matin', $application->text());
+        self::assertStringContainsString('Villeurbanne', $application->text());
+        self::assertSame('tel:0612345678', $application->filter('a[href^="tel:"]')->attr('href'));
     }
 
     public function testAMemberAcceptsAndTheCandidateJoins(): void
     {
         $this->client->loginUser($this->candidate);
-        $this->askToJoin($this->shelter, 'Bonjour !');
+        $this->askToJoin($this->shelter, 'Bonjour ! Je voudrais aider le refuge.');
         $this->askToJoin($this->otherShelter); // dropped once the first one is accepted
 
         $this->client->loginUser($this->member);
         $crawler = $this->client->request('GET', '/organisation/team');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#pending-title', '(1)');
-        self::assertStringContainsString('Bonjour !', $crawler->filter('main')->text());
+        self::assertStringContainsString('Bonjour ! Je voudrais aider le refuge.', $crawler->filter('main')->text());
 
         $this->client->submit($crawler->filter('form[action$="/accept"]')->form());
         self::assertResponseRedirects('/organisation/team');
@@ -121,6 +185,9 @@ final class MembershipTest extends DatabaseWebTestCase
         $this->askToJoin($this->shelter);
         $request = $this->pendingRequest();
 
+        // The outsider asks elsewhere: the page of that request carries a valid token.
+        $this->client->loginUser($this->outsider);
+        $this->askToJoin($this->otherShelter);
         foreach ([$this->outsider, $this->candidate] as $user) {
             $this->client->loginUser($user);
             $this->client->request('POST', sprintf('/organisation/join-request/%d/accept', $request->getId()), ['_token' => $this->token()]);
@@ -149,9 +216,9 @@ final class MembershipTest extends DatabaseWebTestCase
     {
         $this->client->loginUser($this->member);
         $crawler = $this->client->request('GET', '/organisation/' . $this->otherShelter->getId());
-        self::assertCount(0, $crawler->selectButton('Envoyer ma demande d\'adhésion'));
+        self::assertCount(0, $crawler->selectLink('Rejoindre l\'association'));
 
-        $this->client->request('POST', '/organisation/' . $this->otherShelter->getId() . '/join', ['_token' => $this->token()]);
+        $this->client->request('GET', '/organisation/' . $this->otherShelter->getId() . '/rejoindre');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-warning', 'Tu fais déjà partie d\'une association');
         self::assertSame(0, $this->em->getRepository(MembershipRequest::class)->count([]));
@@ -197,25 +264,38 @@ final class MembershipTest extends DatabaseWebTestCase
         self::assertResponseRedirects('/login');
     }
 
-    private function askToJoin(Organisation $organisation, string $message = ''): void
+    private function askToJoin(Organisation $organisation, string $motivation = 'J\'aimerais aider aux promenades et aux soins.'): void
     {
-        $crawler = $this->client->request('GET', '/organisation/' . $organisation->getId());
+        $crawler = $this->client->request('GET', '/organisation/' . $organisation->getId() . '/rejoindre');
         $button = $crawler->selectButton('Envoyer ma demande d\'adhésion');
         if ($button->count() === 0) {
-            // Already pending: post directly, as a second tab would.
-            $this->client->request('POST', '/organisation/' . $organisation->getId() . '/join', ['_token' => $this->token(), 'message' => $message]);
-
-            return;
+            return; // already pending, or already a member: the page sends back to the association
         }
-        $this->client->submit($button->form(), ['message' => $message]);
+        $this->client->submit($button->form($this->application($motivation)));
+    }
+
+    /** @return array<string, string> a complete application form */
+    private function application(string $motivation): array
+    {
+        return [
+            'membership_application[motivation]' => $motivation,
+            'membership_application[availability]' => 'Le samedi matin, chaque semaine.',
+            'membership_application[experience]' => 'Deux chiens à la maison.',
+            'membership_application[area]' => 'Villeurbanne',
+            'membership_application[canTravel]' => 'Oui',
+            'membership_application[phone]' => '06 12 34 56 78',
+            'membership_application[commitment]' => '1',
+        ];
     }
 
     private function token(): string
     {
-        $crawler = $this->client->request('GET', '/organisation/' . $this->shelter->getId());
-        $input = $crawler->filter('input[name="_token"]');
-        if ($input->count() > 0) {
-            return (string) $input->attr('value');
+        foreach ([$this->shelter, $this->otherShelter] as $organisation) {
+            $crawler = $this->client->request('GET', '/organisation/' . $organisation->getId());
+            $input = $crawler->filter('form[action*="/join-request/"] input[name="_token"]');
+            if ($input->count() > 0) {
+                return (string) $input->attr('value');
+            }
         }
         // Pages without a membership form: take the token from the team page.
         $crawler = $this->client->request('GET', '/organisation/team');

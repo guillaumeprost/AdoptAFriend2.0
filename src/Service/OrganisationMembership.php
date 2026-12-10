@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Membership\MembershipRequest;
 use App\Entity\Membership\MembershipRequestStatus;
+use App\Entity\Membership\OrganisationInvitation;
 use App\Entity\Organisation;
 use App\Entity\OrganisationRole;
 use App\Entity\User;
@@ -22,7 +23,8 @@ final class OrganisationMembership
     ) {
     }
 
-    public function request(User $user, Organisation $organisation, ?string $message): MembershipRequest
+    /** @param list<array{label: string, value: string}>|null $answers the application form (#111) */
+    public function request(User $user, Organisation $organisation, ?string $message, ?array $answers = null): MembershipRequest
     {
         if ($user->getOrganisation() !== null) {
             throw new \DomainException($user->getOrganisation() === $organisation
@@ -34,7 +36,13 @@ final class OrganisationMembership
         }
 
         $message = $message !== null ? trim($message) : null;
-        $request = new MembershipRequest($organisation, $user, $message === '' ? null : $message);
+        if (!$organisation->openToMembers) {
+            throw new \DomainException(sprintf('%s recrute sur invitation : demande un lien à un de ses administrateurs.', $organisation->getName()));
+        }
+        if (!$user->isVerified) {
+            throw new \DomainException('Confirme d\'abord ton adresse e-mail : le lien t\'a été envoyé à ' . $user->email . '.');
+        }
+        $request = new MembershipRequest($organisation, $user, $message === '' ? null : $message, $answers);
         $this->em->persist($request);
         $this->em->flush();
 
@@ -58,6 +66,59 @@ final class OrganisationMembership
             if ($other !== $request) {
                 $other->close(MembershipRequestStatus::Cancelled);
             }
+        }
+        $this->em->flush();
+    }
+
+    /** An admin opens or closes the join requests (#113); the pending ones stay to be decided. */
+    public function setOpenToMembers(Organisation $organisation, bool $open, User $admin): void
+    {
+        if (!$admin->isAdminOf($organisation)) {
+            throw new \DomainException('Seul un administrateur peut changer ce réglage.');
+        }
+        $organisation->openToMembers = $open;
+        $this->em->flush();
+    }
+
+    /** @throws \DomainException when $admin is not an admin of the organisation */
+    public function invite(Organisation $organisation, User $admin, ?string $note = null): OrganisationInvitation
+    {
+        if (!$admin->isAdminOf($organisation)) {
+            throw new \DomainException('Seul un administrateur peut inviter quelqu\'un.');
+        }
+        $note = $note !== null ? mb_substr(trim($note), 0, 120) : null;
+        $invitation = new OrganisationInvitation($organisation, $admin, OrganisationRole::Volunteer, $note === '' ? null : $note);
+        $this->em->persist($invitation);
+        $this->em->flush();
+
+        return $invitation;
+    }
+
+    public function revoke(OrganisationInvitation $invitation, User $admin): void
+    {
+        if (!$admin->isAdminOf($invitation->organisation)) {
+            throw new \DomainException('Seul un administrateur peut révoquer une invitation.');
+        }
+        $invitation->revoke();
+        $this->em->flush();
+    }
+
+    /** Joining through an invitation: the link is the admin's approval. */
+    public function acceptInvitation(OrganisationInvitation $invitation, User $user): void
+    {
+        $organisation = $invitation->organisation;
+        if ($user->getOrganisation() !== null) {
+            throw new \DomainException($user->getOrganisation() === $organisation
+                ? 'Tu fais déjà partie de cette association.'
+                : 'Tu fais déjà partie d\'une association. Quitte-la avant d\'en rejoindre une autre.');
+        }
+        if (!$user->isVerified) {
+            throw new \DomainException('Confirme d\'abord ton adresse e-mail : le lien t\'a été envoyé à ' . $user->email . '.');
+        }
+        $invitation->use($user);
+        $organisation->addUser($user, $invitation->role);
+        foreach ($this->requests->findAllPendingOf($user) as $pending) {
+            $pending->close(MembershipRequestStatus::Cancelled);
         }
         $this->em->flush();
     }

@@ -10,6 +10,7 @@ use App\Entity\AdoptionRequest\Questionnaire\HoursAlone;
 use App\Entity\AdoptionRequest\Questionnaire\Housing;
 use App\Entity\Animal\Animal;
 use App\Entity\Animal\Dog;
+use App\Entity\Notification\Notification;
 use App\Entity\Organisation;
 use App\Entity\User;
 use App\Service\AdoptionWorkflow;
@@ -61,7 +62,16 @@ final class AdoptionWorkflowTest extends DatabaseWebTestCase
         }
 
         self::assertSame(Step::Adopted, $this->reload($chosen)->status);
-        self::assertSame(Animal::STATUS_ADOPTED, $this->em->find(Animal::class, $this->rex->getId())->status);
+        $rex = $this->em->find(Animal::class, $this->rex->getId());
+        self::assertSame(Animal::STATUS_ADOPTED, $rex->status);
+        self::assertFalse($rex->isForAdoption(), 'no longer offered (#135)');
+        self::assertFalse($rex->isForFoster());
+        self::assertTrue($rex->isLookingForAFamily(), 'an adopted animal stays valid, so it can still be edited');
+
+        // The timeline marks what happened by itself (#135).
+        $this->client->loginUser($this->otherAdopter);
+        $crawler = $this->client->request('GET', '/adoption-request/' . $other->getId());
+        self::assertStringContainsString('Automatique Demande passée à', $crawler->filter('.aaf-feed__event')->last()->text());
 
         $closed = $this->reload($other);
         self::assertSame(Step::Refused, $closed->status);
@@ -245,18 +255,18 @@ final class AdoptionWorkflowTest extends DatabaseWebTestCase
     {
         $this->client->loginUser($this->adopter);
         $this->client->request('GET', '/animal/display/' . $this->rex->getId());
-        self::assertSelectorExists('a[href="/adoption-request/create/' . $this->rex->getId() . '"]');
+        self::assertSelectorExists('a[href="/adoption-request/create/' . $this->rex->getId() . '?kind=adoption"]');
 
         $request = $this->request($this->adopter, $this->rex, [Step::Reviewing]);
         $this->client->request('GET', '/animal/display/' . $this->rex->getId());
-        self::assertSelectorNotExists('a[href="/adoption-request/create/' . $this->rex->getId() . '"]');
+        self::assertSelectorNotExists('a[href="/adoption-request/create/' . $this->rex->getId() . '?kind=adoption"]');
         self::assertSelectorExists('a[href="/adoption-request/' . $request->getId() . '"]');
         self::assertSelectorTextContains('body', 'En étude');
 
         // Another visitor still gets the button
         $this->client->loginUser($this->otherAdopter);
         $this->client->request('GET', '/animal/display/' . $this->rex->getId());
-        self::assertSelectorExists('a[href="/adoption-request/create/' . $this->rex->getId() . '"]');
+        self::assertSelectorExists('a[href="/adoption-request/create/' . $this->rex->getId() . '?kind=adoption"]');
     }
 
     public function testMembersCannotRequestTheirOwnAnimals(): void
@@ -345,6 +355,23 @@ final class AdoptionWorkflowTest extends DatabaseWebTestCase
     // --- Helpers -----------------------------------------------------------
 
     /** @param Step[] $then steps after "new", recorded as done by the animal's manager (or the adopter for a cancel) */
+    public function testRequestsForAnAnimalNobodyFollowsReachThePlatformTeam(): void
+    {
+        // #135: the association has no member left to follow Rex.
+        $this->member->setOrganisation(null);
+        $this->colleague->setOrganisation(null);
+        $root = $this->createUser('root')->setRoles(['ROLE_SUPER_ADMIN']);
+        $this->em->flush();
+
+        $workflow = static::getContainer()->get(AdoptionWorkflow::class);
+        $request = (new AdoptionRequest())->setAdopter($this->otherAdopter);
+        $request->setDescription('Bonjour');
+        $workflow->submit($request, $this->em->find(User::class, $this->otherAdopter->getId()), $this->em->find(Animal::class, $this->rex->getId()));
+
+        $titles = array_map(fn (Notification $n) => $n->title, $this->em->getRepository(Notification::class)->findBy(['recipient' => $root->getId()]));
+        self::assertContains('Nouvelle demande d\'adoption pour Rex', $titles);
+    }
+
     private function request(User $adopter, Animal $animal, array $then = []): AdoptionRequest
     {
         $request = (new AdoptionRequest())->setAdopter($adopter);
