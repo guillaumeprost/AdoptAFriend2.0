@@ -117,6 +117,14 @@
                             {{ ui.icon('heart', 18) }} Connecte-toi pour l'ajouter à tes favoris
                         </a>
                     {% endif %}
+                    {# Share (#77) #}
+                    <div class="mt-2">
+                        {% include 'components/share_buttons.html.twig' with {
+                            url: url('animal_display', {id: animal.id}),
+                            text: animal.name ~ (animal.forAdoption ? ' cherche une famille' : (animal.forFoster ? ' cherche une famille d\'accueil' : '')) ~ (animal.organisation ? ' avec ' ~ animal.organisation.name : '') ~ ' : découvre son annonce.',
+                            title: animal.name ~ ' – Adopt a Friend',
+                        } only %}
+                    </div>
                     {% if not isManager %}
                         <a href="{{ path('report_animal', {id: animal.id}) }}" class="text-muted small text-center mt-1">Signaler cette annonce</a>
                     {% endif %}
