@@ -2,6 +2,7 @@
 
 namespace App\Entity\AdoptionRequest;
 
+use App\Entity\AdoptionRequest\Questionnaire\FosterDuration;
 use SortDirection;
 use App\Entity\AdoptionRequest\Questionnaire\Questionnaire;
 use App\Entity\Animal\Animal;
@@ -57,6 +58,16 @@ class AdoptionRequest
     #[ORM\Column(type: 'json', nullable: true)]
     public private(set) ?array $answers = null;
 
+    /** A foster's dates (#121): set when it starts, ends, or by the association for the planned end. */
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    public private(set) ?\DateTimeImmutable $fosterStartedAt = null;
+
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    public ?\DateTimeImmutable $fosterPlannedEndAt = null;
+
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    public private(set) ?\DateTimeImmutable $fosterEndedAt = null;
+
     /** @var Collection<int, Comment> */
     #[ORM\OneToMany(mappedBy: 'adoptionRequest', targetEntity: Comment::class, orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
@@ -102,9 +113,11 @@ class AdoptionRequest
      */
     public function moveTo(AdoptionRequestStatus $to, ?User $author, ?string $note = null): StatusChange
     {
-        $change = new StatusChange($this, $this->statusChanges->isEmpty() ? null : $this->status, $to, $author, $note);
+        $from = $this->statusChanges->isEmpty() ? null : $this->status;
+        $change = new StatusChange($this, $from, $to, $author, $note);
         $this->statusChanges->add($change);
         $this->status = $to;
+        $this->recordFosterDates($from, $to);
 
         return $change;
     }
@@ -150,6 +163,43 @@ class AdoptionRequest
         return $this;
     }
 
+    /**
+     * The foster's dates follow its steps (#121): the start is kept when a foster
+     * ended by mistake is reopened, the end is cleared then.
+     */
+    private function recordFosterDates(?AdoptionRequestStatus $from, AdoptionRequestStatus $to): void
+    {
+        $today = new \DateTimeImmutable('today');
+        if ($to === AdoptionRequestStatus::Fostering) {
+            $this->fosterStartedAt ??= $today;
+            $this->fosterEndedAt = null;
+            $this->fosterPlannedEndAt ??= self::plannedEnd($this->fosterStartedAt, $this->questionnaire->fosterDuration);
+        } elseif ($from === AdoptionRequestStatus::Fostering) {
+            // Ended, or adopted by the foster family itself.
+            $this->fosterEndedAt = $today;
+        }
+    }
+
+    /** Planned end from the duration the family offered; none when open-ended. */
+    public static function plannedEnd(\DateTimeImmutable $start, ?FosterDuration $duration): ?\DateTimeImmutable
+    {
+        return match ($duration) {
+            FosterDuration::Weeks => $start->modify('+4 weeks'),
+            FosterDuration::Months => $start->modify('+3 months'),
+            default => null,
+        };
+    }
+
+    /** Days the animal has spent (or spends) in this foster family, null before it starts. */
+    public function fosterDays(): ?int
+    {
+        if ($this->fosterStartedAt === null) {
+            return null;
+        }
+
+        return (int) $this->fosterStartedAt->diff($this->fosterEndedAt ?? new \DateTimeImmutable('today'))->days;
+    }
+
     public function isFoster(): bool
     {
         return $this->kind === RequestKind::Foster;
@@ -158,6 +208,13 @@ class AdoptionRequest
     public function isOpen(): bool
     {
         return $this->status->isOpen();
+    }
+
+    public function lastChange(): ?StatusChange
+    {
+        $last = $this->statusChanges->last();
+
+        return $last instanceof StatusChange ? $last : null;
     }
 
     /** @return Collection<int, StatusChange> */

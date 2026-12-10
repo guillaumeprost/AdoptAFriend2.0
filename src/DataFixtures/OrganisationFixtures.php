@@ -10,6 +10,18 @@ use Doctrine\Persistence\ObjectManager;
 
 class OrganisationFixtures extends Fixture implements OrderedFixtureInterface
 {
+    private const CITIES = [
+        ['Lyon', '69003', 45.760, 4.850],
+        ['Villeurbanne', '69100', 45.771, 4.890],
+        ['Paris', '75011', 48.859, 2.380],
+        ['Marseille', '13001', 43.297, 5.381],
+        ['Bordeaux', '33000', 44.838, -0.579],
+        ['Strasbourg', '67000', 48.573, 7.752],
+        ['Grenoble', '38000', 45.188, 5.724],
+        ['Nantes', '44000', 47.218, -1.554],
+        ['Lille', '59000', 50.629, 3.057],
+    ];
+
     public function load(ObjectManager $manager): void
     {
         for ($i = 1; $i < 10; $i++) {
@@ -29,6 +41,13 @@ class OrganisationFixtures extends Fixture implements OrderedFixtureInterface
             }
             $organisation->setImages($images);
             $organisation->setLogo('logo' . mt_rand(1, 9) . '.jpg');
+
+            // A city and its coordinates, for the search by distance (#73).
+            [$city, $postalCode, $lat, $lng] = self::CITIES[($i - 1) % count(self::CITIES)];
+            $organisation->getAddress()->city = $city;
+            $organisation->getAddress()->postalCode = $postalCode;
+            $organisation->getLocation()->lat = $lat;
+            $organisation->getLocation()->lng = $lng;
 
             // test@test.com runs the first association, to try the association side.
             if ($i === 1) {

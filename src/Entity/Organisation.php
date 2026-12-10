@@ -42,6 +42,37 @@ class Organisation
     #[Column(options: ['default' => true])]
     public bool $openToMembers = true;
 
+    // Public showcase (#69): all optional, shown on the association's page when filled.
+    /** One sentence under the name in the banner. */
+    #[Column(length: 160, nullable: true)]
+    public ?string $mission = null;
+
+    #[Column(length: 180, nullable: true)]
+    public ?string $publicEmail = null;
+
+    #[Column(length: 30, nullable: true)]
+    public ?string $phone = null;
+
+    #[Column(length: 255, nullable: true)]
+    public ?string $website = null;
+
+    #[Column(length: 255, nullable: true)]
+    public ?string $facebook = null;
+
+    #[Column(length: 255, nullable: true)]
+    public ?string $instagram = null;
+
+    /** Where the association takes in animals, e.g. "Lyon et sa métropole". */
+    #[Column(length: 255, nullable: true)]
+    public ?string $interventionArea = null;
+
+    #[Column(type: 'text', nullable: true)]
+    public ?string $openingHours = null;
+
+    /** Whether the association places animals in foster families (#125); off hides fostering for its animals. */
+    #[Column(options: ['default' => true])]
+    public bool $offersFoster = true;
+
     #[OneToMany(mappedBy: 'organisation', targetEntity: Animal::class)]
     private Collection $animals;
 
@@ -107,9 +138,51 @@ class Organisation
         return $this;
     }
 
+    /** Whether the page has anything to show in its contact panel. */
+    public function hasPublicContact(): bool
+    {
+        foreach ([$this->publicEmail, $this->phone, $this->website, $this->facebook, $this->instagram, $this->interventionArea, $this->openingHours] as $value) {
+            if ($value !== null && trim($value) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getAddress(): Address
     {
         return $this->address;
+    }
+
+    /** Coordinates of its address, geocoded when it is saved (#73). */
+    public function getLocation(): GeoPoint
+    {
+        return $this->location;
+    }
+
+    /** The address as one line for the geocoder, null when there is no city or postal code. */
+    public function geocodingQuery(): ?string
+    {
+        $address = $this->address;
+        if (trim((string) $address->city) === '' && trim((string) $address->postalCode) === '') {
+            return null;
+        }
+
+        return implode(', ', array_filter([$address->line1, trim($address->postalCode . ' ' . $address->city), $address->country ?? 'FR'], fn ($part) => $part !== null && trim($part) !== ''));
+    }
+
+    /** Distance in km from a point, as the crow flies (haversine); null when the association is not located. */
+    public function distanceKmFrom(float $lat, float $lng): ?float
+    {
+        if ($this->location->lat === null || $this->location->lng === null) {
+            return null;
+        }
+        $rad = M_PI / 180;
+        $a = sin(($this->location->lat - $lat) * $rad / 2) ** 2
+            + cos($lat * $rad) * cos($this->location->lat * $rad) * sin(($this->location->lng - $lng) * $rad / 2) ** 2;
+
+        return 6371 * 2 * asin(min(1, sqrt($a)));
     }
 
     public function setAddress(Address $address): self
