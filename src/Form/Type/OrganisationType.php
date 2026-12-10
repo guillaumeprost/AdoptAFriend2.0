@@ -211,6 +211,9 @@ class OrganisationType extends AbstractType
         );
 
         $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event): void {
+            if (!$event->getForm()->has('useColor')) {
+                return;
+            }
             $organisation = $event->getData();
             $color = $organisation instanceof Organisation ? $organisation->getColor() : null;
             $event->getForm()->get('useColor')->setData($color !== null);
@@ -221,7 +224,7 @@ class OrganisationType extends AbstractType
         });
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             $organisation = $event->getData();
-            if ($organisation instanceof Organisation && $event->getForm()->get('useColor')->getData() !== true) {
+            if ($organisation instanceof Organisation && $event->getForm()->has('useColor') && $event->getForm()->get('useColor')->getData() !== true) {
                 $organisation->setColor(null);
             }
         });
@@ -245,6 +248,34 @@ class OrganisationType extends AbstractType
                 'attr' => ['maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*', 'autocapitalize' => 'off', 'spellcheck' => 'false'],
             ]);
         }
+
+        // Guided creation (#126): one step shows only some of the fields.
+        $fields = $options['fields'];
+        if ($fields !== null) {
+            if (in_array('openToMembers', $fields, true)) {
+                $builder->add('openToMembers', CheckboxType::class, [
+                    'label' => 'Accepter les demandes d\'adhésion',
+                    'required' => false,
+                    'help' => 'Les bénévoles peuvent demander à rejoindre l\'association depuis sa page ; tu valides chaque demande. Sinon, tu invites toi-même les membres.',
+                ]);
+            }
+            // Photos to remove come with the photos field.
+            $keep = in_array('newImages', $fields, true) ? [...$fields, 'removeImages'] : $fields;
+            $keep = in_array('logoFile', $fields, true) ? [...$keep, 'removeLogo'] : $keep;
+            foreach (array_keys($builder->all()) as $name) {
+                if (!in_array($name, $keep, true)) {
+                    $builder->remove($name);
+                }
+            }
+            // Also the fields added once the association is known.
+            $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) use ($keep): void {
+                foreach ($event->getForm()->all() as $name => $child) {
+                    if (!in_array($name, $keep, true)) {
+                        $event->getForm()->remove($name);
+                    }
+                }
+            }, -255);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -253,7 +284,10 @@ class OrganisationType extends AbstractType
             'data_class' => Organisation::class,
             // The page's address (#71): given from the name on creation, editable afterwards.
             'with_slug' => false,
+            // Only these fields (a step of the guided creation, #126); null for all of them.
+            'fields' => null,
         ]);
         $resolver->setAllowedTypes('with_slug', 'bool');
+        $resolver->setAllowedTypes('fields', ['null', 'string[]']);
     }
 }

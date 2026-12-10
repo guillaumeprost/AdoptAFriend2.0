@@ -313,3 +313,14 @@ body {
 /* QR code to print (#78) */
 .aaf-qr summary { cursor: pointer; }
 .aaf-qr__image { background: #fff; border-radius: 12px; padding: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+
+/* Guided creation of an association (#126) */
+.aaf-onboarding__bar { height: 6px; border-radius: 999px; background: rgba(0, 0, 0, .07); overflow: hidden; margin-bottom: .75rem; }
+.aaf-onboarding__bar > span { display: block; height: 100%; background: var(--aaf-primary, #5b7a5f); border-radius: inherit; }
+.aaf-onboarding__steps { display: flex; flex-wrap: wrap; gap: .25rem .9rem; list-style: none; padding: 0; margin: 0 0 1.5rem; font-size: .85rem; color: var(--aaf-muted, #6c757d); }
+.aaf-onboarding__steps li.is-done { color: inherit; }
+.aaf-onboarding__steps li.is-done::before { content: "✓ "; }
+.aaf-onboarding__steps li.is-current { font-weight: 700; color: var(--aaf-text, #222); }
+.aaf-onboarding__steps a { color: inherit; }
+.aaf-onboarding__checklist li { display: flex; align-items: center; gap: .4rem; padding: .35rem 0; color: var(--aaf-muted, #6c757d); }
+.aaf-onboarding__checklist li.is-done { color: inherit; }

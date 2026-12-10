@@ -14,7 +14,7 @@ final class OrganisationSlugger
     /** Paths of the site under /organisation/, never given to an association. */
     public const array RESERVED = [
         'create', 'update', 'dashboard', 'search', 'team', 'forms', 'member', 'leave',
-        'join-request', 'invitation', 'rejoindre', 'admin', 'new', 'edit',
+        'join-request', 'invitation', 'rejoindre', 'admin', 'new', 'edit', 'bienvenue',
     ];
 
     /** @var array<string, true> slugs given during this request, not flushed yet */

@@ -30,7 +30,8 @@ test("une association compose son formulaire, l'adoptant y répond", async ({ br
   await member.getByRole('textbox', { name: /^Nom/ }).fill(shelterName);
   await member.getByRole('textbox', { name: 'Description' }).fill('Une association pour tester les formulaires.');
   await member.getByRole('button', { name: 'Créer mon association' }).click();
-  await expect(member.getByRole('heading', { level: 1, name: shelterName })).toBeVisible();
+  // Guided creation (#126): the next steps can be skipped.
+  await expect(member.getByRole('heading', { level: 1, name: 'Localisation' })).toBeVisible();
   await publishDog(member, dog);
 
   // The form editor, with JavaScript: add, type, reorder.
