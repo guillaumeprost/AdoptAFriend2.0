@@ -99,7 +99,10 @@ class AnimalRepository extends EntityRepository
         if ($searchAnimal->listing === SearchAnimal::LISTING_ADOPTION) {
             $queryBuilder->andWhere('animal.forAdoption = true');
         } elseif ($searchAnimal->listing === SearchAnimal::LISTING_FOSTER) {
-            $queryBuilder->andWhere('animal.forFoster = true');
+            // Not for associations that turned fostering off (#125).
+            $queryBuilder->andWhere('animal.forFoster = true')
+                ->leftJoin('animal.organisation', 'fosterOrganisation')
+                ->andWhere('fosterOrganisation.id IS NULL OR fosterOrganisation.offersFoster = true');
         }
 
         if ($searchAnimal->hasCoordinates()) {
