@@ -63,7 +63,8 @@ final class OrganisationShowcaseTest extends DatabaseWebTestCase
         self::assertSelectorNotExists('.aaf-orgbanner__desc');
         self::assertSelectorNotExists('#org-about');
         self::assertSelectorNotExists('#org-contact');
-        self::assertCount(0, $crawler->filter('a[href^="mailto:"]'));
+        // No public address: the only mailto is the "share by email" link (#77).
+        self::assertCount(0, $crawler->filter('a[href^="mailto:"]')->reduce(fn ($link) => !str_starts_with((string) $link->attr('href'), 'mailto:?')));
     }
 
     public function testInvalidLinksAndContactsAreRefused(): void
