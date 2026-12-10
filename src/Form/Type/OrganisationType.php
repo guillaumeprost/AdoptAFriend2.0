@@ -16,6 +16,11 @@ use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\TelType;
+use Symfony\Component\Form\Extension\Core\Type\UrlType;
+use Symfony\Component\Validator\Constraints\Email;
+use Symfony\Component\Validator\Constraints\Url;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -59,6 +64,62 @@ class OrganisationType extends AbstractType
                 'required' => false,
                 'help' => 'La couleur de ton association, celle de ton logo par exemple : elle colore le bandeau, le logo et les boutons de ta fiche.',
                 'constraints' => [new Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'Choisis une couleur.')],
+            ])
+            // Public showcase (#69)
+            ->add('mission', TextType::class, [
+                'label' => 'Votre mission en une phrase',
+                'required' => false,
+                'help' => 'Affichée sous le nom de l\'association, en haut de sa page.',
+                'attr' => ['maxlength' => 160, 'placeholder' => 'Ex. Recueillir, soigner et faire adopter les chats abandonnés de la Drôme.'],
+                'constraints' => [new Length(max: 160)],
+            ])
+            ->add('publicEmail', EmailType::class, [
+                'label' => 'E-mail de contact',
+                'required' => false,
+                'help' => 'Affiché publiquement. Laisse vide pour ne pas en afficher.',
+                'constraints' => [new Email(message: 'Cet e-mail n\'est pas valide.'), new Length(max: 180)],
+            ])
+            ->add('phone', TelType::class, [
+                'label' => 'Téléphone',
+                'required' => false,
+                'help' => 'Affiché publiquement. Laisse vide pour ne pas en afficher.',
+                'attr' => ['placeholder' => 'Ex. 04 72 00 00 00'],
+                'constraints' => [new Length(max: 30), new Regex(pattern: '/^\+?[0-9 .\-()]{6,30}$/', message: 'Ce numéro de téléphone n\'est pas valide.')],
+            ])
+            ->add('website', UrlType::class, [
+                'label' => 'Site web',
+                'required' => false,
+                'default_protocol' => 'https',
+                'attr' => ['placeholder' => 'https://…'],
+                'constraints' => [new Url(message: 'Cette adresse n\'est pas valide.', protocols: ['http', 'https'], requireTld: true), new Length(max: 255)],
+            ])
+            ->add('facebook', UrlType::class, [
+                'label' => 'Page Facebook',
+                'required' => false,
+                'default_protocol' => 'https',
+                'attr' => ['placeholder' => 'https://www.facebook.com/…'],
+                'constraints' => [new Url(protocols: ['http', 'https'], requireTld: true), new Length(max: 255),
+                    new Regex(pattern: '~^https?://([a-z0-9-]+\.)?(facebook\.com|fb\.com)/~i', message: 'Indique l\'adresse de ta page Facebook.')],
+            ])
+            ->add('instagram', UrlType::class, [
+                'label' => 'Compte Instagram',
+                'required' => false,
+                'default_protocol' => 'https',
+                'attr' => ['placeholder' => 'https://www.instagram.com/…'],
+                'constraints' => [new Url(protocols: ['http', 'https'], requireTld: true), new Length(max: 255),
+                    new Regex(pattern: '~^https?://(www\.)?instagram\.com/~i', message: 'Indique l\'adresse de ton compte Instagram.')],
+            ])
+            ->add('interventionArea', TextType::class, [
+                'label' => 'Zone d\'intervention',
+                'required' => false,
+                'attr' => ['maxlength' => 255, 'placeholder' => 'Ex. Lyon et sa métropole'],
+                'constraints' => [new Length(max: 255)],
+            ])
+            ->add('openingHours', TextareaType::class, [
+                'label' => 'Horaires d\'accueil',
+                'required' => false,
+                'attr' => ['rows' => 3, 'maxlength' => 1000, 'placeholder' => "Ex. Mercredi et samedi, 14 h – 18 h\nSur rendez-vous en semaine"],
+                'constraints' => [new Length(max: 1000)],
             ])
             ->add('offersFoster', CheckboxType::class, [
                 'label' => 'Nous proposons l\'accueil en famille d\'accueil',

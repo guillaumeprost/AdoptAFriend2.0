@@ -68,6 +68,23 @@
             {{ form_row(form.country) }}
         </section>
 
+        <section class="aaf-panel" aria-labelledby="org-showcase">
+            <h2 class="aaf-panel__title" id="org-showcase">{{ ui.icon('eye', 18) }} Page publique</h2>
+            <p class="text-muted small">Tout est facultatif : seuls les champs remplis apparaissent sur la page de l'association.</p>
+            {{ form_row(form.mission) }}
+            <div class="row g-3">
+                <div class="col-sm-6">{{ form_row(form.publicEmail) }}</div>
+                <div class="col-sm-6">{{ form_row(form.phone) }}</div>
+            </div>
+            {{ form_row(form.website) }}
+            <div class="row g-3">
+                <div class="col-sm-6">{{ form_row(form.facebook) }}</div>
+                <div class="col-sm-6">{{ form_row(form.instagram) }}</div>
+            </div>
+            {{ form_row(form.interventionArea) }}
+            {{ form_row(form.openingHours) }}
+        </section>
+
         <section class="aaf-panel" aria-labelledby="org-foster">
             <h2 class="aaf-panel__title" id="org-foster">{{ ui.icon('home', 18) }} Familles d'accueil</h2>
             {{ form_row(form.offersFoster) }}
