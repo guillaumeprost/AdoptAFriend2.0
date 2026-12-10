@@ -38,6 +38,10 @@ class Organisation
     #[Column(type:'text', nullable:true)]
     private ?string $signature = null;
 
+    /** Whether anyone may ask to join (#113); closed, the team grows through invitation links only. */
+    #[Column(options: ['default' => true])]
+    public bool $openToMembers = true;
+
     #[OneToMany(mappedBy: 'organisation', targetEntity: Animal::class)]
     private Collection $animals;
 

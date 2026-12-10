@@ -3,11 +3,13 @@
 namespace App\Controller;
 
 use App\Entity\Membership\MembershipRequest;
+use App\Entity\Membership\OrganisationInvitation;
 use App\Entity\Organisation;
 use App\Entity\OrganisationRole;
 use App\Entity\User;
 use App\Form\Type\Membership\MembershipApplicationType;
 use App\Repository\MembershipRequestRepository;
+use App\Repository\OrganisationInvitationRepository;
 use App\Security\Voter\OrganisationVoter;
 use App\Service\OrganisationMembership;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,7 +49,8 @@ class MembershipController extends AbstractController
         }
 
         $form = $this->createForm(MembershipApplicationType::class);
-        if ($user->isVerified) {
+        // Closed to requests (#113): the page says so, without a form.
+        if ($user->isVerified && $organisation->openToMembers) {
             $form->handleRequest($request);
         }
         if ($form->isSubmitted() && $form->isValid()) {
@@ -73,6 +76,65 @@ class MembershipController extends AbstractController
         ], new Response(status: $form->isSubmitted() && !$form->isValid() ? 422 : 200));
     }
 
+    /** Joining through an invitation link (#113): a confirmation page, then the user is in the team. */
+    #[Route('/invitation/{token}', name: 'invitation', requirements: ['token' => '[0-9a-f]{64}'], methods: ['GET', 'POST'])]
+    public function invitation(string $token, Request $request, #[CurrentUser] User $user, OrganisationInvitationRepository $invitations): Response
+    {
+        $invitation = $invitations->findOneBy(['token' => $token]) ?? throw $this->createNotFoundException('Lien d\'invitation inconnu.');
+        if ($request->isMethod('POST')) {
+            $this->assertCsrf($request);
+            try {
+                $this->membership->acceptInvitation($invitation, $user);
+                $this->addFlash('success', sprintf('Bienvenue dans l\'équipe de %s !', $invitation->organisation->getName()));
+
+                return $this->redirectToRoute('organisation_dashboard');
+            } catch (\DomainException $e) {
+                $this->addFlash('warning', $e->getMessage());
+            }
+        }
+
+        return $this->render('organisation/invitation.html.twig', ['invitation' => $invitation]);
+    }
+
+    /** An admin opens or closes the join requests (#113). */
+    #[Route('/team/membership-policy', name: 'membership_policy', methods: ['POST'])]
+    public function membershipPolicy(Request $request, #[CurrentUser] User $user): Response
+    {
+        $this->assertCsrf($request);
+        $organisation = $user->getOrganisation() ?? throw $this->createAccessDeniedException();
+        $this->denyAccessUnlessGranted(OrganisationVoter::EDIT, $organisation);
+        $open = $request->getPayload()->getString('open') === '1';
+        $this->membership->setOpenToMembers($organisation, $open, $user);
+        $this->addFlash('success', $open
+            ? 'Les demandes d\'adhésion sont ouvertes : tout le monde peut demander à rejoindre l\'association.'
+            : 'Les demandes d\'adhésion sont fermées : l\'équipe s\'agrandit sur invitation uniquement.');
+
+        return $this->redirectToRoute('organisation_team');
+    }
+
+    #[Route('/team/invitations', name: 'invite', methods: ['POST'])]
+    public function invite(Request $request, #[CurrentUser] User $user): Response
+    {
+        $this->assertCsrf($request);
+        $organisation = $user->getOrganisation() ?? throw $this->createAccessDeniedException();
+        $this->denyAccessUnlessGranted(OrganisationVoter::EDIT, $organisation);
+        $this->membership->invite($organisation, $user, $request->getPayload()->getString('note'));
+        $this->addFlash('success', sprintf('Lien d\'invitation créé : copie-le ci-dessous et envoie-le à la personne. Il est valable %d jours, pour une seule personne.', OrganisationInvitation::VALID_DAYS));
+
+        return $this->redirectToRoute('organisation_team', ['_fragment' => 'invitations-title']);
+    }
+
+    #[Route('/team/invitations/{id}/revoke', name: 'invitation_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function revokeInvitation(OrganisationInvitation $invitation, Request $request, #[CurrentUser] User $user): Response
+    {
+        $this->assertCsrf($request);
+        $this->denyAccessUnlessGranted(OrganisationVoter::EDIT, $invitation->organisation);
+        $this->membership->revoke($invitation, $user);
+        $this->addFlash('success', 'Le lien d\'invitation est révoqué : il ne fonctionne plus.');
+
+        return $this->redirectToRoute('organisation_team', ['_fragment' => 'invitations-title']);
+    }
+
     #[Route('/join-request/{id}/cancel', name: 'join_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function cancel(MembershipRequest $joinRequest, Request $request, #[CurrentUser] User $user): Response
     {
@@ -88,7 +150,7 @@ class MembershipController extends AbstractController
     }
 
     #[Route('/team', name: 'team')]
-    public function team(#[CurrentUser] User $user, MembershipRequestRepository $requests): Response
+    public function team(#[CurrentUser] User $user, MembershipRequestRepository $requests, OrganisationInvitationRepository $invitations): Response
     {
         $organisation = $user->getOrganisation();
         if ($organisation === null) {
@@ -100,6 +162,7 @@ class MembershipController extends AbstractController
             'roles' => OrganisationRole::cases(),
             'organisation' => $organisation,
             'pending' => $requests->findPendingFor($organisation),
+            'invitations' => $user->isAdminOf($organisation) ? $invitations->findRecentFor($organisation) : [],
         ]);
     }
 
